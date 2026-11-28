@@ -53,3 +53,6 @@ app.*.map.json
 *.keystore
 google-services.json
 GoogleService-Info.plist
+
+# Browser build is only for local demos, not shipped
+/web/

@@ -33,6 +33,7 @@ import adminPlanRoutes from './modules/admin/plans.ts';
 import adminPaymentRoutes from './modules/admin/payments.ts';
 import adminCouponRoutes from './modules/admin/coupons.ts';
 import adminOpsRoutes from './modules/admin/ops.ts';
+import adminGeoRoutes from './modules/admin/geo.ts';
 import publicPages from './public-pages/routes.ts';
 
 // Log redaction: none of these may ever reach the log files (section 21).
@@ -109,10 +110,13 @@ export async function buildApp(deps: Deps, opts: { logger?: boolean } = {}): Pro
 
   await app.register(cors, {
     // Only the admin site may call us from a browser. The app is not a browser.
-    origin: (origin, cb) => cb(null, !origin || origin === env.ADMIN_ORIGIN ? (origin ?? false) : false),
+    origin: (origin, cb) => {
+      const devApp = !isLive(env) && env.DEV_APP_ORIGIN !== '' && origin === env.DEV_APP_ORIGIN;
+      cb(null, origin && (origin === env.ADMIN_ORIGIN || devApp) ? origin : false);
+    },
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
-    allowedHeaders: ['Content-Type', 'X-CSRF-Token', 'Idempotency-Key'],
+    allowedHeaders: ['Content-Type', 'X-CSRF-Token', 'Idempotency-Key', 'Authorization', 'X-Device-Id', 'X-App-Version', 'X-Firebase-AppCheck'],
     maxAge: 600,
   });
   await app.register(cookie, { secret: env.ADMIN_SESSION_SECRET });
@@ -142,7 +146,7 @@ export async function buildApp(deps: Deps, opts: { logger?: boolean } = {}): Pro
     authRoutes, meRoutes, catalogueRoutes, uploadRoutes, listingRoutes, engagementRoutes, notificationRoutes, requestRoutes,
     planRoutes, paymentRoutes, referralRoutes, shopRoutes, idVerificationRoutes, shareCardRoutes,
     adminAuthRoutes, adminCatalogueRoutes, adminModerationRoutes, adminUserRoutes, adminPlanRoutes, adminPaymentRoutes,
-    adminCouponRoutes, adminOpsRoutes, publicPages,
+    adminCouponRoutes, adminOpsRoutes, adminGeoRoutes, publicPages,
   ]) {
     await app.register(async (scope) => routes(scope, deps));
   }

@@ -19,32 +19,116 @@ interface City {
   areas: number;
 }
 
+interface GeoState { code: string; name: string; cities: number }
+interface GeoCity { name: string; lat: number; lng: number; added: boolean }
+
+// Pick a state, then a town from it; coordinates come from the bundled
+// GeoNames list. Every field stays editable for places the list gets wrong.
 function NewCity({ onClose }: { onClose: () => void }) {
+  const [stateCode, setStateCode] = useState('');
+  const [search, setSearch] = useState('');
+  const [picked, setPicked] = useState<GeoCity | null>(null);
   const [f, setF] = useState({ name: '', nameHi: '', state: '', lat: '', lng: '' });
   const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
   const qc = useQueryClient();
   const toast = useToast();
+
+  const states = useQuery({ queryKey: ['geo-states'], queryFn: () => api<{ items: GeoState[]; source: string }>('/admin/geo/states'), staleTime: Infinity });
+  const cities = useQuery({
+    queryKey: ['geo-cities', stateCode, search],
+    queryFn: () => api<{ items: GeoCity[]; total: number }>(`/admin/geo/cities${qs({ state: stateCode, q: search.trim() || undefined })}`),
+    enabled: !!stateCode,
+    placeholderData: (prev) => prev,
+  });
+
+  const chooseState = (code: string) => {
+    setStateCode(code);
+    setSearch('');
+    setPicked(null);
+    const st = states.data?.items.find((x) => x.code === code);
+    setF({ name: '', nameHi: '', state: st?.name ?? '', lat: '', lng: '' });
+  };
+
+  const chooseCity = (c: GeoCity) => {
+    setPicked(c);
+    setF((x) => ({ ...x, name: c.name, lat: String(c.lat), lng: String(c.lng) }));
+  };
+
+  const save = async () => {
+    setError(null);
+    setBusy(true);
+    try {
+      await api('/admin/cities', { body: { name: f.name.trim(), nameHi: f.nameHi.trim() || null, state: f.state.trim(), lat: Number(f.lat), lng: Number(f.lng) } });
+      toast(`${f.name} added. Add its areas, then open it.`);
+      void qc.invalidateQueries({ queryKey: ['cities'] });
+      void qc.invalidateQueries({ queryKey: ['geo-cities'] });
+      onClose();
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : 'Failed');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const ready = f.name.trim().length >= 2 && f.state.trim().length >= 2 && f.lat !== '' && f.lng !== '';
+
   return (
-    <Dialog title="Add city" onClose={onClose}>
+    <Dialog title="Add city" onClose={onClose} wide>
+      <div className="form-grid">
+        <Field label="State or union territory">
+          {(id) => (
+            <Select id={id} value={stateCode} onChange={(e) => chooseState(e.target.value)}>
+              <option value="">Choose…</option>
+              {states.data?.items.map((st) => (
+                <option key={st.code} value={st.code}>
+                  {st.name}
+                </option>
+              ))}
+            </Select>
+          )}
+        </Field>
+        <Field label="Search city or town" help={cities.data ? `${cities.data.total} ${cities.data.total === 1 ? 'place' : 'places'} found` : undefined}>
+          {(id) => <Input id={id} disabled={!stateCode} placeholder={stateCode ? 'Type a few letters' : 'Choose a state first'} value={search} onChange={(e) => setSearch(e.target.value)} />}
+        </Field>
+      </div>
+
+      {stateCode && (
+        <div className="card card-tight" style={{ maxHeight: 240, overflowY: 'auto' }}>
+          {cities.isLoading ? (
+            <div style={{ padding: 12 }}><SkeletonRows rows={3} height={28} /></div>
+          ) : !cities.data?.items.length ? (
+            <Empty title="No place with that name">You can still type the city and its coordinates below.</Empty>
+          ) : (
+            <table className="table">
+              <tbody>
+                {cities.data.items.map((c) => (
+                  <tr key={`${c.name}-${c.lat}`} className="clickable" onClick={() => !c.added && chooseCity(c)} aria-selected={picked?.name === c.name}>
+                    <td>
+                      <strong>{c.name}</strong>
+                      {picked?.name === c.name && <span className="muted"> · selected</span>}
+                    </td>
+                    <td className="right num muted">{c.lat.toFixed(4)}, {c.lng.toFixed(4)}</td>
+                    <td className="right">{c.added ? <Pill status="neutral" label="Already added" /> : <Button size="sm" variant="text" onClick={() => chooseCity(c)}>Choose</Button>}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+      )}
+
       <div className="form-grid">
         <Field label="City">{(id) => <Input id={id} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />}</Field>
-        <Field label="City (Hindi)">{(id) => <Input id={id} value={f.nameHi} onChange={(e) => setF({ ...f, nameHi: e.target.value })} />}</Field>
-        <Field label="State" className="full">{(id) => <Input id={id} value={f.state} onChange={(e) => setF({ ...f, state: e.target.value })} />}</Field>
-        <Field label="Latitude" help="City centre, from Google Maps">{(id) => <Input id={id} inputMode="decimal" value={f.lat} onChange={(e) => setF({ ...f, lat: e.target.value })} />}</Field>
+        <Field label="City (Hindi)" help="Shown when the app is in Hindi">{(id) => <Input id={id} value={f.nameHi} onChange={(e) => setF({ ...f, nameHi: e.target.value })} />}</Field>
+        <Field label="Latitude" help={picked ? 'Filled from the map list' : 'Decimal degrees, e.g. 26.8467'}>{(id) => <Input id={id} inputMode="decimal" value={f.lat} onChange={(e) => setF({ ...f, lat: e.target.value })} />}</Field>
         <Field label="Longitude">{(id) => <Input id={id} inputMode="decimal" value={f.lng} onChange={(e) => setF({ ...f, lng: e.target.value })} />}</Field>
       </div>
-      <p className="muted">New cities start closed. Open them once areas are added.</p>
+      <p className="muted">New cities start closed. Add areas, then open the city. Place list: GeoNames (CC BY 4.0).</p>
       {error && <div className="notice notice-error">{error}</div>}
       <div className="dialog-actions">
         <Button variant="text" onClick={onClose}>Cancel</Button>
-        <Button onClick={async () => {
-          try {
-            await api('/admin/cities', { body: { name: f.name.trim(), nameHi: f.nameHi.trim() || null, state: f.state.trim(), lat: Number(f.lat), lng: Number(f.lng) } });
-            toast('City added');
-            void qc.invalidateQueries({ queryKey: ['cities'] });
-            onClose();
-          } catch (e) { setError(e instanceof ApiError ? e.message : 'Failed'); }
-        }}>Add city</Button>
+        <Button loading={busy} disabled={!ready} onClick={save}>Add city</Button>
       </div>
     </Dialog>
   );

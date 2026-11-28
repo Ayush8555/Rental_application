@@ -134,6 +134,23 @@ describe('catalogue and settings', () => {
     expect((await ctx.http().put('/admin/settings/limits').set(admin.headers).send({})).status).toBe(403);
   });
 
+  it('admin picks a state and gets its cities with coordinates', async () => {
+    const states = await ctx.http().get('/admin/geo/states').set(admin.headers);
+    expect(states.body.items).toHaveLength(36);
+    const up = states.body.items.find((s: { name: string }) => s.name === 'Uttar Pradesh');
+    const r = await ctx.http().get('/admin/geo/cities').set(admin.headers).query({ state: up.code, q: 'luck' });
+    const lucknow = r.body.items.find((c: { name: string }) => c.name === 'Lucknow');
+    expect(lucknow.lat).toBeCloseTo(26.85, 1);
+    expect(lucknow.lng).toBeCloseTo(80.92, 1);
+    expect(lucknow.added).toBe(true); // seeded in beforeEach
+    const all = await ctx.http().get('/admin/geo/cities').set(admin.headers).query({ state: up.code });
+    expect(all.body.items).toHaveLength(50);
+    expect(all.body.total).toBeGreaterThan(300);
+    expect((await ctx.http().get('/admin/geo/cities').set(admin.headers).query({ state: '99' })).status).toBe(404);
+    const user = await login(ctx);
+    expect((await ctx.http().get('/admin/geo/states').set(user.auth)).status).toBe(401);
+  });
+
   it('moderation switch sends new items to the review queue', async () => {
     await ctx.http().put('/admin/settings/moderation').set(admin.headers).send({ reviewNewItems: true });
     const s = await loginWithProfile(ctx, base.city.id);

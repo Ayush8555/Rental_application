@@ -12,6 +12,8 @@ const schema = z
     APP_BASE_URL: z.url().default('http://localhost:4000'),
     PUBLIC_WEB_URL: z.url().default('http://localhost:4000'),
     ADMIN_ORIGIN: z.url().default('http://localhost:5173'),
+    // Development only: lets the Flutter app run in a browser (flutter run -d chrome).
+    DEV_APP_ORIGIN: z.string().default(''),
     TRUST_PROXY: bool.default(false),
 
     DATABASE_URL: z.string().min(1),
@@ -69,6 +71,9 @@ const schema = z
   .superRefine((env, ctx) => {
     const live = env.NODE_ENV === 'production' || env.NODE_ENV === 'staging';
     if (!live) return;
+    if (env.DEV_APP_ORIGIN) {
+      ctx.addIssue({ code: 'custom', path: ['DEV_APP_ORIGIN'], message: 'development only' });
+    }
     if (env.AUTH_PROVIDER !== 'firebase') {
       ctx.addIssue({ code: 'custom', path: ['AUTH_PROVIDER'], message: 'must be firebase outside dev/test' });
     }
