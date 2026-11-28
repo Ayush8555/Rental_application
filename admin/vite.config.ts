@@ -9,8 +9,8 @@ export default defineConfig({
     port: 5173,
     strictPort: true,
     proxy: {
-      '/admin': { target: 'http://localhost:4000', changeOrigin: false },
-      '/_local-storage': { target: 'http://localhost:4000', changeOrigin: false },
+      '/admin': { target: 'http://127.0.0.1:4000', changeOrigin: false },
+      '/_local-storage': { target: 'http://127.0.0.1:4000', changeOrigin: false },
     },
   },
   build: {
