@@ -64,9 +64,9 @@ class _Logo extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         width: size,
         height: size,
-        decoration: BoxDecoration(color: onTeal ? C.surface : C.primary, borderRadius: BorderRadius.circular(size * 0.22)),
+        decoration: BoxDecoration(color: onTeal ? C.surface : C.primary, borderRadius: BorderRadius.circular(size * 0.28)),
         alignment: Alignment.center,
-        child: Text('R', style: TextStyle(fontFamily: T.head, fontWeight: FontWeight.w700, fontSize: size * 0.56, color: onTeal ? C.primary : C.surface, height: 1)),
+        child: Icon(PhosphorIconsRegular.house, size: size * 0.5, color: onTeal ? C.primary : C.surface),
       );
 }
 
@@ -77,40 +77,42 @@ class WelcomeScreen extends ConsumerWidget {
     final l = L.of(context);
     Widget benefit(IconData i, String t) => Padding(
           padding: const EdgeInsets.only(bottom: S.s4),
-          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(color: C.primarySoft, borderRadius: BorderRadius.circular(R.input)),
-              child: Icon(i, color: C.primary, size: 22),
-            ),
+          child: Row(children: [
+            IconTile(i, size: 32, fg: C.surface, bg: C.onPrimarySoft),
             const SizedBox(width: S.s3),
-            Expanded(child: Padding(padding: const EdgeInsets.only(top: S.s2), child: Text(t, style: T.body15))),
+            Expanded(child: Text(t, style: T.body15.copyWith(color: C.surface))),
           ]),
         );
     return Scaffold(
-      backgroundColor: C.surface,
+      backgroundColor: C.primary,
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.all(S.screen),
+          padding: const EdgeInsets.fromLTRB(S.s6, S.s6, S.s6, S.screen),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              const _Logo(size: 36),
+            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const _Logo(size: 64, onTeal: true),
               const Spacer(),
               _LangSwitch(),
             ]),
-            const Spacer(),
-            Text(l.appName, style: T.h1.copyWith(fontSize: 28)),
-            const SizedBox(height: S.s1),
-            Text(l.tagline, style: T.h3.copyWith(color: C.ink2, fontWeight: FontWeight.w400)),
+            const SizedBox(height: S.s8),
+            Text(l.appName, style: T.h1.copyWith(fontSize: 40, color: C.surface)),
+            const SizedBox(height: S.s3),
+            Text(l.tagline, style: T.body15.copyWith(fontSize: 18, color: C.onPrimaryMuted)),
             const SizedBox(height: S.s8),
             benefit(PhosphorIconsRegular.magnifyingGlass, l.benefitFind),
             benefit(PhosphorIconsRegular.whatsappLogo, l.benefitChat),
             benefit(PhosphorIconsRegular.currencyInr, l.benefitEarn),
             const Spacer(),
-            Btn(l.continueWithMobile, onPressed: () => context.push('/login')),
+            Btn(l.continueWithMobile, kind: BtnKind.light, onPressed: () => context.push('/login')),
             const SizedBox(height: S.s2),
-            Btn(l.justBrowse, kind: BtnKind.text, full: true, onPressed: () => context.go('/choose-city?guest=1')),
+            SizedBox(
+              width: double.infinity,
+              child: TextButton(
+                style: TextButton.styleFrom(minimumSize: const Size(S.touch, S.touch)),
+                onPressed: () => context.go('/choose-city?guest=1'),
+                child: Text(l.justBrowse, style: T.strong.copyWith(color: C.surface)),
+              ),
+            ),
           ]),
         ),
       ),
@@ -124,7 +126,7 @@ class _LangSwitch extends ConsumerWidget {
     final hindi = ref.watch(hindiProvider);
     return TextButton(
       onPressed: () => ref.read(sessionProvider.notifier).setGuestLanguage(hindi ? 'en' : 'hi'),
-      child: Text(hindi ? 'English' : 'हिंदी', style: T.strong.copyWith(color: C.primary)),
+      child: Text(hindi ? 'English' : 'हिंदी', style: T.strong.copyWith(color: C.surface)),
     );
   }
 }

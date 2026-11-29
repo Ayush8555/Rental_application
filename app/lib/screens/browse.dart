@@ -142,18 +142,27 @@ class _HomeState extends ConsumerState<HomeScreen> {
         titleSpacing: S.screen,
         title: InkWell(
           onTap: () => context.push('/choose-city'),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            const Icon(PhosphorIconsRegular.mapPin, size: 20, color: C.primary),
-            const SizedBox(width: S.s1),
-            Flexible(child: Text(city?.label(hindi) ?? l.chooseCity, style: T.h2, overflow: TextOverflow.ellipsis)),
-            const Icon(PhosphorIconsRegular.caretDown, size: 16),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(l.yourCity, style: T.label),
+            Row(mainAxisSize: MainAxisSize.min, children: [
+              const Icon(PhosphorIconsRegular.mapPin, size: 16, color: C.primary),
+              const SizedBox(width: S.s1),
+              Flexible(child: Text(city?.label(hindi) ?? l.chooseCity, style: T.strong.copyWith(fontSize: 17, fontWeight: FontWeight.w700), overflow: TextOverflow.ellipsis)),
+              const SizedBox(width: S.s1),
+              const Icon(PhosphorIconsRegular.caretDown, size: 14),
+            ]),
           ]),
         ),
         actions: [
           IconButton(
             tooltip: l.notificationsTitle,
             onPressed: () => ref.read(sessionProvider).signedIn ? context.push('/notifications') : showSignInSheet(context),
-            icon: Badge(isLabelVisible: unread > 0, backgroundColor: C.accent, label: Text('$unread'), child: const Icon(PhosphorIconsRegular.bell)),
+            icon: Container(
+              width: H.back,
+              height: H.back,
+              decoration: BoxDecoration(color: C.surface, borderRadius: BorderRadius.circular(R.input), border: Border.all(color: C.line)),
+              child: Badge(isLabelVisible: unread > 0, backgroundColor: C.accent, smallSize: 8, child: const Icon(PhosphorIconsRegular.bell, size: 22)),
+            ),
           ),
           const SizedBox(width: S.s1),
         ],
@@ -166,9 +175,15 @@ class _HomeState extends ConsumerState<HomeScreen> {
                 if (_offline) const SliverToBoxAdapter(child: OfflineBanner()),
                 SliverToBoxAdapter(
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(S.screen, S.s3, S.screen, 0),
+                    padding: const EdgeInsets.fromLTRB(S.screen, S.s2, S.screen, 0),
+                    child: Text(l.homeHeadline, style: T.h1),
+                  ),
+                ),
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(S.screen, S.s4, S.screen, 0),
                     child: CardBox(
-                      padding: const EdgeInsets.symmetric(horizontal: S.s3, vertical: S.s3),
+                      padding: const EdgeInsets.symmetric(horizontal: S.s4, vertical: S.s4),
                       onTap: () => StatefulNavigationShell.maybeOf(context)?.goBranch(1),
                       child: Row(children: [
                         const Icon(PhosphorIconsRegular.magnifyingGlass, color: C.ink2),
@@ -183,22 +198,29 @@ class _HomeState extends ConsumerState<HomeScreen> {
                   child: cats.when(
                     loading: () => const Padding(padding: EdgeInsets.symmetric(horizontal: S.screen), child: Skeleton(height: 80)),
                     error: (_, _) => const SizedBox.shrink(),
-                    data: (list) => _CategoryGrid(list.take(8).toList()),
+                    data: (list) => _CategoryGrid(list.take(9).toList()),
                   ),
                 ),
                 SliverToBoxAdapter(
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(S.screen, S.s4, S.screen, 0),
-                    child: CardBox(
-                      onTap: () => ref.read(sessionProvider).signedIn ? context.push('/request') : showSignInSheet(context, returnTo: '/request'),
+                    child: Container(
+                      padding: const EdgeInsets.all(S.s5),
+                      decoration: BoxDecoration(color: C.primary, borderRadius: BorderRadius.circular(R.tile)),
                       child: Row(children: [
                         Expanded(
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Text(l.requestBannerTitle, style: T.strong),
-                            Text(l.requestBannerBody, style: T.secondary),
+                            Text(l.requestBannerTitle, style: T.h3.copyWith(color: C.surface)),
+                            const SizedBox(height: S.s1),
+                            Text(l.requestBannerBody, style: T.secondary.copyWith(color: C.onPrimaryMuted)),
                           ]),
                         ),
-                        const Icon(PhosphorIconsRegular.megaphoneSimple, color: C.primary),
+                        const SizedBox(width: S.s3),
+                        FilledButton(
+                          style: FilledButton.styleFrom(backgroundColor: C.surface, foregroundColor: C.primary, minimumSize: const Size(S.touch, S.touch), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.input))),
+                          onPressed: () => ref.read(sessionProvider).signedIn ? context.push('/request') : showSignInSheet(context, returnTo: '/request'),
+                          child: Text(l.requestCta, style: T.strong.copyWith(color: C.primary)),
+                        ),
                       ]),
                     ),
                   ),
@@ -249,21 +271,21 @@ class _CategoryGrid extends ConsumerWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: S.screen),
       child: GridView.count(
-        crossAxisCount: 4,
+        crossAxisCount: 3,
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
-        mainAxisSpacing: S.s2,
-        crossAxisSpacing: S.s2,
-        childAspectRatio: 0.9,
+        mainAxisSpacing: S.s3,
+        crossAxisSpacing: S.s3,
+        childAspectRatio: 1.05,
         children: [
-          for (final c in cats)
+          for (final (n, c) in cats.indexed)
             CardBox(
               padding: const EdgeInsets.all(S.s2),
               onTap: () => context.push('/search?category=${c.id}'),
               child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                Icon(categoryIcon(c.icon), color: C.primary, size: 26),
-                const SizedBox(height: S.s1),
-                Text(c.label(hindi), maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: T.label.copyWith(color: C.ink)),
+                IconTile(categoryIcon(c.icon), fg: C.tintInk[n % C.tintInk.length], bg: C.tints[n % C.tints.length]),
+                const SizedBox(height: S.s2),
+                Text(c.label(hindi), maxLines: 1, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: T.secondary.copyWith(color: C.ink, fontWeight: FontWeight.w500)),
               ]),
             ),
         ],

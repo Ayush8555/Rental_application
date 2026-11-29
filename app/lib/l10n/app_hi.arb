@@ -312,5 +312,14 @@
   "english": "English",
   "hindi": "हिंदी",
   "somethingWrong": "कुछ गड़बड़ हुई। फिर से कोशिश करें।",
-  "galleryTitle": "कंपोनेंट गैलरी"
+  "galleryTitle": "कंपोनेंट गैलरी",
+  "homeHeadline": "आज क्या किराये पर लेना है?",
+  "requestCta": "अनुरोध करें",
+  "activePlan": "चालू प्लान",
+  "yourPlan": "आपका प्लान",
+  "manage": "बदलें",
+  "listerTag": "लिस्टर",
+  "addNewListing": "नई लिस्टिंग जोड़ें",
+  "inviteTitle": "दोस्तों को बुलाएं, मुफ़्त दिन पाएं",
+  "inviteBody": "जब कोई दोस्त आपके कोड से प्लान खरीदे, तो दोनों को अतिरिक्त दिन मिलते हैं।"
 }

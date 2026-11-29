@@ -12,7 +12,7 @@ beforeEach(async () => {
 });
 
 const ADMIN_GETS = [
-  '/admin/dashboard', '/admin/payments', '/admin/plans', '/admin/coupons', '/admin/listings', '/admin/reports', '/admin/users',
+  '/admin/dashboard', '/admin/payments', '/admin/plans', '/admin/coupons', '/admin/listings', '/admin/reports', '/admin/users', '/admin/referrals',
   '/admin/cities', '/admin/categories', '/admin/push', '/admin/insights', '/admin/settings', '/admin/id-verifications', '/admin/audit',
   '/admin/admins', '/admin/plan-requests',
 ];

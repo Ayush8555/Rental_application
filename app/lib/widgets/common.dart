@@ -7,7 +7,7 @@ import '../theme/tokens.dart';
 
 // ---------------------------------------------------------------- buttons
 
-enum BtnKind { primary, secondary, text, whatsapp, danger }
+enum BtnKind { primary, secondary, text, whatsapp, danger, accent, light }
 
 class Btn extends StatelessWidget {
   const Btn(this.label, {super.key, this.onPressed, this.kind = BtnKind.primary, this.loading = false, this.icon, this.full = true});
@@ -19,17 +19,17 @@ class Btn extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bg = switch (kind) { BtnKind.primary => C.primary, BtnKind.whatsapp => C.whatsapp, BtnKind.danger => C.danger, _ => C.surface };
-    final fg = switch (kind) { BtnKind.primary || BtnKind.whatsapp || BtnKind.danger => C.surface, BtnKind.secondary || BtnKind.text => C.primary };
+    final bg = switch (kind) { BtnKind.primary => C.primary, BtnKind.whatsapp => C.whatsapp, BtnKind.danger => C.danger, BtnKind.accent => C.accent, _ => C.surface };
+    final fg = switch (kind) { BtnKind.primary || BtnKind.whatsapp || BtnKind.danger || BtnKind.accent => C.surface, BtnKind.secondary || BtnKind.text || BtnKind.light => C.primary };
     final child = loading
         ? SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2, color: fg))
         : Row(mainAxisSize: MainAxisSize.min, children: [
             if (icon != null) ...[Icon(icon, size: 20, color: fg), const SizedBox(width: S.s2)],
-            Flexible(child: Text(label, overflow: TextOverflow.ellipsis, style: T.strong.copyWith(color: fg))),
+            Flexible(child: Text(label, overflow: TextOverflow.ellipsis, style: T.strong.copyWith(color: fg, fontSize: 16))),
           ]);
     final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(R.card),
-      side: kind == BtnKind.secondary ? const BorderSide(color: C.primary) : BorderSide.none,
+      borderRadius: BorderRadius.circular(R.button),
+      side: kind == BtnKind.secondary ? const BorderSide(color: C.primary, width: 1.5) : BorderSide.none,
     );
     final btn = kind == BtnKind.text
         ? TextButton(onPressed: loading ? null : onPressed, style: TextButton.styleFrom(minimumSize: const Size(S.touch, S.touch), shape: shape), child: child)
@@ -39,7 +39,7 @@ class Btn extends StatelessWidget {
               backgroundColor: bg,
               foregroundColor: fg,
               disabledBackgroundColor: kind == BtnKind.secondary ? C.surface : bg.withValues(alpha: 0.45),
-              minimumSize: const Size(S.touch, 52),
+              minimumSize: const Size(S.touch, H.button),
               padding: const EdgeInsets.symmetric(horizontal: S.s5),
               shape: shape,
               elevation: 0,
@@ -62,7 +62,7 @@ class Photo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final placeholder = Container(color: C.placeholder, alignment: Alignment.center, child: Icon(icon ?? PhosphorIconsRegular.image, color: C.ink2, size: 28));
+    final placeholder = Container(color: C.primarySoft, alignment: Alignment.center, child: Icon(icon ?? PhosphorIconsRegular.image, color: C.primary, size: 30));
     return ClipRRect(
       borderRadius: BorderRadius.circular(radius),
       child: AspectRatio(
@@ -183,8 +183,8 @@ class StatusPill extends StatelessWidget {
       _ => (l.statusDRAFT, C.ink2, const Color(0xFFEEF0F2)),
     };
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: S.s2, vertical: 2),
-      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(6)),
+      padding: const EdgeInsets.symmetric(horizontal: S.s2 + 2, vertical: 3),
+      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(R.pill)),
       child: Text(label, style: T.label.copyWith(color: fg, fontWeight: FontWeight.w600)),
     );
   }
@@ -197,7 +197,7 @@ class SectionTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.fromLTRB(S.screen, S.s5, S.screen, S.s2),
-        child: Row(children: [Expanded(child: Text(text, style: T.h3)), ?trailing]),
+        child: Row(children: [Expanded(child: Text(text, style: T.h3.copyWith(fontSize: 17))), ?trailing]),
       );
 }
 
@@ -224,5 +224,34 @@ class OfflineBanner extends StatelessWidget {
         color: C.navy,
         padding: const EdgeInsets.symmetric(horizontal: S.screen, vertical: S.s2),
         child: Text(L.of(context).offlineBanner, style: T.secondary.copyWith(color: C.surface)),
+      );
+}
+
+/// Small rounded tag ("Lister", "Popular", "Selected").
+class Tag extends StatelessWidget {
+  const Tag(this.text, {super.key, this.fg = C.primaryDark, this.bg = C.primarySoft});
+  final String text;
+  final Color fg, bg;
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: S.s2 + 2, vertical: S.s1),
+        decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(R.pill)),
+        child: Text(text, style: T.label.copyWith(color: fg, fontWeight: FontWeight.w600)),
+      );
+}
+
+/// Rounded square with a soft fill and an icon in it (categories, benefits).
+class IconTile extends StatelessWidget {
+  const IconTile(this.icon, {super.key, this.size = 52, this.fg = C.primary, this.bg = C.primarySoft});
+  final IconData icon;
+  final double size;
+  final Color fg, bg;
+  @override
+  Widget build(BuildContext context) => Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(size * 0.27)),
+        alignment: Alignment.center,
+        child: Icon(icon, color: fg, size: size * 0.46),
       );
 }

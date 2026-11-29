@@ -29,13 +29,30 @@ class ProfileScreen extends ConsumerWidget {
     final s = ref.watch(sessionProvider);
     final me = s.me;
     final settings = ref.watch(settingsProvider).value;
-    Widget tile(IconData i, String t, VoidCallback onTap, {String? sub, Color? color}) => ListTile(
-          minTileHeight: 56,
-          leading: Icon(i, color: color ?? C.ink2),
-          title: Text(t, style: T.body15.copyWith(color: color)),
-          subtitle: sub == null ? null : Text(sub, style: T.secondary),
-          trailing: const Icon(PhosphorIconsRegular.caretRight, size: 18, color: C.ink2),
+    Widget row(IconData i, String t, VoidCallback onTap, {String? value, Color? color, Color? valueColor}) => InkWell(
           onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 54),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: S.s4, vertical: S.s3),
+              child: Row(children: [
+                Icon(i, size: 20, color: color ?? C.ink2),
+                const SizedBox(width: S.s3),
+                Expanded(child: Text(t, style: T.body15.copyWith(fontSize: 16, color: color))),
+                if (value != null) ...[Text(value, style: T.secondary.copyWith(fontSize: 14, color: valueColor ?? C.ink2, fontWeight: valueColor == null ? null : FontWeight.w600)), const SizedBox(width: S.s1)],
+                const Icon(PhosphorIconsRegular.caretRight, size: 16, color: C.ink2),
+              ]),
+            ),
+          ),
+        );
+    Widget group(List<Widget> rows) => Padding(
+          padding: const EdgeInsets.fromLTRB(S.screen, 0, S.screen, S.s3),
+          child: CardBox(
+            padding: EdgeInsets.zero,
+            child: Column(children: [
+              for (final (n, r) in rows.indexed) ...[if (n > 0) const Divider(indent: S.s4, endIndent: S.s4), r],
+            ]),
+          ),
         );
     Future<void> setLang(String lang) async {
       if (!s.signedIn) return ref.read(sessionProvider.notifier).setGuestLanguage(lang);
@@ -49,79 +66,134 @@ class ProfileScreen extends ConsumerWidget {
     }
 
     final langRow = Padding(
-      padding: const EdgeInsets.symmetric(horizontal: S.screen, vertical: S.s2),
+      padding: const EdgeInsets.symmetric(horizontal: S.s4, vertical: S.s2),
       child: Row(children: [
-        const Icon(PhosphorIconsRegular.translate, color: C.ink2),
-        const SizedBox(width: S.s4),
-        Expanded(child: Text(l.language, style: T.body15)),
+        const Icon(PhosphorIconsRegular.translate, size: 20, color: C.ink2),
+        const SizedBox(width: S.s3),
+        Expanded(child: Text(l.language, style: T.body15.copyWith(fontSize: 16))),
         SegmentedButton<String>(
           showSelectedIcon: false,
+          style: const ButtonStyle(visualDensity: VisualDensity.compact),
           segments: [ButtonSegment(value: 'en', label: Text(l.english)), ButtonSegment(value: 'hi', label: Text(l.hindi))],
           selected: {s.hindi ? 'hi' : 'en'},
           onSelectionChanged: (v) => setLang(v.first),
         ),
       ]),
     );
+    final cityId = ref.watch(currentCityIdProvider);
+    final cityLabel = ref.watch(citiesProvider).value?.where((c) => c.id == cityId).firstOrNull?.label(s.hindi) ?? me?.city?.label(s.hindi);
+    final common = [
+      langRow,
+      row(PhosphorIconsRegular.mapPin, l.chooseCity, () => context.push('/choose-city'), value: cityLabel),
+    ];
 
     return Scaffold(
       appBar: AppBar(title: Text(l.navProfile)),
-      body: ListView(children: [
+      body: ListView(padding: const EdgeInsets.only(top: S.s1, bottom: S.s6), children: [
         if (me == null) ...[
           Padding(
-            padding: const EdgeInsets.all(S.screen),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(l.guestProfile, style: T.h3),
-              const SizedBox(height: S.s3),
-              Btn(l.signIn, onPressed: () => context.push('/login')),
-            ]),
+            padding: const EdgeInsets.fromLTRB(S.screen, 0, S.screen, S.s3),
+            child: CardBox(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(l.guestProfile, style: T.h3),
+                const SizedBox(height: S.s3),
+                Btn(l.signIn, onPressed: () => context.push('/login')),
+              ]),
+            ),
           ),
-          langRow,
-          tile(PhosphorIconsRegular.lifebuoy, l.helpSafety, () => context.push('/help')),
-          tile(PhosphorIconsRegular.fileText, l.termsPrivacy, () => _openLegal(context, settings)),
+          group([
+            ...common,
+            row(PhosphorIconsRegular.lifebuoy, l.helpSafety, () => context.push('/help')),
+            row(PhosphorIconsRegular.fileText, l.termsPrivacy, () => _openLegal(context, settings)),
+          ]),
         ] else ...[
+          // Header: initials, name, masked number and city.
           Padding(
-            padding: const EdgeInsets.all(S.screen),
-            child: Row(children: [
-              CircleAvatar(radius: 28, backgroundColor: C.primarySoft, child: Text((me.name ?? '?').characters.first.toUpperCase(), style: T.h2.copyWith(color: C.primary))),
-              const SizedBox(width: S.s3),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Row(children: [
-                    Flexible(child: Text(me.name ?? '', style: T.h2, overflow: TextOverflow.ellipsis)),
-                    if (me.idVerified) ...[const SizedBox(width: S.s1), const Icon(PhosphorIconsFill.sealCheck, size: 18, color: C.primary)],
+            padding: const EdgeInsets.fromLTRB(S.screen, 0, S.screen, S.s3),
+            child: CardBox(
+              onTap: () => context.push('/edit-profile'),
+              child: Row(children: [
+                CircleAvatar(radius: 28, backgroundColor: C.primary, child: Text(_initials(me.name), style: T.h3.copyWith(color: C.surface, fontSize: 18))),
+                const SizedBox(width: S.s3),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Row(children: [
+                      Flexible(child: Text(me.name ?? '', style: T.h3.copyWith(fontSize: 18), overflow: TextOverflow.ellipsis)),
+                      if (me.idVerified) ...[const SizedBox(width: S.s1), const Icon(PhosphorIconsFill.sealCheck, size: 18, color: C.primary)],
+                    ]),
+                    const SizedBox(height: 2),
+                    Text('+91 ${me.phoneMasked} · ${me.city?.label(s.hindi) ?? ''}', style: T.secondary, overflow: TextOverflow.ellipsis),
                   ]),
-                  Text('+91 ${me.phoneMasked} · ${me.city?.label(s.hindi) ?? ''}', style: T.secondary),
-                  if (me.planName != null) Text('${me.planName} · ${l.daysLeft(me.planDaysLeft ?? 0)}', style: T.secondary.copyWith(color: C.primary)),
-                ]),
-              ),
-            ]),
+                ),
+                if (me.isLister) Tag(l.listerTag),
+              ]),
+            ),
           ),
-          tile(PhosphorIconsRegular.pencilSimple, l.editProfile, () => context.push('/edit-profile')),
-          me.isLister ? tile(PhosphorIconsRegular.tag, l.myPlan, () => context.push('/plans')) : tile(PhosphorIconsRegular.storefront, l.startRenting, () => context.push('/add-item')),
-          tile(PhosphorIconsRegular.receipt, l.myPayments, () => context.push('/payments')),
-          tile(PhosphorIconsRegular.megaphoneSimple, l.requests, () => context.push('/my-requests')),
-          tile(PhosphorIconsRegular.gift, l.referFriend, () => context.push('/refer')),
-          if (me.isLister) tile(PhosphorIconsRegular.identificationCard, l.getVerified, () => context.push('/id-verify')),
-          if (me.isLister) tile(PhosphorIconsRegular.storefront, l.myShop, () => context.push('/my-shop')),
-          tile(PhosphorIconsRegular.bell, l.notificationsTitle, () => context.push('/notifications')),
-          const Divider(),
-          langRow,
-          tile(PhosphorIconsRegular.lifebuoy, l.helpSafety, () => context.push('/help')),
-          tile(PhosphorIconsRegular.fileText, l.termsPrivacy, () => _openLegal(context, settings)),
-          const Divider(),
-          tile(PhosphorIconsRegular.trash, l.deleteMyAccount, () => context.push('/delete-account'), color: C.danger),
-          tile(PhosphorIconsRegular.signOut, l.logout, () async {
-            String? fcm;
-            try {
-              if (Config.hasFirebase) fcm = await FirebaseMessaging.instance.getToken();
-            } catch (_) {}
-            await ref.read(sessionProvider.notifier).signOut(fcmToken: fcm);
-            if (context.mounted) context.go('/welcome');
-          }),
-          const SizedBox(height: S.s6),
+          // Plan, or the way in for people who don't list yet.
+          Padding(
+            padding: const EdgeInsets.fromLTRB(S.screen, 0, S.screen, S.s3),
+            child: CardBox(
+              onTap: () => context.push(me.isLister ? '/plans' : '/add-item'),
+              child: Row(children: [
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(l.yourPlan, style: T.label),
+                    const SizedBox(height: 2),
+                    Text(me.planName != null ? '${me.planName} · ${l.daysLeft(me.planDaysLeft ?? 0)}' : (me.isLister ? l.noPlanTitle : l.startRenting), style: T.strong.copyWith(fontSize: 16)),
+                  ]),
+                ),
+                Text(me.isLister ? l.manage : l.putOnRent, style: T.strong.copyWith(color: C.primary)),
+              ]),
+            ),
+          ),
+          // Invite card (referral).
+          Padding(
+            padding: const EdgeInsets.fromLTRB(S.screen, 0, S.screen, S.s3),
+            child: Container(
+              padding: const EdgeInsets.all(S.s4),
+              decoration: BoxDecoration(color: C.accentSoft, borderRadius: BorderRadius.circular(R.card), border: Border.all(color: C.accentLine)),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(l.inviteTitle, style: T.h3.copyWith(color: C.ink)),
+                const SizedBox(height: S.s1),
+                Text(l.inviteBody, style: T.secondary.copyWith(color: C.warning)),
+                const SizedBox(height: S.s3),
+                Btn(l.referFriend, kind: BtnKind.accent, icon: PhosphorIconsRegular.gift, onPressed: () => context.push('/refer')),
+              ]),
+            ),
+          ),
+          group([
+            ...common,
+            row(PhosphorIconsRegular.bell, l.notificationsTitle, () => context.push('/notifications')),
+            if (me.isLister) row(PhosphorIconsRegular.identificationCard, l.getVerified, () => context.push('/id-verify'), value: me.idVerified ? l.verified : null, valueColor: me.idVerified ? C.primary : null),
+            if (me.isLister) row(PhosphorIconsRegular.storefront, l.myShop, () => context.push('/my-shop')),
+            row(PhosphorIconsRegular.pencilSimple, l.editProfile, () => context.push('/edit-profile')),
+          ]),
+          group([
+            row(PhosphorIconsRegular.receipt, l.myPayments, () => context.push('/payments')),
+            row(PhosphorIconsRegular.megaphoneSimple, l.requests, () => context.push('/my-requests')),
+            row(PhosphorIconsRegular.lifebuoy, l.helpSafety, () => context.push('/help')),
+            row(PhosphorIconsRegular.fileText, l.termsPrivacy, () => _openLegal(context, settings)),
+          ]),
+          group([
+            row(PhosphorIconsRegular.signOut, l.logout, () async {
+              String? fcm;
+              try {
+                if (Config.hasFirebase) fcm = await FirebaseMessaging.instance.getToken();
+              } catch (_) {}
+              await ref.read(sessionProvider.notifier).signOut(fcmToken: fcm);
+              if (context.mounted) context.go('/welcome');
+            }),
+            row(PhosphorIconsRegular.trash, l.deleteMyAccount, () => context.push('/delete-account'), color: C.danger),
+          ]),
         ],
       ]),
     );
+  }
+
+  static String _initials(String? name) {
+    final parts = (name ?? '').trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
+    if (parts.isEmpty) return '?';
+    return parts.take(2).map((p) => p.characters.first.toUpperCase()).join();
   }
 
   void _openLegal(BuildContext context, PublicSettings? s) {

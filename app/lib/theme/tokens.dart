@@ -17,6 +17,15 @@ abstract final class C {
   static const warning = Color(0xFFB45309);
   static const navy = Color(0xFF0B1F3A);
   static const placeholder = Color(0xFFE9ECEA);
+  static const inputLine = Color(0xFFD1D5DB);
+  static const accentSoft = Color(0xFFFFF4EC);
+  static const accentLine = Color(0xFFFED7AA);
+  static const warningSoft = Color(0xFFFEF9C3);
+  static const onPrimarySoft = Color(0x26FFFFFF); // white 15% on teal
+  /// Soft backgrounds that rotate across category tiles.
+  static const tints = [primarySoft, Color(0xFFE8EDF5), Color(0xFFFBEADF), Color(0xFFEAF3DE), Color(0xFFFDECE4), Color(0xFFEDE9FB)];
+  static const tintInk = [primary, Color(0xFF334155), Color(0xFFB45309), Color(0xFF4D7C0F), accent, Color(0xFF6D28D9)];
+  static const onPrimaryMuted = Color(0xCCFFFFFF); // white 80% on teal
 }
 
 abstract final class S {
@@ -32,25 +41,34 @@ abstract final class S {
 }
 
 abstract final class R {
-  static const input = 8.0;
-  static const card = 12.0;
+  static const input = 12.0;
+  static const button = 14.0;
+  static const card = 14.0;
+  static const tile = 18.0;
   static const sheet = 20.0;
+  static const pill = 999.0;
+}
+
+abstract final class H {
+  static const button = 54.0;
+  static const input = 52.0;
+  static const back = 44.0;
 }
 
 abstract final class T {
-  static const head = 'Sora';
-  static const body = 'NotoSans';
+  static const head = 'SpaceGrotesk';
+  static const body = 'Inter';
   static const fallback = ['NotoSansDevanagari'];
 
-  static const h1 = TextStyle(fontFamily: head, fontFamilyFallback: fallback, fontSize: 22, fontWeight: FontWeight.w700, color: C.ink, height: 1.3);
-  static const h2 = TextStyle(fontFamily: head, fontFamilyFallback: fallback, fontSize: 18, fontWeight: FontWeight.w600, color: C.ink, height: 1.3);
+  static const h1 = TextStyle(fontFamily: head, fontFamilyFallback: fallback, fontSize: 26, fontWeight: FontWeight.w700, color: C.ink, height: 1.2, letterSpacing: -0.3);
+  static const h2 = TextStyle(fontFamily: head, fontFamilyFallback: fallback, fontSize: 19, fontWeight: FontWeight.w700, color: C.ink, height: 1.25);
   static const h3 = TextStyle(fontFamily: head, fontFamilyFallback: fallback, fontSize: 16, fontWeight: FontWeight.w600, color: C.ink, height: 1.3);
   static const body15 = TextStyle(fontFamily: body, fontFamilyFallback: fallback, fontSize: 15, fontWeight: FontWeight.w400, color: C.ink, height: 1.45);
   static const strong = TextStyle(fontFamily: body, fontFamilyFallback: fallback, fontSize: 15, fontWeight: FontWeight.w600, color: C.ink, height: 1.45);
   static const secondary = TextStyle(fontFamily: body, fontFamilyFallback: fallback, fontSize: 13, fontWeight: FontWeight.w400, color: C.ink2, height: 1.4);
   static const label = TextStyle(fontFamily: body, fontFamilyFallback: fallback, fontSize: 12, fontWeight: FontWeight.w500, color: C.ink2, height: 1.3);
-  static const price = TextStyle(fontFamily: body, fontFamilyFallback: fallback, fontSize: 16, fontWeight: FontWeight.w700, color: C.ink, fontFeatures: [FontFeature.tabularFigures()]);
-  static const priceLarge = TextStyle(fontFamily: body, fontFamilyFallback: fallback, fontSize: 20, fontWeight: FontWeight.w700, color: C.ink, fontFeatures: [FontFeature.tabularFigures()]);
+  static const price = TextStyle(fontFamily: head, fontFamilyFallback: fallback, fontSize: 16, fontWeight: FontWeight.w700, color: C.primary, fontFeatures: [FontFeature.tabularFigures()]);
+  static const priceLarge = TextStyle(fontFamily: head, fontFamilyFallback: fallback, fontSize: 20, fontWeight: FontWeight.w700, color: C.ink, fontFeatures: [FontFeature.tabularFigures()]);
 }
 
 abstract final class M {

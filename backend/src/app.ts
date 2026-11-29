@@ -32,6 +32,7 @@ import adminUserRoutes from './modules/admin/users.ts';
 import adminPlanRoutes from './modules/admin/plans.ts';
 import adminPaymentRoutes from './modules/admin/payments.ts';
 import adminCouponRoutes from './modules/admin/coupons.ts';
+import adminReferralRoutes from './modules/admin/referrals.ts';
 import adminOpsRoutes from './modules/admin/ops.ts';
 import adminGeoRoutes from './modules/admin/geo.ts';
 import publicPages from './public-pages/routes.ts';
@@ -146,7 +147,7 @@ export async function buildApp(deps: Deps, opts: { logger?: boolean } = {}): Pro
     authRoutes, meRoutes, catalogueRoutes, uploadRoutes, listingRoutes, engagementRoutes, notificationRoutes, requestRoutes,
     planRoutes, paymentRoutes, referralRoutes, shopRoutes, idVerificationRoutes, shareCardRoutes,
     adminAuthRoutes, adminCatalogueRoutes, adminModerationRoutes, adminUserRoutes, adminPlanRoutes, adminPaymentRoutes,
-    adminCouponRoutes, adminOpsRoutes, adminGeoRoutes, publicPages,
+    adminCouponRoutes, adminOpsRoutes, adminGeoRoutes, adminReferralRoutes, publicPages,
   ]) {
     await app.register(async (scope) => routes(scope, deps));
   }

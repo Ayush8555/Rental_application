@@ -436,7 +436,9 @@ class MyItemsScreen extends ConsumerWidget {
             error: (e, _) => ErrorRetry(error: e, onRetry: () => ref.invalidate(listerSummaryProvider)),
             data: (s) => _PlanCard(s),
           ),
-          const SizedBox(height: S.s4),
+          const SizedBox(height: S.s3),
+          Btn(l.addNewListing, kind: BtnKind.secondary, icon: PhosphorIconsRegular.plus, onPressed: () => context.push('/add-item')),
+          const SizedBox(height: S.s3),
           items.when(
             loading: () => const SizedBox(height: 400, child: ListSkeleton(rows: 3)),
             error: (e, _) => ErrorRetry(error: e, onRetry: () => ref.invalidate(myListingsProvider)),
@@ -450,13 +452,6 @@ class MyItemsScreen extends ConsumerWidget {
           ),
         ]),
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        backgroundColor: C.primary,
-        foregroundColor: C.surface,
-        onPressed: () => context.push('/add-item'),
-        icon: const Icon(PhosphorIconsRegular.plus),
-        label: Text(l.putOnRent),
-      ),
     );
   }
 }
@@ -469,40 +464,60 @@ class _PlanCard extends StatelessWidget {
     final l = L.of(context);
     final plan = s['plan'] as Json?;
     Widget stat(String label, String value) => Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(value, style: T.priceLarge),
-            Text(label, style: T.secondary),
-          ]),
+          child: Container(
+            padding: const EdgeInsets.all(S.s3),
+            decoration: BoxDecoration(color: C.onPrimarySoft, borderRadius: BorderRadius.circular(R.input)),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(value, style: T.priceLarge.copyWith(color: C.surface)),
+              Text(label, maxLines: 2, style: T.label.copyWith(color: C.onPrimaryMuted)),
+            ]),
+          ),
         );
     final limit = s['limit'] as num?;
-    return CardBox(
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        if (plan == null) ...[
-          Text(l.noPlanTitle, style: T.h3),
-          const SizedBox(height: S.s1),
-          Text(l.noPlanBody, style: T.secondary),
-          const SizedBox(height: S.s3),
-          Btn(l.choosePlan, onPressed: () => context.push('/plans')),
-        ] else ...[
+    final pending = (s['pendingPayments'] as num? ?? 0) > 0
+        ? TextButton(onPressed: () => context.push('/payments'), child: Text('${l.myPayments} · ${s['pendingPayments']} ${l.statusPENDING.toLowerCase()}', style: T.strong.copyWith(color: plan == null ? C.primary : C.surface)))
+        : null;
+    if (plan != null) {
+      final days = (plan['daysLeft'] as num).toInt();
+      return Container(
+        padding: const EdgeInsets.all(S.s4),
+        decoration: BoxDecoration(color: C.primary, borderRadius: BorderRadius.circular(R.tile)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            Expanded(child: Text(plan['planName'] as String, style: T.h3)),
-            Text(l.daysLeft((plan['daysLeft'] as num).toInt()), style: T.strong.copyWith(color: (plan['daysLeft'] as num) <= 7 ? C.accent : C.primary)),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(l.activePlan, style: T.label.copyWith(color: C.onPrimaryMuted)),
+                Text(plan['planName'] as String, style: T.h3.copyWith(color: C.surface, fontSize: 18)),
+              ]),
+            ),
+            Tag(l.daysLeft(days), fg: days <= 7 ? C.accent : C.surface, bg: days <= 7 ? C.surface : C.onPrimarySoft),
           ]),
           const SizedBox(height: S.s3),
           Row(children: [
             stat(l.views, '${s['views']}'),
+            const SizedBox(width: S.s2),
             stat(l.whatsappChats, '${s['whatsappChats']}'),
+            const SizedBox(width: S.s2),
             stat(l.itemsLive, limit == null ? '${s['liveCount']}' : '${s['liveCount']}/$limit'),
           ]),
           const SizedBox(height: S.s3),
           Row(children: [
-            Expanded(child: Btn(l.renew, kind: BtnKind.secondary, onPressed: () => context.push('/plans'))),
+            Expanded(child: Btn(l.renew, kind: BtnKind.light, onPressed: () => context.push('/plans'))),
             const SizedBox(width: S.s3),
-            Expanded(child: Btn(l.upgrade, onPressed: () => context.push('/plans'))),
+            Expanded(child: Btn(l.upgrade, kind: BtnKind.light, onPressed: () => context.push('/plans'))),
           ]),
-        ],
-        if ((s['pendingPayments'] as num? ?? 0) > 0)
-          TextButton(onPressed: () => context.push('/payments'), child: Text('${l.myPayments} · ${s['pendingPayments']} ${l.statusPENDING.toLowerCase()}')),
+          ?pending,
+        ]),
+      );
+    }
+    return CardBox(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(l.noPlanTitle, style: T.h3),
+        const SizedBox(height: S.s1),
+        Text(l.noPlanBody, style: T.secondary),
+        const SizedBox(height: S.s3),
+        Btn(l.choosePlan, onPressed: () => context.push('/plans')),
+        ?pending,
       ]),
     );
   }
@@ -533,7 +548,7 @@ class _OwnItem extends ConsumerWidget {
       padding: const EdgeInsets.all(S.s3),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          SizedBox(width: 96, child: Photo(i.thumbnail, icon: categoryIcon(i.categoryIcon))),
+          SizedBox(width: 64, child: Photo(i.thumbnail, icon: categoryIcon(i.categoryIcon), ratio: 1)),
           const SizedBox(width: S.s3),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -576,20 +591,45 @@ class _OwnItem extends ConsumerWidget {
             ],
           ),
         ]),
-        if (i.status == 'LIVE' || canGoLive) ...[
-          const SizedBox(height: S.s2),
+        if (i.status == 'LIVE' || i.status == 'RENTED_OUT' || canGoLive) ...[
+          const SizedBox(height: S.s3),
           Row(children: [
-            if (canGoLive) Expanded(child: Btn(l.goLive, kind: BtnKind.secondary, onPressed: () => _act(context, ref, 'submit'))),
-            if (i.status == 'LIVE') ...[
-              Expanded(child: Btn(l.boost, kind: BtnKind.secondary, icon: PhosphorIconsRegular.rocketLaunch, onPressed: () => context.push('/boost/${i.id}'))),
+            if (canGoLive) _SoftAction(l.goLive, fg: C.primary, bg: C.primarySoft, onTap: () => _act(context, ref, 'submit')),
+            if (i.status == 'LIVE') _SoftAction(l.markRented, fg: C.ink, bg: C.background, onTap: () => _act(context, ref, 'rented_out')),
+            if (i.status == 'RENTED_OUT') _SoftAction(l.markAvailable, fg: C.ink, bg: C.background, onTap: () => _act(context, ref, 'available')),
+            if (i.status == 'LIVE' || i.status == 'RENTED_OUT') ...[
               const SizedBox(width: S.s2),
-              Expanded(child: Btn(l.share, kind: BtnKind.secondary, icon: PhosphorIconsRegular.shareNetwork, onPressed: () => context.push('/share/${i.id}'))),
+              _SoftAction(l.boost, fg: C.accent, bg: C.accentSoft, onTap: () => context.push('/boost/${i.id}')),
+              const SizedBox(width: S.s2),
+              _SoftAction(l.share, fg: C.primary, bg: C.primarySoft, onTap: () => context.push('/share/${i.id}')),
             ],
           ]),
         ],
       ]),
     );
   }
+}
+
+class _SoftAction extends StatelessWidget {
+  const _SoftAction(this.label, {required this.fg, required this.bg, required this.onTap});
+  final String label;
+  final Color fg, bg;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) => Expanded(
+        child: Material(
+          color: bg,
+          borderRadius: BorderRadius.circular(R.input),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(R.input),
+            onTap: onTap,
+            child: SizedBox(
+              height: 40,
+              child: Center(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.strong.copyWith(fontSize: 14, color: fg))),
+            ),
+          ),
+        ),
+      );
 }
 
 // ---------------------------------------------------------------- A-21 Boost

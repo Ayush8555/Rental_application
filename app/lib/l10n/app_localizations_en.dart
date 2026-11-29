@@ -1031,4 +1031,32 @@ class LEn extends L {
 
   @override
   String get galleryTitle => 'Component gallery';
+
+  @override
+  String get homeHeadline => 'What do you want to rent today?';
+
+  @override
+  String get requestCta => 'Request';
+
+  @override
+  String get activePlan => 'Active plan';
+
+  @override
+  String get yourPlan => 'Your plan';
+
+  @override
+  String get manage => 'Manage';
+
+  @override
+  String get listerTag => 'Lister';
+
+  @override
+  String get addNewListing => 'Add a new listing';
+
+  @override
+  String get inviteTitle => 'Invite listers, get free days';
+
+  @override
+  String get inviteBody =>
+      'When a friend buys a plan with your code, you both get extra days.';
 }

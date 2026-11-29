@@ -116,3 +116,15 @@ backup/restore/deploy are ready in `infra/scripts/`.
 | API Docker image | builds and serves /health |
 | Caddyfile | valid (staging and production variants) |
 | Semgrep | runs in GitHub CI (semgrep.dev was not reachable from the build machine) |
+
+## App restyle + admin "Invite listers"
+
+- App UI moved to the new look (teal welcome, Inter + Space Grotesk, 54px buttons,
+  white bordered back button, soft category tiles, teal plan card on My items,
+  new Profile layout with plan and invite cards). No screen or feature removed.
+- Admin: new **Invite listers** page (`/referrals`) – counts, top inviters, list
+  with filters, and "Cancel" for pending invites (writes an audit row).
+  API: `GET /admin/referrals`, `POST /admin/referrals/:id/void`.
+- Tested: backend 124 tests (new `referrals-admin.test.ts`, masked numbers,
+  page size cap, user token refused), admin lint + build, flutter analyze + test,
+  and a click-through of every app screen on a web build.

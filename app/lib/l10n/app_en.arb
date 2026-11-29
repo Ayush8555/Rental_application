@@ -413,5 +413,14 @@
   "english": "English",
   "hindi": "हिंदी",
   "somethingWrong": "Something went wrong. Please try again.",
-  "galleryTitle": "Component gallery"
+  "galleryTitle": "Component gallery",
+  "homeHeadline": "What do you want to rent today?",
+  "requestCta": "Request",
+  "activePlan": "Active plan",
+  "yourPlan": "Your plan",
+  "manage": "Manage",
+  "listerTag": "Lister",
+  "addNewListing": "Add a new listing",
+  "inviteTitle": "Invite listers, get free days",
+  "inviteBody": "When a friend buys a plan with your code, you both get extra days."
 }

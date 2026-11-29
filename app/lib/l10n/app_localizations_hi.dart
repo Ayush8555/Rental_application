@@ -1029,4 +1029,32 @@ class LHi extends L {
 
   @override
   String get galleryTitle => 'कंपोनेंट गैलरी';
+
+  @override
+  String get homeHeadline => 'आज क्या किराये पर लेना है?';
+
+  @override
+  String get requestCta => 'अनुरोध करें';
+
+  @override
+  String get activePlan => 'चालू प्लान';
+
+  @override
+  String get yourPlan => 'आपका प्लान';
+
+  @override
+  String get manage => 'बदलें';
+
+  @override
+  String get listerTag => 'लिस्टर';
+
+  @override
+  String get addNewListing => 'नई लिस्टिंग जोड़ें';
+
+  @override
+  String get inviteTitle => 'दोस्तों को बुलाएं, मुफ़्त दिन पाएं';
+
+  @override
+  String get inviteBody =>
+      'जब कोई दोस्त आपके कोड से प्लान खरीदे, तो दोनों को अतिरिक्त दिन मिलते हैं।';
 }

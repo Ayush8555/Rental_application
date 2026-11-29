@@ -33,16 +33,16 @@ class ItemCard extends ConsumerWidget {
       padding: const EdgeInsets.all(S.s3),
       onTap: () => context.push('/item/${item.id}'),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        SizedBox(width: 112, child: Photo(item.thumbnail, icon: categoryIcon(item.categoryIcon))),
+        SizedBox(width: 84, child: Photo(item.thumbnail, icon: categoryIcon(item.categoryIcon), ratio: 1, radius: R.input)),
         const SizedBox(width: S.s3),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(item.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: T.strong),
+            Text(item.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: T.strong.copyWith(fontSize: 16, height: 1.3)),
             const SizedBox(height: S.s1),
             Text(place, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.secondary),
             const SizedBox(height: S.s2),
             Row(children: [
-              Flexible(child: Text(rentText(l, item), style: T.price, overflow: TextOverflow.ellipsis)),
+              Flexible(child: Text(rentText(l, item), style: T.price.copyWith(fontSize: 17), overflow: TextOverflow.ellipsis)),
               if (item.verified) ...[
                 const SizedBox(width: S.s2),
                 Semantics(label: l.verified, child: const Icon(PhosphorIconsFill.sealCheck, size: 16, color: C.primary)),
@@ -103,7 +103,7 @@ class SponsoredCard extends StatelessWidget {
           const SizedBox(height: S.s2),
           Text(item.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: T.secondary.copyWith(color: C.ink, fontWeight: FontWeight.w600)),
           const SizedBox(height: S.s1),
-          Text(rentText(l, item), style: T.price.copyWith(fontSize: 15)),
+          Text(rentText(l, item), style: T.price),
           Text(l.sponsored, style: T.label.copyWith(color: C.accent)),
         ]),
       ),

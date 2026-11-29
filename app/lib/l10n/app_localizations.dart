@@ -1974,6 +1974,60 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Component gallery'**
   String get galleryTitle;
+
+  /// No description provided for @homeHeadline.
+  ///
+  /// In en, this message translates to:
+  /// **'What do you want to rent today?'**
+  String get homeHeadline;
+
+  /// No description provided for @requestCta.
+  ///
+  /// In en, this message translates to:
+  /// **'Request'**
+  String get requestCta;
+
+  /// No description provided for @activePlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Active plan'**
+  String get activePlan;
+
+  /// No description provided for @yourPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Your plan'**
+  String get yourPlan;
+
+  /// No description provided for @manage.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage'**
+  String get manage;
+
+  /// No description provided for @listerTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Lister'**
+  String get listerTag;
+
+  /// No description provided for @addNewListing.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a new listing'**
+  String get addNewListing;
+
+  /// No description provided for @inviteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite listers, get free days'**
+  String get inviteTitle;
+
+  /// No description provided for @inviteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'When a friend buys a plan with your code, you both get extra days.'**
+  String get inviteBody;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

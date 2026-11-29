@@ -1,7 +1,7 @@
 import { NavLink, Outlet } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import {
-  ChartBar, CurrencyInr, ClipboardText, Tag, Ticket, Package, Flag, Users, MapPin, SquaresFour, Megaphone,
+  ChartBar, Gift, CurrencyInr, ClipboardText, Tag, Ticket, Package, Flag, Users, MapPin, SquaresFour, Megaphone,
   ChartLineUp, Gear, IdentificationCard, UserGear, ListChecks, SignOut, Key,
 } from '@phosphor-icons/react';
 import { api } from '../lib/api';
@@ -51,6 +51,7 @@ export function Layout() {
         <Item to="/cities" icon={<MapPin {...icon} />} label="Cities" />
         <Item to="/categories" icon={<SquaresFour {...icon} />} label="Categories" />
         <div className="group">Grow</div>
+        <Item to="/referrals" icon={<Gift {...icon} />} label="Invite listers" />
         <Item to="/push" icon={<Megaphone {...icon} />} label="Push messages" />
         <Item to="/insights" icon={<ChartLineUp {...icon} />} label="Insights" />
         <div className="group">Settings</div>

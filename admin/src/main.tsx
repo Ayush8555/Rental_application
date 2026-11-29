@@ -17,6 +17,7 @@ import { DashboardPage } from './pages/Dashboard';
 import { PaymentsPage } from './pages/Payments';
 import { PlanRequestsPage, PlansPage } from './pages/Plans';
 import { CouponsPage } from './pages/Coupons';
+import { ReferralsPage } from './pages/Referrals';
 import { ListingsPage } from './pages/Listings';
 import { ReportsPage } from './pages/Reports';
 import { UserDetailPage, UsersPage } from './pages/Users';
@@ -62,6 +63,7 @@ const router = createBrowserRouter([
       { path: 'plan-requests', element: <PlanRequestsPage /> },
       { path: 'plans', element: <PlansPage /> },
       { path: 'coupons', element: <CouponsPage /> },
+      { path: 'referrals', element: <ReferralsPage /> },
       { path: 'listings', element: <ListingsPage /> },
       { path: 'reports', element: <ReportsPage /> },
       { path: 'users', element: <UsersPage /> },

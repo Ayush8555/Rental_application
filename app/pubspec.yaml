@@ -36,11 +36,11 @@ flutter:
   uses-material-design: true
   generate: true
   fonts:
-    - family: Sora
+    - family: SpaceGrotesk
       fonts:
-        - asset: assets/fonts/Sora-SemiBold.ttf
+        - asset: assets/fonts/SpaceGrotesk-SemiBold.ttf
           weight: 600
-        - asset: assets/fonts/Sora-Bold.ttf
+        - asset: assets/fonts/SpaceGrotesk-Bold.ttf
           weight: 700
     - family: PhosphorRegular
       fonts:
@@ -51,15 +51,15 @@ flutter:
     - family: PhosphorBold
       fonts:
         - asset: assets/fonts/Phosphor-Bold.ttf
-    - family: NotoSans
+    - family: Inter
       fonts:
-        - asset: assets/fonts/NotoSans-Regular.ttf
+        - asset: assets/fonts/Inter-Regular.ttf
           weight: 400
-        - asset: assets/fonts/NotoSans-Medium.ttf
+        - asset: assets/fonts/Inter-Medium.ttf
           weight: 500
-        - asset: assets/fonts/NotoSans-SemiBold.ttf
+        - asset: assets/fonts/Inter-SemiBold.ttf
           weight: 600
-        - asset: assets/fonts/NotoSans-Bold.ttf
+        - asset: assets/fonts/Inter-Bold.ttf
           weight: 700
     - family: NotoSansDevanagari
       fonts:
