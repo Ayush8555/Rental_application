@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from '../lib/api';
+import { confetti } from '../lib/confetti';
 import { date, rupees } from '../lib/format';
 import { PageHead } from '../components/Layout';
 import { Button, Checkbox, ConfirmDialog, Dialog, Empty, ErrorNote, Field, Input, Pill, Select, SkeletonRows, useToast } from '../components/ui';
@@ -156,6 +157,7 @@ function PlanEditor({ plan, onClose }: { plan: Plan | null; onClose: () => void 
     try {
       await api(plan ? `/admin/plans/${plan.id}` : '/admin/plans', { method: plan ? 'PUT' : 'POST', body: toBody(f) });
       toast(plan ? 'Plan saved. Existing buyers keep their old terms.' : 'Plan created. It shows in the app now.');
+      if (!plan) confetti();
       void qc.invalidateQueries({ queryKey: ['plans'] });
       onClose();
     } catch (e) {
@@ -354,6 +356,7 @@ export function PlanRequestsPage() {
     try {
       await api(`/admin/plan-requests/${r.id}`, { body: { decision: 'approve' } });
       toast(`${r.planName} activated for ${r.user.name ?? 'user'}`);
+      confetti();
       void qc.invalidateQueries({ queryKey: ['plan-requests'] });
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Failed', { error: true });

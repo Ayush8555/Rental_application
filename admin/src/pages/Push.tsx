@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../lib/api';
+import { confetti } from '../lib/confetti';
 import { count, dateTime } from '../lib/format';
 import { PageHead } from '../components/Layout';
 import { Button, ConfirmDialog, Empty, Field, Input, Pill, Select, SkeletonRows, Textarea, useToast } from '../components/ui';
@@ -94,6 +95,7 @@ export function PushPage() {
           onConfirm={async () => {
             await api('/admin/push', { body: { audience, cityId: cityId || null, title: title.trim(), body: body.trim() } });
             toast('Message queued');
+            confetti();
             setTitle('');
             setBody('');
             void qc.invalidateQueries({ queryKey: ['push'] });

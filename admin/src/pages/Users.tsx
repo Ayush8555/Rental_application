@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, qs } from '../lib/api';
+import { confetti } from '../lib/confetti';
 import { useAuth } from '../lib/auth';
 import { ago, date, dateTime, humanize, rupees } from '../lib/format';
 import { PageHead } from '../components/Layout';
@@ -230,6 +231,7 @@ export function UserDetailPage() {
           onGive={async (planId, reason) => {
             await withStepUp(() => api(`/admin/users/${u.id}/give-plan`, { body: { planId, reason } }));
             toast('Plan given');
+            confetti();
             void refresh();
           }}
         />

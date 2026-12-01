@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { WarningCircle } from '@phosphor-icons/react';
 import { api, newIdempotencyKey, qs } from '../lib/api';
+import { confetti } from '../lib/confetti';
 import { ago, dateTime, rupees } from '../lib/format';
 import { PageHead } from '../components/Layout';
 import { Button, ConfirmDialog, Dialog, Empty, ErrorNote, Input, Pager, Pill, SkeletonRows, Tabs, useToast } from '../components/ui';
@@ -159,6 +160,7 @@ export function PaymentsPage() {
             // One key per click: a double click or a retry cannot approve twice.
             await api(`/admin/payments/${approving.id}/approve`, { body: {}, headers: { 'Idempotency-Key': newIdempotencyKey() } });
             toast('Payment approved');
+            confetti('big');
             done();
           }}
         />

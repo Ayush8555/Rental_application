@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, qs } from '../lib/api';
+import { confetti } from '../lib/confetti';
 import { date, dateTime } from '../lib/format';
 import { PageHead } from '../components/Layout';
 import { Button, ConfirmDialog, Dialog, Empty, ErrorNote, Pager, Pill, SkeletonRows, Tabs, useToast } from '../components/ui';
@@ -30,6 +31,7 @@ export function IdVerificationsPage() {
   const decide = async (r: Row, decision: 'approve' | 'reject', reason?: string) => {
     await api(`/admin/id-verifications/${r.id}`, { body: { decision, ...(reason ? { reason } : {}) } });
     toast(decision === 'approve' ? 'Verified badge given' : 'Rejected');
+    if (decision === 'approve') confetti();
     void qc.invalidateQueries({ queryKey: ['idv'] });
   };
   return (

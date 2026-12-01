@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from '../lib/api';
+import { confetti } from '../lib/confetti';
 import { date, rupees } from '../lib/format';
 import { PageHead } from '../components/Layout';
 import { Button, Checkbox, Dialog, Empty, ErrorNote, Field, Input, Pill, Select, SkeletonRows, useToast } from '../components/ui';
@@ -64,6 +65,7 @@ function CouponEditor({ coupon, onClose }: { coupon: Coupon | null; onClose: () 
       };
       await api(coupon ? `/admin/coupons/${coupon.id}` : '/admin/coupons', { method: coupon ? 'PUT' : 'POST', body });
       toast('Coupon saved');
+      if (!coupon) confetti();
       void qc.invalidateQueries({ queryKey: ['coupons'] });
       onClose();
     } catch (e) {

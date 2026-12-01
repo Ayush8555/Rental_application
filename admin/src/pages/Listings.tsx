@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { WarningCircle } from '@phosphor-icons/react';
 import { api, qs } from '../lib/api';
+import { confetti } from '../lib/confetti';
 import { ago, count, date, humanize, rentLine, rupees } from '../lib/format';
 import { PageHead } from '../components/Layout';
 import { Button, Checkbox, ConfirmDialog, Empty, ErrorNote, Input, Pager, Pill, Select, SkeletonRows, Tabs, Thumbs, useToast } from '../components/ui';
@@ -59,6 +60,7 @@ export function ListingsPage() {
   const run = async (l: AdminListing, action: Action, reason?: string) => {
     await api(`/admin/listings/${l.id}/action`, { body: { action, ...(reason ? { reason } : {}) } });
     toast(`${humanize(action)}d: ${l.title}`);
+    if (action === 'approve' || action === 'restore') confetti();
     void qc.invalidateQueries({ queryKey: ['listings'] });
     void qc.invalidateQueries({ queryKey: ['dashboard'] });
   };
