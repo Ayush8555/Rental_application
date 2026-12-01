@@ -87,6 +87,14 @@ const router = createBrowserRouter([
   },
 ]);
 
+// Apply the saved theme before the first paint (no white flash in dark mode).
+try {
+  const t = localStorage.getItem('rn-theme');
+  document.documentElement.dataset.theme = t === 'dark' || t === 'light' ? t : window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+} catch {
+  document.documentElement.dataset.theme = 'light';
+}
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>

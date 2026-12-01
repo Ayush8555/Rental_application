@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { NavLink, Outlet, useNavigate } from 'react-router';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import {
   ChartBar, Gift, CurrencyInr, ClipboardText, Tag, Ticket, Package, Flag, Users, MapPin, SquaresFour, Megaphone,
-  ChartLineUp, Gear, IdentificationCard, UserGear, ListChecks, SignOut, Key, MagnifyingGlass, House,
+  ChartLineUp, Gear, IdentificationCard, UserGear, ListChecks, SignOut, Key, MagnifyingGlass, House, Moon, Sun,
 } from '@phosphor-icons/react';
 import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
@@ -40,6 +40,16 @@ const NAV: NavEntry[] = [
 ];
 
 const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
+
+// Theme is a per-browser preference only; storage can be blocked, so every
+// access is guarded and the system setting is the fallback.
+function startTheme(): 'light' | 'dark' {
+  try {
+    const saved = localStorage.getItem('rn-theme');
+    if (saved === 'light' || saved === 'dark') return saved;
+  } catch { /* storage blocked */ }
+  return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
 
 function greeting(d: Date) {
   const h = d.getHours();
@@ -101,6 +111,12 @@ export function Layout() {
   const c = counts.data;
   const [jump, setJump] = useState(false);
   const [now] = useState(() => new Date());
+  const [theme, setTheme] = useState(startTheme);
+  const location = useLocation();
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    try { localStorage.setItem('rn-theme', theme); } catch { /* storage blocked */ }
+  }, [theme]);
   const items = NAV.filter((i) => !i.superOnly || isSuper);
 
   useEffect(() => {
@@ -163,8 +179,13 @@ export function Layout() {
           <button className="jump-btn" onClick={() => setJump(true)} aria-label="Go to page">
             <MagnifyingGlass size={15} /> Go to page… <kbd>{isMac ? '⌘' : 'Ctrl'} K</kbd>
           </button>
+          <button className="icon-btn" onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))} aria-label={theme === 'dark' ? 'Use light theme' : 'Use dark theme'} title={theme === 'dark' ? 'Light theme' : 'Dark theme'}>
+            {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
+          </button>
         </div>
-        <Outlet />
+        <div className="page" key={location.pathname}>
+          <Outlet />
+        </div>
       </main>
       {jump && <JumpMenu items={items} onClose={() => setJump(false)} />}
     </div>

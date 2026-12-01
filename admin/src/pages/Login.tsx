@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router';
-import { ShieldCheck } from '@phosphor-icons/react';
+import { ShieldCheck, House } from '@phosphor-icons/react';
 import { api, ApiError, setCsrf } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { Button, Field, Input } from '../components/ui';
@@ -53,6 +53,7 @@ export function LoginPage() {
 
   return (
     <div className="login-wrap">
+      <LoginSide />
       <form className="card login-card stack-lg" onSubmit={submit}>
         <Brand />
         <h1>Sign in</h1>
@@ -110,6 +111,7 @@ function TwoFactor({ onDone }: { onDone: () => Promise<void> }) {
   };
   return (
     <div className="login-wrap">
+      <LoginSide />
       <div className="card login-card stack-lg">
         <Brand />
         <h1>Enter your code</h1>
@@ -157,6 +159,7 @@ function TotpSetup({ onDone }: { onDone: () => Promise<void> }) {
   if (codes) {
     return (
       <div className="login-wrap">
+      <LoginSide />
         <div className="card login-card stack-lg">
           <Brand />
           <h1>Save your backup codes</h1>
@@ -172,6 +175,7 @@ function TotpSetup({ onDone }: { onDone: () => Promise<void> }) {
 
   return (
     <div className="login-wrap">
+      <LoginSide />
       <div className="card login-card stack-lg">
         <Brand />
         <h1>Set up 2-step login</h1>
@@ -231,6 +235,7 @@ export function AcceptInvitePage() {
 
   return (
     <div className="login-wrap">
+      <LoginSide />
       <div className="card login-card stack-lg">
         <Brand />
         <h1>Create your account</h1>
@@ -255,3 +260,22 @@ export function AcceptInvitePage() {
     </div>
   );
 }
+
+// Left panel on every sign-in step. Plain facts, nothing that needs a session.
+function LoginSide() {
+  return (
+    <aside className="login-side" aria-hidden="true">
+      <div className="brand-line"><span className="mark"><House size={14} weight="bold" color="#fff" /></span> RentNook</div>
+      <div className="pitch">
+        <h2>Staff panel</h2>
+        <p>Check UPI payments, review new items and handle reports for every city we run in.</p>
+      </div>
+      <ul className="facts">
+        <li>2-step login on every account</li>
+        <li>Every change goes in the audit log</li>
+        <li>Phone numbers stay masked</li>
+      </ul>
+    </aside>
+  );
+}
+

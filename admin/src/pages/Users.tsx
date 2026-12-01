@@ -8,6 +8,10 @@ import { PageHead } from '../components/Layout';
 import { Button, ConfirmDialog, Dialog, Empty, ErrorNote, Field, Input, Pager, Pill, Select, SkeletonRows, Textarea, useToast } from '../components/ui';
 import { useCities } from './Dashboard';
 
+const initials = (n: string | null) => (n ?? '?').trim().split(/\s+/).slice(0, 2).map((p) => p[0]?.toUpperCase() ?? '').join('') || '?';
+// Same person, same colour every time (from the id, not random).
+const avaTone = (id: string) => parseInt(id.slice(-2), 16) % 4;
+
 interface UserRow {
   id: string;
   name: string | null;
@@ -67,10 +71,15 @@ export function UsersPage() {
             <tbody>
               {q.data.items.map((u) => (
                 <tr key={u.id}>
-                  <td><Link to={`/users/${u.id}`}>{u.name ?? 'No name yet'}</Link>{u.idVerified && <span className="muted"> · verified</span>}</td>
+                  <td>
+                    <div className="who">
+                      <span className={`ava ava-${avaTone(u.id)}`} aria-hidden="true">{initials(u.name)}</span>
+                      <span><Link to={`/users/${u.id}`}>{u.name ?? 'No name yet'}</Link>{u.idVerified && <span className="muted"> · verified</span>}</span>
+                    </div>
+                  </td>
                   <td className="num">{u.phoneMasked}</td>
                   <td>{u.city ?? '—'}</td>
-                  <td>{u.isLister ? 'Lister' : 'Seeker'}</td>
+                  <td><span className={`tag ${u.isLister ? 'lister' : ''}`}>{u.isLister ? 'Lister' : 'Seeker'}</span></td>
                   <td className="right num">{u.listings}</td>
                   <td className="small">{date(u.createdAt)}</td>
                   <td className="small">{ago(u.lastSeenAt)}</td>

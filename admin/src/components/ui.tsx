@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ComponentProps, type ReactNode, type ButtonHTMLAttributes } from 'react';
 import { humanize } from '../lib/format';
+import { ImageSquare } from '@phosphor-icons/react';
 
 // ---------------------------------------------------------------- Button
 
@@ -254,7 +255,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
 export function Thumbs({ urls }: { urls: string[] }) {
   const [open, setOpen] = useState<string | null>(null);
-  if (!urls.length) return <div className="thumb-empty" aria-label="No photos" />;
+  if (!urls.length) return <div className="thumb-empty" aria-label="No photos"><ImageSquare size={22} /></div>;
   return (
     <>
       <div className="thumbs">
