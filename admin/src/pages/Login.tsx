@@ -265,7 +265,7 @@ export function AcceptInvitePage() {
 function LoginSide() {
   return (
     <aside className="login-side" aria-hidden="true">
-      <div className="brand-line"><span className="mark"><House size={14} weight="bold" color="#fff" /></span> RentNook</div>
+      <div className="brand-line"><span className="mark"><House size={14} weight="bold" color="#281818" /></span> RentNook</div>
       <div className="pitch">
         <h2>Staff panel</h2>
         <p>Check UPI payments, review new items and handle reports for every city we run in.</p>

@@ -186,7 +186,7 @@ export function Layout() {
     <div className={`shell ${narrow ? 'narrow' : ''}`}>
       <nav className="side" aria-label="Main">
         <div className="brand">
-          <span className="mark"><House size={14} weight="bold" color="#fff" /></span>
+          <span className="mark"><House size={14} weight="bold" color="#281818" /></span>
           <span className="txt">RentNook</span>
           <small>admin</small>
         </div>
@@ -210,7 +210,7 @@ export function Layout() {
             <br />
             {admin?.role === 'SUPER_ADMIN' ? 'Super admin' : 'Admin'}
           </span>
-          <button className="btn btn-text btn-sm" style={{ color: '#c9d4e1', justifyContent: 'flex-start', padding: 0 }} onClick={logout}>
+          <button className="btn btn-text btn-sm" style={{ color: 'var(--side-ink)', justifyContent: 'flex-start', padding: 0 }} onClick={logout}>
             <SignOut size={16} /> Sign out
           </button>
         </div>

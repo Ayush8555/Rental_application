@@ -240,7 +240,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           <div key={t.id} className={['toast', t.error && 'error'].filter(Boolean).join(' ')}>
             <span className="grow">{t.text}</span>
             {t.undo && (
-              <button className="btn btn-text btn-sm" style={{ color: '#fff' }} onClick={t.undo}>
+              <button className="btn btn-text btn-sm" style={{ color: 'var(--on-dark)' }} onClick={t.undo}>
                 Undo
               </button>
             )}
