@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -6,6 +6,7 @@ import {
   ChartLineUp, Gear, IdentificationCard, UserGear, ListChecks, SignOut, Key, MagnifyingGlass, House, Moon, Sun, SidebarSimple, Keyboard,
 } from '@phosphor-icons/react';
 import { api } from '../lib/api';
+import { SkeletonRows } from './ui';
 import { useAuth } from '../lib/auth';
 
 interface Counts {
@@ -235,7 +236,9 @@ export function Layout() {
           </button>
         </div>
         <div className="page" key={location.pathname}>
-          <Outlet />
+          <Suspense fallback={<SkeletonRows rows={6} />}>
+            <Outlet />
+          </Suspense>
         </div>
       </main>
       {jump && <JumpMenu items={items} onClose={() => setJump(false)} />}

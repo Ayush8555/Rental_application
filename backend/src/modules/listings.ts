@@ -11,11 +11,12 @@ import { normalisePhone } from '../lib/phone.ts';
 import { cleanListingText } from '../lib/text-filter.ts';
 import { DAY_MS, istDay } from '../lib/time.ts';
 import { parse } from '../lib/validate.ts';
-import { Prisma, type Category, type ListingStatus } from '../services/db.ts';
+import { Prisma, type Category, type City, type ListingStatus } from '../services/db.ts';
 import { getSetting, getSettings } from '../services/settings.ts';
 import { claimUploads } from './uploads.ts';
 import { listingCapacity } from './subscription-state.ts';
 import { moderationFlags } from './moderation.ts';
+import { searchGen, shared } from '../lib/cache.ts';
 import { cardInclude, serializeCard, serializeDetail, serializeOwnListing, type Origin } from './serializers.ts';
 
 // ---------------------------------------------------------------- input rules (section 14)
@@ -460,109 +461,131 @@ export default async function listingRoutes(app: FastifyInstance, deps: Deps) {
 
   // ------------------------------------------------------------ public read
 
+  // The search itself. Depends only on its inputs, so its result can be cached.
+  async function runSearch(q: z.infer<typeof searchQuery>, city: City, blocked: string[], text: string | undefined, offset: number, take: number) {
+      let fallback: Origin = { lat: city.lat, lng: city.lng };
+      if (q.area) {
+        const area = await deps.db.area.findFirst({ where: { id: q.area, cityId: city.id } });
+        if (area) fallback = { lat: area.lat, lng: area.lng };
+      }
+      const origin = originFrom(q, fallback)!;
+
+      const priceCol =
+        q.period === 'day'
+          ? Prisma.sql`l."rentDayPaise"`
+          : q.period === 'week'
+            ? Prisma.sql`l."rentWeekPaise"`
+            : q.period === 'month'
+              ? Prisma.sql`l."rentMonthPaise"`
+              : Prisma.sql`l."minRentPaise"`;
+
+      // Everything below is built from Prisma.sql fragments: values are always
+      // bound parameters, never pasted into the SQL text.
+      const where: Prisma.Sql[] = [
+        Prisma.sql`l.status = 'LIVE'`,
+        Prisma.sql`c."isOpen" = true`,
+        Prisma.sql`l."cityId" = ${city.id}::uuid`,
+        Prisma.sql`u.status = 'ACTIVE'`,
+      ];
+      if (q.category) where.push(Prisma.sql`l."categoryId" = ${q.category}::uuid`);
+      if (q.area) where.push(Prisma.sql`l."areaId" = ${q.area}::uuid`);
+      if (q.period) where.push(Prisma.sql`${priceCol} IS NOT NULL`);
+      if (q.min !== undefined) where.push(Prisma.sql`${priceCol} >= ${q.min * 100}`);
+      if (q.max !== undefined) where.push(Prisma.sql`${priceCol} <= ${q.max * 100}`);
+      if (q.verified === 'true') where.push(Prisma.sql`u."idVerified" = true`);
+      if (blocked.length) where.push(Prisma.sql`l."userId" NOT IN (${Prisma.join(blocked.map((b) => Prisma.sql`${b}::uuid`))})`);
+      if (text) {
+        const like = `%${text.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+        where.push(
+          Prisma.sql`(to_tsvector('simple', coalesce(l.title,'') || ' ' || coalesce(l.description,'')) @@ plainto_tsquery('simple', ${text}) OR l.title ILIKE ${like})`,
+        );
+      }
+      const whereSql = Prisma.join(where, ' AND ');
+      const dist = Prisma.sql`(6371 * acos(least(1, cos(radians(${origin.lat})) * cos(radians(l."approxLat")) * cos(radians(l."approxLng") - radians(${origin.lng})) + sin(radians(${origin.lat})) * sin(radians(l."approxLat")))))`;
+      const order =
+        q.sort === 'nearest'
+          ? Prisma.sql`${dist} ASC, l."publishedAt" DESC`
+          : q.sort === 'price'
+            ? Prisma.sql`${priceCol} ASC, l."publishedAt" DESC`
+            : Prisma.sql`l."publishedAt" DESC NULLS LAST, l.id`;
+
+      const from = Prisma.sql`FROM "Listing" l JOIN "City" c ON c.id = l."cityId" JOIN "User" u ON u.id = l."userId"`;
+      const [ids, countRows] = await Promise.all([
+        deps.db.$queryRaw<Array<{ id: string }>>`SELECT l.id ${from} WHERE ${whereSql} ORDER BY ${order} LIMIT ${take + 1} OFFSET ${offset}`,
+        deps.db.$queryRaw<Array<{ n: bigint }>>`SELECT count(*)::bigint AS n ${from} WHERE ${whereSql}`,
+      ]);
+      const total = Number(countRows[0]?.n ?? 0);
+      const pageIds = ids.slice(0, take).map((r) => r.id);
+      const rows = await deps.db.listing.findMany({ where: { id: { in: pageIds } }, include: cardInclude });
+      const byId = new Map(rows.map((r) => [r.id, r]));
+
+      const showDistance = q.sort === 'nearest' || (q.lat !== undefined && q.lng !== undefined) || !!q.area;
+      const items = await Promise.all(
+        pageIds
+          .map((id) => byId.get(id))
+          .filter((l): l is NonNullable<typeof l> => !!l)
+          .map((l) => serializeCard(deps.storage, l, { origin: showDistance ? origin : null })),
+      );
+      return { items, total, hasMore: ids.length > take };
+  }
+
   app.get('/listings', { preHandler: [searchLimit, appCheck] }, async (req) => {
     const q = parse(searchQuery, req.query);
     const take = clampLimit(q.limit);
     const offset = decodeCursor(q.cursor);
     const city = await deps.db.city.findUnique({ where: { id: q.city } });
     if (!city || !city.isOpen) return { items: [], total: 0, nextCursor: null };
-
-    let fallback: Origin = { lat: city.lat, lng: city.lng };
-    if (q.area) {
-      const area = await deps.db.area.findFirst({ where: { id: q.area, cityId: city.id } });
-      if (area) fallback = { lat: area.lat, lng: area.lng };
-    }
-    const origin = originFrom(q, fallback)!;
     const blocked = await blockedIds(deps, req.user?.id);
-
-    const priceCol =
-      q.period === 'day'
-        ? Prisma.sql`l."rentDayPaise"`
-        : q.period === 'week'
-          ? Prisma.sql`l."rentWeekPaise"`
-          : q.period === 'month'
-            ? Prisma.sql`l."rentMonthPaise"`
-            : Prisma.sql`l."minRentPaise"`;
-
-    // Everything below is built from Prisma.sql fragments: values are always
-    // bound parameters, never pasted into the SQL text.
-    const where: Prisma.Sql[] = [
-      Prisma.sql`l.status = 'LIVE'`,
-      Prisma.sql`c."isOpen" = true`,
-      Prisma.sql`l."cityId" = ${city.id}::uuid`,
-      Prisma.sql`u.status = 'ACTIVE'`,
-    ];
-    if (q.category) where.push(Prisma.sql`l."categoryId" = ${q.category}::uuid`);
-    if (q.area) where.push(Prisma.sql`l."areaId" = ${q.area}::uuid`);
-    if (q.period) where.push(Prisma.sql`${priceCol} IS NOT NULL`);
-    if (q.min !== undefined) where.push(Prisma.sql`${priceCol} >= ${q.min * 100}`);
-    if (q.max !== undefined) where.push(Prisma.sql`${priceCol} <= ${q.max * 100}`);
-    if (q.verified === 'true') where.push(Prisma.sql`u."idVerified" = true`);
-    if (blocked.length) where.push(Prisma.sql`l."userId" NOT IN (${Prisma.join(blocked.map((b) => Prisma.sql`${b}::uuid`))})`);
     const text = q.q?.replace(/\s+/g, ' ').trim();
-    if (text) {
-      const like = `%${text.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
-      where.push(
-        Prisma.sql`(to_tsvector('simple', coalesce(l.title,'') || ' ' || coalesce(l.description,'')) @@ plainto_tsquery('simple', ${text}) OR l.title ILIKE ${like})`,
-      );
-    }
-    const whereSql = Prisma.join(where, ' AND ');
-    const dist = Prisma.sql`(6371 * acos(least(1, cos(radians(${origin.lat})) * cos(radians(l."approxLat")) * cos(radians(l."approxLng") - radians(${origin.lng})) + sin(radians(${origin.lat})) * sin(radians(l."approxLat")))))`;
-    const order =
-      q.sort === 'nearest'
-        ? Prisma.sql`${dist} ASC, l."publishedAt" DESC`
-        : q.sort === 'price'
-          ? Prisma.sql`${priceCol} ASC, l."publishedAt" DESC`
-          : Prisma.sql`l."publishedAt" DESC NULLS LAST, l.id`;
 
-    const from = Prisma.sql`FROM "Listing" l JOIN "City" c ON c.id = l."cityId" JOIN "User" u ON u.id = l."userId"`;
-    const [ids, countRows] = await Promise.all([
-      deps.db.$queryRaw<Array<{ id: string }>>`SELECT l.id ${from} WHERE ${whereSql} ORDER BY ${order} LIMIT ${take + 1} OFFSET ${offset}`,
-      deps.db.$queryRaw<Array<{ n: bigint }>>`SELECT count(*)::bigint AS n ${from} WHERE ${whereSql}`,
-    ]);
-    const total = Number(countRows[0]?.n ?? 0);
-    const pageIds = ids.slice(0, take).map((r) => r.id);
-    const rows = await deps.db.listing.findMany({ where: { id: { in: pageIds } }, include: cardInclude });
-    const byId = new Map(rows.map((r) => [r.id, r]));
-    const saved = req.user
-      ? new Set((await deps.db.favorite.findMany({ where: { userId: req.user.id, listingId: { in: pageIds } } })).map((f) => f.listingId))
-      : new Set<string>();
+    // The same page is asked for by many people at once (home feed, popular
+    // searches). When nothing in the answer depends on who is asking (no
+    // blocks, no GPS position) it comes from a 20-second shared cache. The
+    // "saved" hearts are per person and are added after.
+    const cacheable = blocked.length === 0 && q.lat === undefined && q.lng === undefined;
+    const key = `search:${await searchGen(deps.redis)}:${JSON.stringify([q.city, text?.toLowerCase() ?? '', q.category ?? '', q.area ?? '', q.min ?? '', q.max ?? '', q.period ?? '', q.verified ?? '', q.sort, offset, take])}`;
+    const run = () => runSearch(q, city, blocked, text, offset, take);
+    const page = cacheable ? await shared(deps.redis, key, 20, run) : await run();
 
-    const showDistance = q.sort === 'nearest' || (q.lat !== undefined && q.lng !== undefined) || !!q.area;
-    const items = await Promise.all(
-      pageIds
-        .map((id) => byId.get(id))
-        .filter((l): l is NonNullable<typeof l> => !!l)
-        .map((l) => serializeCard(deps.storage, l, { origin: showDistance ? origin : null, saved: saved.has(l.id) })),
-    );
+    const pageIds = page.items.map((i) => i.id);
+    const saved =
+      req.user && pageIds.length
+        ? new Set((await deps.db.favorite.findMany({ where: { userId: req.user.id, listingId: { in: pageIds } }, select: { listingId: true } })).map((f) => f.listingId))
+        : new Set<string>();
+    const items = page.items.map((i) => ({ ...i, saved: saved.has(i.id) }));
+    const total = page.total;
 
     // Insights log (no user id, ever). First page only so paging does not inflate numbers.
     if (offset === 0 && (text || q.category)) {
-      await deps.db.searchLog
+      void deps.db.searchLog
         // Digit runs are dropped so a number typed into search never lands in insights.
         .create({ data: { cityId: city.id, query: text?.toLowerCase().replace(/\d{5,}/g, '#').slice(0, 60) ?? null, categoryId: q.category ?? null, resultCount: total } })
-        .catch(() => undefined);
+        .catch(() => undefined); // not awaited: insights must never slow a search down
     }
-    return { items, total, nextCursor: ids.length > take ? encodeCursor(offset + take) : null };
+    return { items, total, nextCursor: page.hasMore ? encodeCursor(offset + take) : null };
   });
 
   app.get('/listings/featured', { preHandler: searchLimit }, async (req) => {
     const q = parse(z.object({ city: z.uuid() }).strict(), req.query);
     const blocked = await blockedIds(deps, req.user?.id);
     const { sponsoredPerCity } = await getSetting(deps.db, 'limits');
-    const rows = await deps.db.listing.findMany({
-      where: {
-        cityId: q.city,
-        status: 'LIVE',
-        city: { isOpen: true },
-        featuredUntil: { gt: new Date() },
-        userId: blocked.length ? { notIn: blocked } : undefined,
-      },
-      orderBy: { featuredUntil: 'asc' },
-      take: sponsoredPerCity,
-      include: cardInclude,
-    });
-    return { items: await Promise.all(rows.map((l) => serializeCard(deps.storage, l))) };
+    const load = async () => {
+      const rows = await deps.db.listing.findMany({
+        where: {
+          cityId: q.city,
+          status: 'LIVE',
+          city: { isOpen: true },
+          featuredUntil: { gt: new Date() },
+          userId: blocked.length ? { notIn: blocked } : undefined,
+        },
+        orderBy: { featuredUntil: 'asc' },
+        take: sponsoredPerCity,
+        include: cardInclude,
+      });
+      return { items: await Promise.all(rows.map((l) => serializeCard(deps.storage, l))) };
+    };
+    // Same row for everyone in a city unless they have blocked someone.
+    return blocked.length ? load() : shared(deps.redis, `featured:${await searchGen(deps.redis)}:${q.city}`, 30, load);
   });
 
   // App Links land on /i/<shortId>; the app swaps it for the listing id.

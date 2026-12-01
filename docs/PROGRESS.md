@@ -128,3 +128,24 @@ backup/restore/deploy are ready in `infra/scripts/`.
 - Tested: backend 124 tests (new `referrals-admin.test.ts`, masked numbers,
   page size cap, user token refused), admin lint + build, flutter analyze + test,
   and a click-through of every app screen on a web build.
+
+## Speed and security pass (1 Dec 2026)
+
+- Search and home feed: shared 20 s Redis cache with a version number that
+  every write bumps (lib/cache.ts). Home feed 588 -> 5,862 req/s on one
+  process, 10,306 on four. Search 999 -> 4,798. Featured row 1,642 -> 11,318.
+- API can run several processes (`WEB_CONCURRENCY`), pool size from
+  `DB_POOL_MAX`. Compose runs 2 processes x 10 connections.
+- Title search index brought back (an earlier migration had dropped it) and
+  now declared in schema.prisma so it stays.
+- Admin: unused Noto Sans / Sora font packages removed (dozens of files),
+  pages load on first open. Main bundle 565 -> 474 kB.
+- Share card image in the new colours; items without a photo get a maroon
+  panel instead of an empty box.
+- Checks: backend 125 tests (new: cached search still drops a removed item at
+  once), admin lint + build, Flutter analyze + tests, npm audit 0 in both
+  (cross-spawn bumped), gitleaks: history clean; only hits are the local
+  git-ignored .env and a common-password list in ignored dist/.
+- Not run here: Semgrep (registry blocked in this sandbox; runs in CI).
+- Load test commands: start the API with high RATE_LIMIT_* values, then
+  `npx autocannon -c 100 -d 10 -H x-firebase-appcheck=<token> "<api>/listings?city=<id>"`.

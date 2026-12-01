@@ -1,3 +1,4 @@
+import { bumpSearchGen } from './lib/cache.ts';
 import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify';
 import cookie from '@fastify/cookie';
 import cors from '@fastify/cors';
@@ -130,6 +131,15 @@ export async function buildApp(deps: Deps, opts: { logger?: boolean } = {}): Pro
     nameSpace: 'rl-global:',
     keyGenerator: (req) => req.ip,
     skipOnError: false,
+  });
+
+  // Any successful write that can change search results makes cached search
+  // pages stale straight away (see lib/cache.ts).
+  const searchWrites = /^\/(listings|me|payments|subscriptions|blocks|admin\/(listings|cities|categories|users|payments|reports|plans|subscriptions))(\/|\?|$)/;
+  // onSend runs before the reply leaves, so the next request already sees fresh results.
+  app.addHook('onSend', async (req, reply, payload) => {
+    if (req.method !== 'GET' && reply.statusCode < 400 && searchWrites.test(req.url)) await bumpSearchGen(deps.redis);
+    return payload;
   });
 
   registerErrorHandler(app);

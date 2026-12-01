@@ -61,6 +61,10 @@ const schema = z
 
     ADMIN_IP_ALLOWLIST: z.string().default(''),
     SENTRY_DSN_BACKEND: z.string().optional(),
+    // Scaling: API processes per container, and database connections per process.
+    // Keep WEB_CONCURRENCY x DB_POOL_MAX (+ worker) under Postgres max_connections.
+    WEB_CONCURRENCY: z.coerce.number().int().min(1).max(16).default(1),
+    DB_POOL_MAX: z.coerce.number().int().min(2).max(100).default(10),
     LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
 
     RATE_LIMIT_GLOBAL_PER_MIN: z.coerce.number().int().default(100),

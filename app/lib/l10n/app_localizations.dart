@@ -2146,13 +2146,13 @@ abstract class L {
   /// No description provided for @cheerWelcome.
   ///
   /// In en, this message translates to:
-  /// **'Welcome to RentNook!'**
+  /// **'You\'re all set'**
   String get cheerWelcome;
 
   /// No description provided for @cheerWelcomeBody.
   ///
   /// In en, this message translates to:
-  /// **'You\'re all set. Start looking around.'**
+  /// **'Have a look at what people near you have put on rent.'**
   String get cheerWelcomeBody;
 
   /// No description provided for @cheerIdTitle.

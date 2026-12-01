@@ -1,12 +1,7 @@
-import { StrictMode } from 'react';
+import { lazy, StrictMode, type ComponentType } from 'react';
 import { createRoot } from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createBrowserRouter, Navigate, Outlet, RouterProvider, useLocation } from 'react-router';
-import '@fontsource/noto-sans/400.css';
-import '@fontsource/noto-sans/600.css';
-import '@fontsource/noto-sans/700.css';
-import '@fontsource/sora/600.css';
-import '@fontsource/sora/700.css';
 import './styles.css';
 import { AuthProvider, useAuth } from './lib/auth';
 import { ApiError } from './lib/api';
@@ -14,19 +9,28 @@ import { ToastProvider } from './components/ui';
 import { Layout } from './components/Layout';
 import { AcceptInvitePage, LoginPage } from './pages/Login';
 import { DashboardPage } from './pages/Dashboard';
-import { PaymentsPage } from './pages/Payments';
-import { PlanRequestsPage, PlansPage } from './pages/Plans';
-import { CouponsPage } from './pages/Coupons';
-import { ReferralsPage } from './pages/Referrals';
-import { ListingsPage } from './pages/Listings';
-import { ReportsPage } from './pages/Reports';
-import { UserDetailPage, UsersPage } from './pages/Users';
-import { CategoriesPage, CitiesPage } from './pages/Catalogue';
-import { PushPage } from './pages/Push';
-import { InsightsPage } from './pages/Insights';
-import { SettingsPage } from './pages/Settings';
-import { IdVerificationsPage } from './pages/IdVerifications';
-import { AdminsPage, AuditPage, SessionsPage } from './pages/Staff';
+
+// Pages other than login and the dashboard load when first opened, so the
+// first screen downloads less.
+const page = <T extends string>(load: () => Promise<Record<T, ComponentType>>, name: T) => lazy(() => load().then((m) => ({ default: m[name] })));
+const PaymentsPage = page(() => import('./pages/Payments'), 'PaymentsPage');
+const PlanRequestsPage = page(() => import('./pages/Plans'), 'PlanRequestsPage');
+const PlansPage = page(() => import('./pages/Plans'), 'PlansPage');
+const CouponsPage = page(() => import('./pages/Coupons'), 'CouponsPage');
+const ReferralsPage = page(() => import('./pages/Referrals'), 'ReferralsPage');
+const ListingsPage = page(() => import('./pages/Listings'), 'ListingsPage');
+const ReportsPage = page(() => import('./pages/Reports'), 'ReportsPage');
+const UserDetailPage = page(() => import('./pages/Users'), 'UserDetailPage');
+const UsersPage = page(() => import('./pages/Users'), 'UsersPage');
+const CategoriesPage = page(() => import('./pages/Catalogue'), 'CategoriesPage');
+const CitiesPage = page(() => import('./pages/Catalogue'), 'CitiesPage');
+const PushPage = page(() => import('./pages/Push'), 'PushPage');
+const InsightsPage = page(() => import('./pages/Insights'), 'InsightsPage');
+const SettingsPage = page(() => import('./pages/Settings'), 'SettingsPage');
+const IdVerificationsPage = page(() => import('./pages/IdVerifications'), 'IdVerificationsPage');
+const AdminsPage = page(() => import('./pages/Staff'), 'AdminsPage');
+const AuditPage = page(() => import('./pages/Staff'), 'AuditPage');
+const SessionsPage = page(() => import('./pages/Staff'), 'SessionsPage');
 
 const queryClient = new QueryClient({
   defaultOptions: {

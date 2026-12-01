@@ -486,6 +486,8 @@ model Listing {
   @@index([cityId, status, publishedAt])
   @@index([userId, status])
   @@index([categoryId])
+  // Title search ("cam" finds "Canon camera"). Needs the pg_trgm extension.
+  @@index([title(ops: raw("gin_trgm_ops"))], type: Gin, map: "Listing_title_trgm_idx")
 }
 
 model ListingImage {

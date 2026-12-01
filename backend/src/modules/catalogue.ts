@@ -1,3 +1,4 @@
+import { local } from '../lib/cache.ts';
 import { z } from 'zod';
 import type { FastifyInstance } from 'fastify';
 import type { Deps } from '../deps.ts';
@@ -11,7 +12,7 @@ import { serializeCategory, serializeCity } from './serializers.ts';
 
 export default async function catalogueRoutes(app: FastifyInstance, deps: Deps) {
   app.get('/cities', async (_req, reply) => {
-    const cities = await deps.db.city.findMany({ orderBy: [{ isOpen: 'desc' }, { name: 'asc' }], take: 500 });
+    const cities = await local('cities', 30_000, () => deps.db.city.findMany({ orderBy: [{ isOpen: 'desc' }, { name: 'asc' }], take: 500 }));
     reply.header('Cache-Control', 'public, max-age=60');
     return { items: cities.map(serializeCity) };
   });
@@ -39,7 +40,7 @@ export default async function catalogueRoutes(app: FastifyInstance, deps: Deps) 
   });
 
   app.get('/categories', async (_req, reply) => {
-    const items = await deps.db.category.findMany({ where: { isActive: true }, orderBy: { sortOrder: 'asc' } });
+    const items = await local('categories', 30_000, () => deps.db.category.findMany({ where: { isActive: true }, orderBy: { sortOrder: 'asc' } }));
     reply.header('Cache-Control', 'public, max-age=60');
     return { items: items.map(serializeCategory) };
   });

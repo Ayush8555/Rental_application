@@ -25,7 +25,7 @@ export interface Deps {
 }
 
 export function createDeps(env: Env, jobs: Jobs, log?: FastifyBaseLogger): Deps {
-  const db = createDb(env.DATABASE_URL);
+  const db = createDb(env.DATABASE_URL, env.DB_POOL_MAX);
   const push = createPush(env, log);
   return {
     env,

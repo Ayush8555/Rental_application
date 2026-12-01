@@ -45,6 +45,10 @@ services:
     env_file: ./api.env
     environment:
       TRUST_PROXY: "true"
+      # 2 API processes for 1.5 CPUs; 2 x 10 connections + worker stays well
+      # under Postgres max_connections (100). Raise both together on a bigger box.
+      WEB_CONCURRENCY: "2"
+      DB_POOL_MAX: "10"
     read_only: true
     tmpfs: [/tmp]
     depends_on:

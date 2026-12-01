@@ -29,24 +29,35 @@ function wrap(text: string, max: number, lines: number) {
   return out;
 }
 
+// Top half when the lister has not added a photo yet: maroon panel with the
+// name, instead of an empty box.
+function noPhoto() {
+  return `<svg width="${W}" height="${PHOTO_H}" xmlns="http://www.w3.org/2000/svg">
+  <rect width="100%" height="100%" fill="#802424"/>
+  <text x="50%" y="${PHOTO_H / 2 - 10}" text-anchor="middle" font-family="Noto Sans, DejaVu Sans, sans-serif" font-size="96" font-weight="700" fill="#FFFDFA">RentNook</text>
+  <rect x="${W / 2 - 60}" y="${PHOTO_H / 2 + 24}" width="120" height="6" rx="3" fill="#D8A858"/>
+  <text x="50%" y="${PHOTO_H / 2 + 100}" text-anchor="middle" font-family="Noto Sans, DejaVu Sans, sans-serif" font-size="40" fill="#F3E7E2">On rent near you</text>
+</svg>`;
+}
+
 // Image for WhatsApp Status: photo, title, price, area, short link. No phone
 // number and no owner name on purpose.
 export async function renderShareCard(photo: Buffer | null, l: { title: string; price: string; place: string; link: string }) {
   const titleLines = wrap(l.title, 30, 2);
   const svg = `
 <svg width="${W}" height="${H - PHOTO_H}" xmlns="http://www.w3.org/2000/svg">
-  <rect width="100%" height="100%" fill="#FFFFFF"/>
-  <rect width="100%" height="8" fill="#0F766E"/>
-  ${titleLines.map((t, i) => `<text x="64" y="${100 + i * 64}" font-family="Noto Sans, DejaVu Sans, sans-serif" font-size="52" font-weight="700" fill="#111827">${xml(t)}</text>`).join('')}
-  <text x="64" y="${120 + titleLines.length * 64}" font-family="Noto Sans, DejaVu Sans, sans-serif" font-size="56" font-weight="700" fill="#0F766E">${xml(l.price)}</text>
-  <text x="64" y="${190 + titleLines.length * 64}" font-family="Noto Sans, DejaVu Sans, sans-serif" font-size="34" fill="#4B5563">${xml(l.place)}</text>
-  <text x="64" y="${H - PHOTO_H - 48}" font-family="Noto Sans, DejaVu Sans, sans-serif" font-size="32" fill="#4B5563">${xml(l.link)}</text>
-  <text x="${W - 64}" y="${H - PHOTO_H - 48}" text-anchor="end" font-family="Noto Sans, DejaVu Sans, sans-serif" font-size="36" font-weight="700" fill="#0B1F3A">RentNook</text>
+  <rect width="100%" height="100%" fill="#F8F5F0"/>
+  <rect width="100%" height="10" fill="#D8A858"/>
+  ${titleLines.map((t, i) => `<text x="64" y="${100 + i * 64}" font-family="Noto Sans, DejaVu Sans, sans-serif" font-size="52" font-weight="700" fill="#281818">${xml(t)}</text>`).join('')}
+  <text x="64" y="${120 + titleLines.length * 64}" font-family="Noto Sans, DejaVu Sans, sans-serif" font-size="56" font-weight="700" fill="#802424">${xml(l.price)}</text>
+  <text x="64" y="${190 + titleLines.length * 64}" font-family="Noto Sans, DejaVu Sans, sans-serif" font-size="34" fill="#80685F">${xml(l.place)}</text>
+  <text x="64" y="${H - PHOTO_H - 48}" font-family="Noto Sans, DejaVu Sans, sans-serif" font-size="32" fill="#80685F">${xml(l.link)}</text>
+  <text x="${W - 64}" y="${H - PHOTO_H - 48}" text-anchor="end" font-family="Noto Sans, DejaVu Sans, sans-serif" font-size="36" font-weight="700" fill="#802424">RentNook</text>
 </svg>`;
   const top = photo
     ? await sharp(photo).resize(W, PHOTO_H, { fit: 'cover' }).toBuffer()
-    : await sharp({ create: { width: W, height: PHOTO_H, channels: 3, background: '#E6F4F2' } }).png().toBuffer();
-  return sharp({ create: { width: W, height: H, channels: 3, background: '#FFFFFF' } })
+    : await sharp(Buffer.from(noPhoto())).png().toBuffer();
+  return sharp({ create: { width: W, height: H, channels: 3, background: '#F8F5F0' } })
     .composite([
       { input: top, top: 0, left: 0 },
       { input: Buffer.from(svg), top: PHOTO_H, left: 0 },
@@ -71,7 +82,7 @@ export default async function shareCardRoutes(app: FastifyInstance, deps: Deps) 
       include: { area: true, city: true, images: { orderBy: { sortOrder: 'asc' }, take: 1 } },
     });
     if (!l || l.status !== 'LIVE' || !l.city.isOpen) throw notFound('This item is no longer available');
-    const key = `share/${l.id}-${l.updatedAt.getTime()}.jpg`;
+    const key = `share/v2-${l.id}-${l.updatedAt.getTime()}.jpg`; // v2: new colours
     const cached = await deps.storage.get('photos', key);
     if (!cached) {
       const photo = l.images[0] ? await deps.storage.get('photos', l.images[0].storageKey) : null;

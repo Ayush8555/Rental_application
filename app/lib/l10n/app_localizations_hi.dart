@@ -1122,10 +1122,11 @@ class LHi extends L {
   String get cheerPlanTitle => 'प्लान चालू!';
 
   @override
-  String get cheerWelcome => 'RentNook में स्वागत है!';
+  String get cheerWelcome => 'सब तैयार है';
 
   @override
-  String get cheerWelcomeBody => 'सब तैयार है। अब देखना शुरू करें।';
+  String get cheerWelcomeBody =>
+      'देखिए आपके आस-पास लोगों ने क्या-क्या किराये पर रखा है।';
 
   @override
   String get cheerIdTitle => 'ID भेज दी गई';

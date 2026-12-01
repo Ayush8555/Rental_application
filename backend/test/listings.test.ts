@@ -288,6 +288,19 @@ describe('admin moderation', () => {
     expect((await ctx.http().get('/listings').query({ city: base.city.id })).body.total).toBe(1);
   });
 
+  it('search is cached, but an item removed by admin disappears at once', async () => {
+    const { adminLogin } = await import('./helpers.ts');
+    const a = await adminLogin(ctx);
+    const owner = await makeUserDirect(ctx.deps, base.city.id);
+    const l = await makeListing(ctx.deps, owner.id, { cityId: base.city.id, areaId: base.area.id, categoryId: base.cameras.id });
+    const first = await ctx.http().get('/listings').query({ city: base.city.id });
+    expect(first.body.total).toBe(1);
+    // Second read comes from the cache and must match.
+    expect((await ctx.http().get('/listings').query({ city: base.city.id })).body).toEqual(first.body);
+    expect((await ctx.http().post(`/admin/listings/${l.id}/action`).set(a.headers).send({ action: 'remove', reason: 'Scam report confirmed' })).status).toBe(200);
+    expect((await ctx.http().get('/listings').query({ city: base.city.id })).body.total).toBe(0);
+  });
+
   it('review queue: approve makes it live, reject needs a reason', async () => {
     const { adminLogin } = await import('./helpers.ts');
     const a = await adminLogin(ctx);

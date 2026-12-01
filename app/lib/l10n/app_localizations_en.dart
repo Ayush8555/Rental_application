@@ -1124,10 +1124,11 @@ class LEn extends L {
   String get cheerPlanTitle => 'Plan active!';
 
   @override
-  String get cheerWelcome => 'Welcome to RentNook!';
+  String get cheerWelcome => 'You\'re all set';
 
   @override
-  String get cheerWelcomeBody => 'You\'re all set. Start looking around.';
+  String get cheerWelcomeBody =>
+      'Have a look at what people near you have put on rent.';
 
   @override
   String get cheerIdTitle => 'ID sent';
