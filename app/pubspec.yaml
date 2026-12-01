@@ -36,12 +36,9 @@ flutter:
   uses-material-design: true
   generate: true
   fonts:
-    - family: Fraunces
+    - family: Courgette
       fonts:
-        - asset: assets/fonts/Fraunces-SemiBold.ttf
-          weight: 600
-        - asset: assets/fonts/Fraunces-Bold.ttf
-          weight: 700
+        - asset: assets/fonts/Courgette-Regular.ttf
     - family: PhosphorRegular
       fonts:
         - asset: assets/fonts/Phosphor-Regular.ttf

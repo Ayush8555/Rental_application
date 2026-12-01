@@ -1138,4 +1138,8 @@ class LHi extends L {
 
   @override
   String get cheerReviewTitle => 'जाँच के लिए भेजा गया';
+
+  @override
+  String get noPaymentsYet =>
+      'अभी कोई भुगतान नहीं। प्लान या बूस्ट खरीदने पर वह यहाँ अपनी स्थिति के साथ दिखेगा।';
 }

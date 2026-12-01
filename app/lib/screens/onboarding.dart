@@ -508,10 +508,10 @@ class _PhoneState extends ConsumerState<PhoneScreen> {
             keyboardType: TextInputType.phone,
             maxLength: 10,
             inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-            style: T.h3.copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+            style: T.digits.copyWith(fontSize: 17),
             onChanged: (_) => setState(() => _error = null),
             decoration: InputDecoration(
-              prefixIcon: Padding(padding: const EdgeInsets.fromLTRB(S.s3, 0, S.s2, 0), child: Center(widthFactor: 1, child: Text('+91', style: T.h3.copyWith(color: C.ink2)))),
+              prefixIcon: Padding(padding: const EdgeInsets.fromLTRB(S.s3, 0, S.s2, 0), child: Center(widthFactor: 1, child: Text('+91', style: T.digits.copyWith(fontSize: 17, color: C.ink2)))),
               hintText: l.mobileHint,
               counterText: '',
               errorText: _error,
@@ -672,7 +672,7 @@ class _OtpState extends ConsumerState<OtpScreen> {
             maxLength: 6,
             textAlign: TextAlign.center,
             inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-            style: T.h1.copyWith(letterSpacing: 12, fontFeatures: const [FontFeature.tabularFigures()]),
+            style: T.digits.copyWith(fontSize: 26, letterSpacing: 12),
             decoration: InputDecoration(counterText: '', errorText: _error, hintText: '······'),
             onChanged: (v) {
               setState(() => _error = null);

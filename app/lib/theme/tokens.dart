@@ -68,19 +68,21 @@ abstract final class H {
 }
 
 abstract final class T {
-  static const head = 'Fraunces';
+  static const head = 'Courgette'; // calligraphy, headings only (one weight)
   static const body = 'Manrope';
   static const fallback = ['NotoSansDevanagari'];
 
-  static const h1 = TextStyle(fontFamily: head, fontFamilyFallback: fallback, fontSize: 26, fontWeight: FontWeight.w700, color: C.ink, height: 1.2, letterSpacing: -0.3);
-  static const h2 = TextStyle(fontFamily: head, fontFamilyFallback: fallback, fontSize: 19, fontWeight: FontWeight.w700, color: C.ink, height: 1.25);
-  static const h3 = TextStyle(fontFamily: head, fontFamilyFallback: fallback, fontSize: 16, fontWeight: FontWeight.w600, color: C.ink, height: 1.3);
+  static const h1 = TextStyle(fontFamily: head, fontFamilyFallback: fallback, fontSize: 28, fontWeight: FontWeight.w400, color: C.ink, height: 1.25);
+  static const h2 = TextStyle(fontFamily: head, fontFamilyFallback: fallback, fontSize: 20, fontWeight: FontWeight.w400, color: C.ink, height: 1.3);
+  static const h3 = TextStyle(fontFamily: head, fontFamilyFallback: fallback, fontSize: 17, fontWeight: FontWeight.w400, color: C.ink, height: 1.3);
   static const body15 = TextStyle(fontFamily: body, fontFamilyFallback: fallback, fontSize: 15, fontWeight: FontWeight.w400, color: C.ink, height: 1.45);
   static const strong = TextStyle(fontFamily: body, fontFamilyFallback: fallback, fontSize: 15, fontWeight: FontWeight.w600, color: C.ink, height: 1.45);
   static const secondary = TextStyle(fontFamily: body, fontFamilyFallback: fallback, fontSize: 13, fontWeight: FontWeight.w400, color: C.ink2, height: 1.4);
   static const label = TextStyle(fontFamily: body, fontFamilyFallback: fallback, fontSize: 12, fontWeight: FontWeight.w500, color: C.ink2, height: 1.3);
-  static const price = TextStyle(fontFamily: head, fontFamilyFallback: fallback, fontSize: 16, fontWeight: FontWeight.w700, color: C.primary, fontFeatures: [FontFeature.tabularFigures()]);
-  static const priceLarge = TextStyle(fontFamily: head, fontFamilyFallback: fallback, fontSize: 20, fontWeight: FontWeight.w700, color: C.ink, fontFeatures: [FontFeature.tabularFigures()]);
+  /// Numbers people type or copy (phone, OTP, UTR, codes): never in the script font.
+  static const digits = TextStyle(fontFamily: body, fontFamilyFallback: fallback, fontSize: 20, fontWeight: FontWeight.w600, color: C.ink, fontFeatures: [FontFeature.tabularFigures()]);
+  static const price = TextStyle(fontFamily: body, fontFamilyFallback: fallback, fontSize: 16, fontWeight: FontWeight.w700, color: C.primary, fontFeatures: [FontFeature.tabularFigures()]);
+  static const priceLarge = TextStyle(fontFamily: body, fontFamilyFallback: fallback, fontSize: 20, fontWeight: FontWeight.w700, color: C.ink, fontFeatures: [FontFeature.tabularFigures()]);
 }
 
 abstract final class M {

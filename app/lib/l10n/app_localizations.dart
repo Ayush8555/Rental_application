@@ -2178,6 +2178,12 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Sent for review'**
   String get cheerReviewTitle;
+
+  /// No description provided for @noPaymentsYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No payments yet. When you buy a plan or a boost, it shows up here with its status.'**
+  String get noPaymentsYet;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

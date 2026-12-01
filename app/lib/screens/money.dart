@@ -359,7 +359,7 @@ class _UtrState extends ConsumerState<UtrScreen> {
           keyboardType: TextInputType.number,
           maxLength: 12,
           inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-          style: T.h3.copyWith(letterSpacing: 2, fontFeatures: const [FontFeature.tabularFigures()]),
+          style: T.digits.copyWith(fontSize: 18, letterSpacing: 2),
           onChanged: (_) => setState(() => _error = null),
           decoration: InputDecoration(labelText: l.utrLabel, errorText: _error, counterText: ''),
         ),
@@ -444,7 +444,7 @@ class MyPaymentsScreen extends ConsumerWidget {
         loading: () => const ListSkeleton(rows: 4),
         error: (e, _) => ErrorRetry(error: e, onRetry: () => ref.invalidate(paymentsProvider)),
         data: (items) => items.isEmpty
-            ? EmptyState(icon: PhosphorIconsRegular.receipt, text: l.plansSoon)
+            ? EmptyState(icon: PhosphorIconsRegular.receipt, text: l.noPaymentsYet, action: l.choosePlan, onAction: () => context.push('/plans'))
             : ListView.separated(
                 padding: const EdgeInsets.all(S.screen),
                 itemCount: items.length,

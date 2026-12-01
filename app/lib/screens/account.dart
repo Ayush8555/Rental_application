@@ -525,7 +525,7 @@ class _ReferState extends ConsumerState<ReferScreen> {
           Text(l.yourCode, style: T.label),
           const SizedBox(height: S.s1),
           CardBox(child: Row(children: [
-            Expanded(child: SelectableText(d['code'] as String, style: T.h1.copyWith(letterSpacing: 3))),
+            Expanded(child: SelectableText(d['code'] as String, style: T.digits.copyWith(fontSize: 26, letterSpacing: 3))),
             IconButton(tooltip: l.copyLink, icon: const Icon(PhosphorIconsRegular.copy), onPressed: () async {
               await Clipboard.setData(ClipboardData(text: d['code'] as String));
               if (context.mounted) toast(context, l.linkCopied);

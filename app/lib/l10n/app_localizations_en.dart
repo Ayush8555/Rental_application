@@ -1141,4 +1141,8 @@ class LEn extends L {
 
   @override
   String get cheerReviewTitle => 'Sent for review';
+
+  @override
+  String get noPaymentsYet =>
+      'No payments yet. When you buy a plan or a boost, it shows up here with its status.';
 }
