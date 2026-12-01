@@ -4,8 +4,8 @@ import 'package:flutter/material.dart';
 /// colours, sizes or font names anywhere else.
 abstract final class C {
   // Warm palette: ivory, maroon, espresso, champagne gold, taupe, terracotta.
-  static const primary = Color(0xFF581818); // deep maroon
-  static const primaryDark = Color(0xFF3E1010);
+  static const primary = Color(0xFF802424); // maroon, 10% lighter than #581818
+  static const primaryDark = Color(0xFF581818);
   static const primarySoft = Color(0xFFF3E7E2);
   static const ink = Color(0xFF281818); // espresso
   static const ink2 = Color(0xFF80685F); // muted taupe

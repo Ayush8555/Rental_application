@@ -6,7 +6,7 @@ let lastX = window.innerWidth / 2;
 let lastY = window.innerHeight / 2;
 window.addEventListener('pointerdown', (e) => { lastX = e.clientX; lastY = e.clientY; }, { capture: true, passive: true });
 
-const COLORS = ['#581818', '#a33d2e', '#d8a858', '#fbe3d2', '#fffdfa', '#e7c27e', '#c86b52'];
+const COLORS = ['#802424', '#a33d2e', '#d8a858', '#fbe3d2', '#fffdfa', '#e7c27e', '#c86b52'];
 
 interface Bit { x: number; y: number; vx: number; vy: number; r: number; vr: number; w: number; h: number; c: string; round: boolean }
 
