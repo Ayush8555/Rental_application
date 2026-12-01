@@ -3,7 +3,7 @@ import { NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import {
   ChartBar, Gift, CurrencyInr, ClipboardText, Tag, Ticket, Package, Flag, Users, MapPin, SquaresFour, Megaphone,
-  ChartLineUp, Gear, IdentificationCard, UserGear, ListChecks, SignOut, Key, MagnifyingGlass, House, Moon, Sun,
+  ChartLineUp, Gear, IdentificationCard, UserGear, ListChecks, SignOut, Key, MagnifyingGlass, House, Moon, Sun, SidebarSimple, Keyboard,
 } from '@phosphor-icons/react';
 import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
@@ -15,24 +15,24 @@ interface Counts {
 }
 
 type Badge = keyof Counts;
-interface NavEntry { to: string; label: string; Icon: typeof ChartBar; group: string; badge?: Badge; superOnly?: boolean; words?: string }
+interface NavEntry { to: string; label: string; Icon: typeof ChartBar; group: string; badge?: Badge; superOnly?: boolean; words?: string; key?: string }
 
 // One list drives both the sidebar and the Ctrl+K jump menu.
 const NAV: NavEntry[] = [
-  { to: '/', label: 'Dashboard', Icon: ChartBar, group: '', words: 'home overview' },
-  { to: '/payments', label: 'Payments', Icon: CurrencyInr, group: 'Money', badge: 'pendingPayments', words: 'utr upi approve' },
+  { to: '/', label: 'Dashboard', Icon: ChartBar, group: '', words: 'home overview', key: 'd' },
+  { to: '/payments', label: 'Payments', Icon: CurrencyInr, group: 'Money', badge: 'pendingPayments', words: 'utr upi approve', key: 'p' },
   { to: '/plan-requests', label: 'Free plan requests', Icon: ListChecks, group: 'Money', words: 'trial' },
   { to: '/plans', label: 'Plans', Icon: Tag, group: 'Money', words: 'price subscription' },
-  { to: '/coupons', label: 'Coupons', Icon: Ticket, group: 'Money', words: 'discount code' },
-  { to: '/listings', label: 'Listings', Icon: Package, group: 'Marketplace', badge: 'pendingReview', words: 'items review' },
-  { to: '/reports', label: 'Reports', Icon: Flag, group: 'Marketplace', badge: 'openReports', words: 'complaints scam' },
-  { to: '/users', label: 'Users', Icon: Users, group: 'Marketplace', words: 'listers seekers block' },
+  { to: '/coupons', label: 'Coupons', Icon: Ticket, group: 'Money', words: 'discount code', key: 'c' },
+  { to: '/listings', label: 'Listings', Icon: Package, group: 'Marketplace', badge: 'pendingReview', words: 'items review', key: 'l' },
+  { to: '/reports', label: 'Reports', Icon: Flag, group: 'Marketplace', badge: 'openReports', words: 'complaints scam', key: 'r' },
+  { to: '/users', label: 'Users', Icon: Users, group: 'Marketplace', words: 'listers seekers block', key: 'u' },
   { to: '/cities', label: 'Cities', Icon: MapPin, group: 'Marketplace', words: 'areas state' },
   { to: '/categories', label: 'Categories', Icon: SquaresFour, group: 'Marketplace' },
-  { to: '/referrals', label: 'Invite listers', Icon: Gift, group: 'Grow', words: 'referral invite code' },
+  { to: '/referrals', label: 'Invite listers', Icon: Gift, group: 'Grow', words: 'referral invite code', key: 'i' },
   { to: '/push', label: 'Push messages', Icon: Megaphone, group: 'Grow', words: 'notification broadcast' },
   { to: '/insights', label: 'Insights', Icon: ChartLineUp, group: 'Grow', words: 'searches stats' },
-  { to: '/settings', label: 'Settings', Icon: Gear, group: 'Settings', words: 'upi support' },
+  { to: '/settings', label: 'Settings', Icon: Gear, group: 'Settings', words: 'upi support', key: 's' },
   { to: '/id-verifications', label: 'ID checks', Icon: IdentificationCard, group: 'Settings', superOnly: true, words: 'verify kyc' },
   { to: '/admins', label: 'Staff', Icon: UserGear, group: 'Settings', superOnly: true, words: 'admins team' },
   { to: '/audit', label: 'Audit log', Icon: ClipboardText, group: 'Settings', superOnly: true, words: 'history' },
@@ -49,6 +49,35 @@ function startTheme(): 'light' | 'dark' {
     if (saved === 'light' || saved === 'dark') return saved;
   } catch { /* storage blocked */ }
   return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
+
+function readFlag(k: string) {
+  try { return localStorage.getItem(k) === '1'; } catch { return false; }
+}
+function writeFlag(k: string, v: boolean) {
+  try { localStorage.setItem(k, v ? '1' : '0'); } catch { /* storage blocked */ }
+}
+
+const typing = (t: EventTarget | null) => t instanceof HTMLElement && (t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName));
+
+function Shortcuts({ items, onClose }: { items: NavEntry[]; onClose: () => void }) {
+  return (
+    <div className="jump" onMouseDown={onClose}>
+      <div className="jump-box keys" role="dialog" aria-label="Keyboard shortcuts" onMouseDown={(e) => e.stopPropagation()}>
+        <div className="card-head"><h3>Keyboard shortcuts</h3><button className="btn btn-text btn-sm" onClick={onClose}>Close</button></div>
+        <dl>
+          <dt><kbd>{isMac ? '⌘' : 'Ctrl'}</kbd> <kbd>K</kbd></dt><dd>Go to any page</dd>
+          <dt><kbd>[</kbd></dt><dd>Hide or show the side menu</dd>
+          <dt><kbd>?</kbd></dt><dd>This list</dd>
+          {items.filter((i) => i.key).map((i) => (
+            <div key={i.to} style={{ display: 'contents' }}>
+              <dt><kbd>g</kbd> then <kbd>{i.key}</kbd></dt><dd>{i.label}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    </div>
+  );
 }
 
 function greeting(d: Date) {
@@ -118,17 +147,33 @@ export function Layout() {
     try { localStorage.setItem('rn-theme', theme); } catch { /* storage blocked */ }
   }, [theme]);
   const items = NAV.filter((i) => !i.superOnly || isSuper);
+  const [narrow, setNarrow] = useState(() => readFlag('rn-side-narrow'));
+  const [keys, setKeys] = useState(false);
+  const navigate = useNavigate();
+  useEffect(() => writeFlag('rn-side-narrow', narrow), [narrow]);
 
   useEffect(() => {
+    let g = 0; // time "g" was pressed, for two-key jumps like g then p
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setJump((v) => !v);
+        return;
+      }
+      if (e.metaKey || e.ctrlKey || e.altKey || typing(e.target)) return;
+      if (e.key === '?') return setKeys((v) => !v);
+      if (e.key === '[') return setNarrow((v) => !v);
+      if (e.key === 'Escape') return setKeys(false);
+      if (e.key === 'g') { g = Date.now(); return; }
+      if (Date.now() - g < 1200) {
+        const hit = items.find((i) => i.key === e.key);
+        g = 0;
+        if (hit) void navigate(hit.to);
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, []);
+  }, [items, navigate]);
 
   const logout = async () => {
     await api('/admin/auth/logout', { body: {} }).catch(() => undefined);
@@ -138,11 +183,11 @@ export function Layout() {
   const waiting = (c?.pendingPayments ?? 0) + (c?.pendingReview ?? 0) + (c?.openReports ?? 0);
 
   return (
-    <div className="shell">
+    <div className={`shell ${narrow ? 'narrow' : ''}`}>
       <nav className="side" aria-label="Main">
         <div className="brand">
           <span className="mark"><House size={14} weight="bold" color="#fff" /></span>
-          RentNook
+          <span className="txt">RentNook</span>
           <small>admin</small>
         </div>
         {items.map((i, n) => {
@@ -151,7 +196,7 @@ export function Layout() {
           return (
             <div key={i.to} style={{ display: 'contents' }}>
               {head}
-              <NavLink to={i.to} end={i.to === '/'}>
+              <NavLink to={i.to} end={i.to === '/'} title={narrow ? i.label : undefined}>
                 <i.Icon size={17} />
                 <span>{i.label}</span>
                 {badge ? <span className="badge num">{badge > 99 ? '99+' : badge}</span> : null}
@@ -172,12 +217,18 @@ export function Layout() {
       </nav>
       <main className="main">
         <div className="topbar">
+          <button className="icon-btn" onClick={() => setNarrow((v) => !v)} aria-label={narrow ? 'Show side menu' : 'Hide side menu'} title="Side menu ( [ )">
+            <SidebarSimple size={16} />
+          </button>
           <span className="hello">
             {greeting(now)}, <strong>{admin?.name?.split(' ')[0] ?? 'there'}</strong>.{' '}
             {c && (waiting ? <>{waiting} thing{waiting === 1 ? '' : 's'} waiting for you.</> : <>Nothing waiting right now.</>)}
           </span>
           <button className="jump-btn" onClick={() => setJump(true)} aria-label="Go to page">
             <MagnifyingGlass size={15} /> Go to page… <kbd>{isMac ? '⌘' : 'Ctrl'} K</kbd>
+          </button>
+          <button className="icon-btn" onClick={() => setKeys(true)} aria-label="Keyboard shortcuts" title="Shortcuts ( ? )">
+            <Keyboard size={16} />
           </button>
           <button className="icon-btn" onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))} aria-label={theme === 'dark' ? 'Use light theme' : 'Use dark theme'} title={theme === 'dark' ? 'Light theme' : 'Dark theme'}>
             {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
@@ -188,6 +239,7 @@ export function Layout() {
         </div>
       </main>
       {jump && <JumpMenu items={items} onClose={() => setJump(false)} />}
+      {keys && <Shortcuts items={items} onClose={() => setKeys(false)} />}
     </div>
   );
 }

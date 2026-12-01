@@ -5,7 +5,7 @@ import { api, qs } from '../lib/api';
 import { ArrowRight } from '@phosphor-icons/react';
 import { ago, count, dateTime, humanize, rupees } from '../lib/format';
 import { PageHead } from '../components/Layout';
-import { ErrorNote, Select, SkeletonRows } from '../components/ui';
+import { CountUp, ErrorNote, Select, SkeletonRows } from '../components/ui';
 
 interface Dashboard {
   users: number;
@@ -85,25 +85,25 @@ export function DashboardPage() {
           <div className="cards">
             <div className="card stat">
               <div className="label">Revenue this month</div>
-              <div className="value">{rupees(d.revenueThisMonthPaise)}</div>
+              <div className="value"><CountUp value={d.revenueThisMonthPaise} format={rupees} /></div>
               <div className="hint">Approved payments only</div>
             </div>
             <Link to="/users" className="card stat">
               <ArrowRight className="go" size={16} />
               <div className="label">Listers with a plan</div>
-              <div className="value">{count(d.activeListers)}</div>
+              <div className="value"><CountUp value={d.activeListers} format={count} /></div>
               <div className="hint">of {count(d.users)} active users</div>
             </Link>
             <Link to="/listings" className="card stat">
               <ArrowRight className="go" size={16} />
               <div className="label">Live items</div>
-              <div className="value">{count(d.liveItems)}</div>
+              <div className="value"><CountUp value={d.liveItems} format={count} /></div>
               <div className="hint">{d.activeListers ? `${(d.liveItems / d.activeListers).toFixed(1)} per lister` : 'No listers yet'}</div>
             </Link>
             <Link to="/users" className="card stat">
               <ArrowRight className="go" size={16} />
               <div className="label">Active users</div>
-              <div className="value">{count(d.users)}</div>
+              <div className="value"><CountUp value={d.users} format={count} /></div>
               <div className="hint">Not blocked or deleted</div>
             </Link>
           </div>
