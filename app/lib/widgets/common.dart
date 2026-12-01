@@ -10,11 +10,11 @@ import '../theme/tokens.dart';
 enum BtnKind { primary, secondary, text, whatsapp, danger, accent, light }
 
 class Btn extends StatelessWidget {
-  const Btn(this.label, {super.key, this.onPressed, this.kind = BtnKind.primary, this.loading = false, this.icon, this.full = true});
+  const Btn(this.label, {super.key, this.onPressed, this.kind = BtnKind.primary, this.loading = false, this.icon, this.full = true, this.iconAfter = false});
   final String label;
   final VoidCallback? onPressed;
   final BtnKind kind;
-  final bool loading, full;
+  final bool loading, full, iconAfter;
   final IconData? icon;
 
   @override
@@ -24,8 +24,9 @@ class Btn extends StatelessWidget {
     final child = loading
         ? SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2, color: fg))
         : Row(mainAxisSize: MainAxisSize.min, children: [
-            if (icon != null) ...[Icon(icon, size: 20, color: fg), const SizedBox(width: S.s2)],
+            if (icon != null && !iconAfter) ...[Icon(icon, size: 20, color: fg), const SizedBox(width: S.s2)],
             Flexible(child: Text(label, overflow: TextOverflow.ellipsis, style: T.strong.copyWith(color: fg, fontSize: 16))),
+            if (icon != null && iconAfter) ...[const SizedBox(width: S.s2), Icon(icon, size: 20, color: fg)],
           ]);
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(R.button),

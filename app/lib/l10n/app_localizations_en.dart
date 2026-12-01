@@ -1059,4 +1059,43 @@ class LEn extends L {
   @override
   String get inviteBody =>
       'When a friend buys a plan with your code, you both get extra days.';
+
+  @override
+  String get skip => 'Skip';
+
+  @override
+  String get next => 'Next';
+
+  @override
+  String get getStarted => 'Get started';
+
+  @override
+  String get intro1Title => 'Rent anything, near you';
+
+  @override
+  String get intro1Body =>
+      'Cameras, drills, sofas, party lights and more, from people in your own city. Use it for a day, a week or a month.';
+
+  @override
+  String get intro2Title => 'Talk to the owner directly';
+
+  @override
+  String get intro2Body =>
+      'Ask, agree and meet the owner yourself. No middleman and no booking fee. Your number is never shown publicly.';
+
+  @override
+  String get intro3Title => 'Earn from things you don\'t use';
+
+  @override
+  String get intro3Body =>
+      'That camera in the cupboard can pay for itself. Put it on rent in two minutes and people nearby will find it.';
+
+  @override
+  String get introAsk => 'Is the camera free on Saturday?';
+
+  @override
+  String get introReply => 'Yes! Pick it up at 10 am';
+
+  @override
+  String get introPrivate => 'Number stays private';
 }

@@ -40,6 +40,7 @@ GoRouter buildRouter(WidgetRef ref) {
     },
     routes: [
       GoRoute(path: '/', builder: (_, _) => const SplashScreen()),
+      GoRoute(path: '/intro', builder: (_, _) => const IntroScreen()),
       GoRoute(path: '/welcome', builder: (_, _) => const WelcomeScreen()),
       GoRoute(path: '/update', builder: (_, _) => const ForceUpdateScreen()),
       GoRoute(path: '/login', builder: (_, s) => PhoneScreen(next: _safeNext(s.uri.queryParameters['next']))),

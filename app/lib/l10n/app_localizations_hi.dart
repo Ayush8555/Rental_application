@@ -1057,4 +1057,43 @@ class LHi extends L {
   @override
   String get inviteBody =>
       'जब कोई दोस्त आपके कोड से प्लान खरीदे, तो दोनों को अतिरिक्त दिन मिलते हैं।';
+
+  @override
+  String get skip => 'छोड़ें';
+
+  @override
+  String get next => 'आगे';
+
+  @override
+  String get getStarted => 'शुरू करें';
+
+  @override
+  String get intro1Title => 'पास में कुछ भी किराये पर लें';
+
+  @override
+  String get intro1Body =>
+      'कैमरा, ड्रिल, सोफ़ा, पार्टी लाइट और भी बहुत कुछ, अपने ही शहर के लोगों से। एक दिन, एक हफ़्ते या एक महीने के लिए।';
+
+  @override
+  String get intro2Title => 'मालिक से सीधे बात करें';
+
+  @override
+  String get intro2Body =>
+      'पूछें, तय करें और खुद मिलें। कोई बिचौलिया नहीं, कोई बुकिंग फ़ीस नहीं। आपका नंबर कभी सबको नहीं दिखता।';
+
+  @override
+  String get intro3Title => 'बेकार पड़ी चीज़ों से कमाएं';
+
+  @override
+  String get intro3Body =>
+      'अलमारी में रखा कैमरा अपनी कीमत खुद निकाल सकता है। दो मिनट में किराये पर डालें, पास के लोग उसे ढूंढ लेंगे।';
+
+  @override
+  String get introAsk => 'क्या कैमरा शनिवार को खाली है?';
+
+  @override
+  String get introReply => 'हाँ! सुबह 10 बजे ले जाइए';
+
+  @override
+  String get introPrivate => 'नंबर निजी रहता है';
 }

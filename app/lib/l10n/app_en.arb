@@ -422,5 +422,17 @@
   "listerTag": "Lister",
   "addNewListing": "Add a new listing",
   "inviteTitle": "Invite listers, get free days",
-  "inviteBody": "When a friend buys a plan with your code, you both get extra days."
+  "inviteBody": "When a friend buys a plan with your code, you both get extra days.",
+  "skip": "Skip",
+  "next": "Next",
+  "getStarted": "Get started",
+  "intro1Title": "Rent anything, near you",
+  "intro1Body": "Cameras, drills, sofas, party lights and more, from people in your own city. Use it for a day, a week or a month.",
+  "intro2Title": "Talk to the owner directly",
+  "intro2Body": "Ask, agree and meet the owner yourself. No middleman and no booking fee. Your number is never shown publicly.",
+  "intro3Title": "Earn from things you don't use",
+  "intro3Body": "That camera in the cupboard can pay for itself. Put it on rent in two minutes and people nearby will find it.",
+  "introAsk": "Is the camera free on Saturday?",
+  "introReply": "Yes! Pick it up at 10 am",
+  "introPrivate": "Number stays private"
 }

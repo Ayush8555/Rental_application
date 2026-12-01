@@ -46,7 +46,7 @@ class _SplashState extends ConsumerState<SplashScreen> {
       if (session.me?.needsProfile ?? false) return context.go('/profile-setup');
       return context.go('/home');
     }
-    context.go('/welcome');
+    context.go(await ref.read(storeProvider).introSeen ? '/welcome' : '/intro');
   }
 
   @override
@@ -68,6 +68,287 @@ class _Logo extends StatelessWidget {
         alignment: Alignment.center,
         child: Icon(PhosphorIconsRegular.house, size: size * 0.5, color: onTeal ? C.primary : C.surface),
       );
+}
+
+// ---------------------------------------------------------------- first-run intro (3 slides)
+
+class IntroScreen extends ConsumerStatefulWidget {
+  const IntroScreen({super.key});
+  @override
+  ConsumerState<IntroScreen> createState() => _IntroState();
+}
+
+class _IntroState extends ConsumerState<IntroScreen> {
+  final _pages = PageController();
+  int _i = 0;
+
+  @override
+  void dispose() {
+    _pages.dispose();
+    super.dispose();
+  }
+
+  Future<void> _done() async {
+    await ref.read(storeProvider).markIntroSeen();
+    if (mounted) context.go('/welcome');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    final slides = [(l.intro1Title, l.intro1Body, const _ArtRent()), (l.intro2Title, l.intro2Body, const _ArtChat()), (l.intro3Title, l.intro3Body, const _ArtEarn())];
+    final last = _i == slides.length - 1;
+    return Scaffold(
+      backgroundColor: C.background,
+      body: SafeArea(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(S.screen, S.s3, S.screen, 0),
+              child: Row(
+                children: [
+                  const _Logo(size: 36),
+                  const SizedBox(width: S.s2),
+                  Text(l.appName, style: T.h3.copyWith(fontSize: 18)),
+                  const Spacer(),
+                  AnimatedOpacity(
+                    opacity: last ? 0 : 1,
+                    duration: M.fast,
+                    child: TextButton(
+                      onPressed: last ? null : _done,
+                      style: TextButton.styleFrom(
+                        backgroundColor: C.surface,
+                        minimumSize: const Size(72, 40),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(R.pill),
+                          side: const BorderSide(color: C.line),
+                        ),
+                      ),
+                      child: Text(l.skip, style: T.strong.copyWith(color: C.primary)),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: PageView.builder(
+                controller: _pages,
+                itemCount: slides.length,
+                onPageChanged: (i) => setState(() => _i = i),
+                itemBuilder: (_, i) {
+                  final (title, body, art) = slides[i];
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: S.s6),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Spacer(flex: 2),
+                        SizedBox(height: 240, child: Center(child: art)),
+                        const SizedBox(height: S.s8),
+                        Text(title, textAlign: TextAlign.center, style: T.h1),
+                        const SizedBox(height: S.s3),
+                        Text(
+                          body,
+                          textAlign: TextAlign.center,
+                          style: T.body15.copyWith(color: C.ink2, fontSize: 16, height: 1.5),
+                        ),
+                        const Spacer(flex: 3),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                for (var d = 0; d < slides.length; d++)
+                  AnimatedContainer(
+                    duration: M.normal,
+                    curve: M.curve,
+                    margin: const EdgeInsets.symmetric(horizontal: 3),
+                    width: d == _i ? 26 : 8,
+                    height: 8,
+                    decoration: BoxDecoration(color: d == _i ? C.primary : C.inputLine, borderRadius: BorderRadius.circular(R.pill)),
+                  ),
+              ],
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(S.s6, S.s6, S.s6, S.s6),
+              child: Semantics(
+                button: true,
+                child: Btn(
+                  last ? l.getStarted : l.next,
+                  icon: PhosphorIconsRegular.arrowRight,
+                  iconAfter: true,
+                  onPressed: last ? _done : () => _pages.nextPage(duration: M.normal * 1.6, curve: Curves.easeOutCubic),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Soft circle behind every illustration so the three slides feel like a set.
+class _ArtBase extends StatelessWidget {
+  const _ArtBase({required this.children});
+  final List<Widget> children;
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: 260,
+    height: 240,
+    child: Stack(
+      alignment: Alignment.center,
+      clipBehavior: Clip.none,
+      children: [
+        Container(
+          width: 210,
+          height: 210,
+          decoration: const BoxDecoration(color: C.primarySoft, shape: BoxShape.circle),
+        ),
+        ...children,
+      ],
+    ),
+  );
+}
+
+class _Tile extends StatelessWidget {
+  const _Tile(this.icon, {this.size = 64, this.fg = C.primary, this.bg = C.surface, this.turn = 0});
+  final IconData icon;
+  final double size, turn;
+  final Color fg, bg;
+  @override
+  Widget build(BuildContext context) => Transform.rotate(
+    angle: turn,
+    child: Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(size * 0.26),
+        border: Border.all(color: C.line),
+        boxShadow: const [BoxShadow(color: Color(0x14111827), blurRadius: 18, offset: Offset(0, 8))],
+      ),
+      child: Icon(icon, color: fg, size: size * 0.48),
+    ),
+  );
+}
+
+/// Slide 1: things people rent, scattered around a map pin.
+class _ArtRent extends StatelessWidget {
+  const _ArtRent();
+  @override
+  Widget build(BuildContext context) => const _ArtBase(
+    children: [
+      Positioned(left: 18, top: 28, child: _Tile(PhosphorIconsRegular.camera, turn: -0.12)),
+      Positioned(right: 20, top: 16, child: _Tile(PhosphorIconsRegular.armchair, size: 70, fg: Color(0xFFB45309), turn: 0.1)),
+      Positioned(left: 34, bottom: 22, child: _Tile(PhosphorIconsRegular.wrench, size: 58, fg: Color(0xFF334155), turn: 0.08)),
+      Positioned(right: 30, bottom: 30, child: _Tile(PhosphorIconsRegular.confetti, size: 60, fg: C.accent, turn: -0.1)),
+      _Tile(PhosphorIconsFill.mapPin, size: 84, fg: C.surface, bg: C.primary),
+    ],
+  );
+}
+
+/// Slide 2: a small chat between a seeker and an owner.
+class _ArtChat extends StatelessWidget {
+  const _ArtChat();
+  Widget _bubble(String text, {required bool mine}) => Container(
+    constraints: const BoxConstraints(maxWidth: 190),
+    padding: const EdgeInsets.symmetric(horizontal: S.s3, vertical: S.s2 + 2),
+    decoration: BoxDecoration(
+      color: mine ? C.primary : C.surface,
+      border: mine ? null : Border.all(color: C.line),
+      borderRadius: BorderRadius.only(topLeft: const Radius.circular(16), topRight: const Radius.circular(16), bottomLeft: Radius.circular(mine ? 16 : 4), bottomRight: Radius.circular(mine ? 4 : 16)),
+      boxShadow: const [BoxShadow(color: Color(0x12111827), blurRadius: 14, offset: Offset(0, 6))],
+    ),
+    child: Text(text, style: T.secondary.copyWith(color: mine ? C.surface : C.ink, fontSize: 14)),
+  );
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    return _ArtBase(
+      children: [
+        Positioned(left: 4, top: 34, child: _bubble(l.introAsk, mine: false)),
+        Positioned(right: 4, top: 104, child: _bubble(l.introReply, mine: true)),
+        Positioned(
+          left: 22,
+          bottom: 20,
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: S.s3, vertical: S.s2),
+                decoration: BoxDecoration(
+                  color: C.surface,
+                  borderRadius: BorderRadius.circular(R.pill),
+                  border: Border.all(color: C.line),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(PhosphorIconsFill.sealCheck, size: 16, color: C.primary),
+                    const SizedBox(width: S.s1),
+                    Text(
+                      l.introPrivate,
+                      style: T.label.copyWith(color: C.ink, fontWeight: FontWeight.w600),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Slide 3: a listing card with a price tag and an earnings chip.
+class _ArtEarn extends StatelessWidget {
+  const _ArtEarn();
+  @override
+  Widget build(BuildContext context) => _ArtBase(
+    children: [
+      Container(
+        width: 176,
+        padding: const EdgeInsets.all(S.s3),
+        decoration: BoxDecoration(
+          color: C.surface,
+          borderRadius: BorderRadius.circular(R.tile),
+          border: Border.all(color: C.line),
+          boxShadow: const [BoxShadow(color: Color(0x16111827), blurRadius: 22, offset: Offset(0, 10))],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              height: 86,
+              decoration: BoxDecoration(color: C.primarySoft, borderRadius: BorderRadius.circular(R.input)),
+              child: const Center(child: Icon(PhosphorIconsRegular.camera, size: 40, color: C.primary)),
+            ),
+            const SizedBox(height: S.s2),
+            const Text('Canon DSLR', style: T.strong),
+            const Text('₹600/day', style: T.price),
+          ],
+        ),
+      ),
+      Positioned(
+        right: 6,
+        top: 26,
+        child: Transform.rotate(
+          angle: 0.12,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: S.s3, vertical: S.s2),
+            decoration: BoxDecoration(color: C.accent, borderRadius: BorderRadius.circular(R.input)),
+            child: Text('+ ₹3,600', style: T.strong.copyWith(color: C.surface)),
+          ),
+        ),
+      ),
+      const Positioned(left: 0, top: 30, child: _Tile(PhosphorIconsRegular.currencyInr, size: 54, turn: -0.12)),
+    ],
+  );
 }
 
 class WelcomeScreen extends ConsumerWidget {

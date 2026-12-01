@@ -36,6 +36,7 @@ abstract final class PhosphorIconsRegular {
   static const heart = IconData(0xe2a8, fontFamily: 'PhosphorRegular', matchTextDirection: true);
   static const hourglass = IconData(0xe2b2, fontFamily: 'PhosphorRegular', matchTextDirection: true);
   static const house = IconData(0xe2c2, fontFamily: 'PhosphorRegular', matchTextDirection: true);
+  static const arrowRight = IconData(0xe06c, fontFamily: 'PhosphorRegular', matchTextDirection: true);
   static const identificationCard = IconData(0xe2c8, fontFamily: 'PhosphorRegular', matchTextDirection: true);
   static const image = IconData(0xe2ca, fontFamily: 'PhosphorRegular', matchTextDirection: true);
   static const images = IconData(0xe836, fontFamily: 'PhosphorRegular', matchTextDirection: true);
@@ -79,6 +80,7 @@ abstract final class PhosphorIconsFill {
   static const checkCircle = IconData(0xe184, fontFamily: 'PhosphorFill', matchTextDirection: true);
   static const heart = IconData(0xe2a8, fontFamily: 'PhosphorFill', matchTextDirection: true);
   static const house = IconData(0xe2c2, fontFamily: 'PhosphorFill', matchTextDirection: true);
+  static const mapPin = IconData(0xe316, fontFamily: 'PhosphorFill', matchTextDirection: true);
   static const package = IconData(0xe390, fontFamily: 'PhosphorFill', matchTextDirection: true);
   static const radioButton = IconData(0xeb08, fontFamily: 'PhosphorFill', matchTextDirection: true);
   static const sealCheck = IconData(0xe606, fontFamily: 'PhosphorFill', matchTextDirection: true);

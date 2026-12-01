@@ -2028,6 +2028,78 @@ abstract class L {
   /// In en, this message translates to:
   /// **'When a friend buys a plan with your code, you both get extra days.'**
   String get inviteBody;
+
+  /// No description provided for @skip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get skip;
+
+  /// No description provided for @next.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get next;
+
+  /// No description provided for @getStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Get started'**
+  String get getStarted;
+
+  /// No description provided for @intro1Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Rent anything, near you'**
+  String get intro1Title;
+
+  /// No description provided for @intro1Body.
+  ///
+  /// In en, this message translates to:
+  /// **'Cameras, drills, sofas, party lights and more, from people in your own city. Use it for a day, a week or a month.'**
+  String get intro1Body;
+
+  /// No description provided for @intro2Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Talk to the owner directly'**
+  String get intro2Title;
+
+  /// No description provided for @intro2Body.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask, agree and meet the owner yourself. No middleman and no booking fee. Your number is never shown publicly.'**
+  String get intro2Body;
+
+  /// No description provided for @intro3Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Earn from things you don\'t use'**
+  String get intro3Title;
+
+  /// No description provided for @intro3Body.
+  ///
+  /// In en, this message translates to:
+  /// **'That camera in the cupboard can pay for itself. Put it on rent in two minutes and people nearby will find it.'**
+  String get intro3Body;
+
+  /// No description provided for @introAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Is the camera free on Saturday?'**
+  String get introAsk;
+
+  /// No description provided for @introReply.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes! Pick it up at 10 am'**
+  String get introReply;
+
+  /// No description provided for @introPrivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Number stays private'**
+  String get introPrivate;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

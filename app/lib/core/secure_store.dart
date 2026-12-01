@@ -10,6 +10,7 @@ class SecureStore {
   static const _refresh = 'refresh_token';
   static const _safetySeen = 'safety_seen';
   static const _pushAsked = 'push_asked';
+  static const _introSeen = 'intro_seen';
 
   Future<String?> get accessToken => _s.read(key: _access);
   Future<String?> get refreshToken => _s.read(key: _refresh);
@@ -26,5 +27,14 @@ class SecureStore {
   Future<bool> get pushAsked => flag(_pushAsked);
   Future<void> markPushAsked() => setFlag(_pushAsked);
 
-  Future<void> clear() => _s.deleteAll();
+  Future<bool> get introSeen => flag(_introSeen);
+  Future<void> markIntroSeen() => setFlag(_introSeen);
+
+  /// Logout wipes everything except "saw the intro", so the slides don't
+  /// come back every time someone signs out.
+  Future<void> clear() async {
+    final intro = await introSeen;
+    await _s.deleteAll();
+    if (intro) await markIntroSeen();
+  }
 }
