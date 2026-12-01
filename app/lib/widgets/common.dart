@@ -176,12 +176,12 @@ class StatusPill extends StatelessWidget {
     final l = L.of(context);
     final (label, fg, bg) = switch (status) {
       'LIVE' || 'APPROVED' => (status == 'LIVE' ? l.statusLIVE : l.statusAPPROVED, C.primaryDark, C.primarySoft),
-      'REVIEW' => (l.statusREVIEW, C.warning, const Color(0xFFFDF3E4)),
-      'PENDING' || 'CREATED' => (l.statusPENDING, C.warning, const Color(0xFFFDF3E4)),
-      'RENTED_OUT' => (l.statusRENTED_OUT, C.navy, const Color(0xFFE8EEF8)),
-      'REJECTED' => (l.statusREJECTED, C.danger, const Color(0xFFFDECEC)),
-      'HIDDEN' => (l.statusHIDDEN, C.ink2, const Color(0xFFEEF0F2)),
-      _ => (l.statusDRAFT, C.ink2, const Color(0xFFEEF0F2)),
+      'REVIEW' => (l.statusREVIEW, C.warning, C.warningSoft),
+      'PENDING' || 'CREATED' => (l.statusPENDING, C.warning, C.warningSoft),
+      'RENTED_OUT' => (l.statusRENTED_OUT, C.ink, C.peach),
+      'REJECTED' => (l.statusREJECTED, C.danger, C.dangerSoft),
+      'HIDDEN' => (l.statusHIDDEN, C.ink2, C.neutralSoft),
+      _ => (l.statusDRAFT, C.ink2, C.neutralSoft),
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: S.s2 + 2, vertical: 3),

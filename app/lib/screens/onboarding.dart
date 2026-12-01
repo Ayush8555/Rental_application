@@ -231,7 +231,7 @@ class _Tile extends StatelessWidget {
         color: bg,
         borderRadius: BorderRadius.circular(size * 0.26),
         border: Border.all(color: C.line),
-        boxShadow: const [BoxShadow(color: Color(0x14111827), blurRadius: 18, offset: Offset(0, 8))],
+        boxShadow: const [BoxShadow(color: C.shadow, blurRadius: 18, offset: Offset(0, 8))],
       ),
       child: Icon(icon, color: fg, size: size * 0.48),
     ),
@@ -245,8 +245,8 @@ class _ArtRent extends StatelessWidget {
   Widget build(BuildContext context) => const _ArtBase(
     children: [
       Positioned(left: 18, top: 28, child: _Tile(PhosphorIconsRegular.camera, turn: -0.12)),
-      Positioned(right: 20, top: 16, child: _Tile(PhosphorIconsRegular.armchair, size: 70, fg: Color(0xFFB45309), turn: 0.1)),
-      Positioned(left: 34, bottom: 22, child: _Tile(PhosphorIconsRegular.wrench, size: 58, fg: Color(0xFF334155), turn: 0.08)),
+      Positioned(right: 20, top: 16, child: _Tile(PhosphorIconsRegular.armchair, size: 70, fg: C.goldInk, turn: 0.1)),
+      Positioned(left: 34, bottom: 22, child: _Tile(PhosphorIconsRegular.wrench, size: 58, fg: C.ink2, turn: 0.08)),
       Positioned(right: 30, bottom: 30, child: _Tile(PhosphorIconsRegular.confetti, size: 60, fg: C.accent, turn: -0.1)),
       _Tile(PhosphorIconsFill.mapPin, size: 84, fg: C.surface, bg: C.primary),
     ],
@@ -263,7 +263,7 @@ class _ArtChat extends StatelessWidget {
       color: mine ? C.primary : C.surface,
       border: mine ? null : Border.all(color: C.line),
       borderRadius: BorderRadius.only(topLeft: const Radius.circular(16), topRight: const Radius.circular(16), bottomLeft: Radius.circular(mine ? 16 : 4), bottomRight: Radius.circular(mine ? 4 : 16)),
-      boxShadow: const [BoxShadow(color: Color(0x12111827), blurRadius: 14, offset: Offset(0, 6))],
+      boxShadow: const [BoxShadow(color: C.shadow, blurRadius: 14, offset: Offset(0, 6))],
     ),
     child: Text(text, style: T.secondary.copyWith(color: mine ? C.surface : C.ink, fontSize: 14)),
   );
@@ -318,7 +318,7 @@ class _ArtEarn extends StatelessWidget {
           color: C.surface,
           borderRadius: BorderRadius.circular(R.tile),
           border: Border.all(color: C.line),
-          boxShadow: const [BoxShadow(color: Color(0x16111827), blurRadius: 22, offset: Offset(0, 10))],
+          boxShadow: const [BoxShadow(color: C.shadow, blurRadius: 22, offset: Offset(0, 10))],
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -378,6 +378,8 @@ class WelcomeScreen extends ConsumerWidget {
             ]),
             const SizedBox(height: S.s8),
             Text(l.appName, style: T.h1.copyWith(fontSize: 40, color: C.surface)),
+            const SizedBox(height: S.s2),
+            Container(width: 48, height: 3, decoration: BoxDecoration(color: C.gold, borderRadius: BorderRadius.circular(R.pill))),
             const SizedBox(height: S.s3),
             Text(l.tagline, style: T.body15.copyWith(fontSize: 18, color: C.onPrimaryMuted)),
             const SizedBox(height: S.s8),

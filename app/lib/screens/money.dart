@@ -203,8 +203,8 @@ class _PlanTile extends StatelessWidget {
                     const SizedBox(width: S.s2),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: S.s2, vertical: 1),
-                      decoration: BoxDecoration(color: C.accent, borderRadius: BorderRadius.circular(6)),
-                      child: Text(p.badge!, style: T.label.copyWith(color: C.surface, fontWeight: FontWeight.w600)),
+                      decoration: BoxDecoration(color: C.gold, borderRadius: BorderRadius.circular(6)),
+                      child: Text(p.badge!, style: T.label.copyWith(color: C.ink, fontWeight: FontWeight.w600)),
                     ),
                   ],
                 ]),

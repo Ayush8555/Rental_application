@@ -201,7 +201,7 @@ class _TickPainter extends CustomPainter {
   bool shouldRepaint(_TickPainter old) => old.t != t;
 }
 
-const _colors = [C.primary, C.accent, Color(0xFFFACC15), Color(0xFF2DD4BF), Color(0xFFF472B6), C.surface, Color(0xFF60A5FA)];
+const _colors = C.party;
 
 /// One piece of confetti. Either shoots up from the bottom corners (burst)
 /// or falls from the top (rain).

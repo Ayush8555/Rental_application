@@ -3,29 +3,41 @@ import 'package:flutter/material.dart';
 /// Design tokens from BUILD_PLAN section 8. Screens use these only; no raw
 /// colours, sizes or font names anywhere else.
 abstract final class C {
-  static const primary = Color(0xFF0F766E);
-  static const primaryDark = Color(0xFF115E59);
-  static const primarySoft = Color(0xFFE6F4F2);
-  static const ink = Color(0xFF111827);
-  static const ink2 = Color(0xFF4B5563);
-  static const line = Color(0xFFE5E7EB);
-  static const surface = Color(0xFFFFFFFF);
-  static const background = Color(0xFFF5F6F4);
-  static const accent = Color(0xFFC2410C);
+  // Warm palette: ivory, maroon, espresso, champagne gold, taupe, terracotta.
+  static const primary = Color(0xFF581818); // deep maroon
+  static const primaryDark = Color(0xFF3E1010);
+  static const primarySoft = Color(0xFFF3E7E2);
+  static const ink = Color(0xFF281818); // espresso
+  static const ink2 = Color(0xFF80685F); // muted taupe
+  static const line = Color(0xFFE9E0D6);
+  static const surface = Color(0xFFFFFDFA);
+  static const background = Color(0xFFF8F5F0); // warm ivory
+  static const accent = Color(0xFFA33D2E); // terracotta
+  static const gold = Color(0xFFD8A858); // antique champagne gold
+  static const goldSoft = Color(0xFFF8EBD3);
+  static const goldInk = Color(0xFF7A5418); // gold text that is readable on ivory
+  static const peach = Color(0xFFFBE3D2);
   static const whatsapp = Color(0xFF15803D);
-  static const danger = Color(0xFFB91C1C);
-  static const warning = Color(0xFFB45309);
-  static const navy = Color(0xFF0B1F3A);
-  static const placeholder = Color(0xFFE9ECEA);
-  static const inputLine = Color(0xFFD1D5DB);
-  static const accentSoft = Color(0xFFFFF4EC);
-  static const accentLine = Color(0xFFFED7AA);
-  static const warningSoft = Color(0xFFFEF9C3);
-  static const onPrimarySoft = Color(0x26FFFFFF); // white 15% on teal
+  static const danger = Color(0xFFB42318);
+  static const dangerSoft = Color(0xFFFBE9E6);
+  static const warning = goldInk;
+  static const warningSoft = goldSoft;
+  static const navy = ink;
+  static const neutralSoft = Color(0xFFF0EAE3);
+  static const placeholder = Color(0xFFEFE7DE);
+  static const inputLine = Color(0xFFD9CDC1);
+  static const accentSoft = Color(0xFFFBEDE7);
+  static const accentLine = Color(0xFFF0CDBF);
+  static const shadow = Color(0x1A281818);
+  static const onPrimarySoft = Color(0x26FFFFFF); // white 15% on maroon
+  static const onPrimaryMuted = Color(0xD9FFFFFF); // white 85% on maroon
+
   /// Soft backgrounds that rotate across category tiles.
-  static const tints = [primarySoft, Color(0xFFE8EDF5), Color(0xFFFBEADF), Color(0xFFEAF3DE), Color(0xFFFDECE4), Color(0xFFEDE9FB)];
-  static const tintInk = [primary, Color(0xFF334155), Color(0xFFB45309), Color(0xFF4D7C0F), accent, Color(0xFF6D28D9)];
-  static const onPrimaryMuted = Color(0xCCFFFFFF); // white 80% on teal
+  static const tints = [primarySoft, goldSoft, accentSoft, Color(0xFFEDE6E0), peach, Color(0xFFF1E3D9)];
+  static const tintInk = [primary, goldInk, accent, ink2, Color(0xFF9A4A2C), primaryDark];
+
+  /// Confetti.
+  static const party = [primary, accent, gold, peach, surface, Color(0xFFE7C27E), Color(0xFFC86B52)];
 }
 
 abstract final class S {
@@ -56,8 +68,8 @@ abstract final class H {
 }
 
 abstract final class T {
-  static const head = 'SpaceGrotesk';
-  static const body = 'Inter';
+  static const head = 'Fraunces';
+  static const body = 'Manrope';
   static const fallback = ['NotoSansDevanagari'];
 
   static const h1 = TextStyle(fontFamily: head, fontFamilyFallback: fallback, fontSize: 26, fontWeight: FontWeight.w700, color: C.ink, height: 1.2, letterSpacing: -0.3);

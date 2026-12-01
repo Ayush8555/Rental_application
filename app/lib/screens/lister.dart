@@ -491,7 +491,7 @@ class _PlanCard extends StatelessWidget {
                 Text(plan['planName'] as String, style: T.h3.copyWith(color: C.surface, fontSize: 18)),
               ]),
             ),
-            Tag(l.daysLeft(days), fg: days <= 7 ? C.accent : C.surface, bg: days <= 7 ? C.surface : C.onPrimarySoft),
+            Tag(l.daysLeft(days), fg: days <= 7 ? C.accent : C.ink, bg: days <= 7 ? C.surface : C.gold),
           ]),
           const SizedBox(height: S.s3),
           Row(children: [
