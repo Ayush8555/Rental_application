@@ -15,6 +15,7 @@ import '../data/models.dart';
 import '../l10n/app_localizations.dart';
 import '../state/app_state.dart';
 import '../theme/tokens.dart';
+import '../widgets/celebrate.dart';
 import '../widgets/common.dart';
 
 // ---------------------------------------------------------------- A-16 Plans (+ A-26 trial, coupon)
@@ -63,8 +64,12 @@ class _PlansState extends ConsumerState<PlansScreen> {
       await ref.read(sessionProvider.notifier).refreshMe();
       ref.invalidate(myListingsProvider);
       if (!mounted) return;
-      toast(context, sub['status'] == 'PENDING' ? l.waitingApproval : l.planActive(shortDate(sub['endsAt'] as String, Localizations.localeOf(context).languageCode)));
-      context.pop();
+      if (sub['status'] == 'PENDING') {
+        toast(context, l.waitingApproval);
+      } else {
+        await celebrate(context, level: Cheer.big, title: l.cheerPlanTitle, body: l.planActive(shortDate(sub['endsAt'] as String, Localizations.localeOf(context).languageCode)));
+      }
+      if (mounted) context.pop();
     } on ApiException catch (e) {
       if (mounted) toast(context, e.code == 'ALREADY_USED' ? l.alreadyUsed : errorText(l, e));
     } finally {
@@ -325,6 +330,8 @@ class _UtrState extends ConsumerState<UtrScreen> {
     try {
       final p = await ref.read(repoProvider).submitProof(widget.payment.id, _utr.text, _shotId);
       ref.invalidate(paymentsProvider);
+      if (!mounted) return;
+      await celebrate(context, level: Cheer.calm, title: l.cheerSentTitle, body: l.cheerSentBody);
       if (mounted) context.pushReplacement('/payment/${p.id}');
     } on ApiException catch (e) {
       setState(() => _error = e.code == 'UTR_USED' ? l.utrUsed : errorText(l, e));
@@ -415,6 +422,7 @@ class PaymentStatusScreen extends ConsumerWidget {
               const SizedBox(height: S.s5),
               if (rejected) Btn(l.submitAgain, onPressed: () => context.pushReplacement('/utr', extra: pay)),
               if (approved) Btn(l.navMyItems, kind: BtnKind.secondary, onPressed: () => context.go('/my-items')),
+              if (approved) _ApprovedCheer(pay),
             ]),
           );
         },
@@ -455,4 +463,33 @@ class MyPaymentsScreen extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// Throws the party once per approved payment (remembered on the phone), the
+/// first time the person opens it after approval.
+class _ApprovedCheer extends ConsumerStatefulWidget {
+  const _ApprovedCheer(this.pay);
+  final Payment pay;
+  @override
+  ConsumerState<_ApprovedCheer> createState() => _ApprovedCheerState();
+}
+
+class _ApprovedCheerState extends ConsumerState<_ApprovedCheer> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final store = ref.read(storeProvider);
+      final key = 'cheered_${widget.pay.id}';
+      if (await store.flag(key) || !mounted) return;
+      await store.setFlag(key);
+      if (!mounted) return;
+      final l = L.of(context);
+      final plan = widget.pay.planName;
+      await celebrate(context, level: Cheer.big, title: l.cheerPaidTitle, body: plan == null ? l.cheerBoostBody : l.cheerPaidBody(plan));
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => const SizedBox.shrink();
 }

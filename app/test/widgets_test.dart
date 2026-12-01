@@ -7,6 +7,7 @@ import 'package:rentnook/data/models.dart';
 import 'package:rentnook/l10n/app_localizations.dart';
 import 'package:rentnook/screens/onboarding.dart';
 import 'package:rentnook/theme/theme.dart';
+import 'package:rentnook/widgets/celebrate.dart';
 import 'package:rentnook/widgets/common.dart';
 import 'package:rentnook/widgets/item_card.dart';
 
@@ -89,4 +90,23 @@ void main() {
     expect(find.text('Under review'), findsOneWidget);
     expect(find.text('Rented out'), findsOneWidget);
   });
+
+  testWidgets('celebrations run to the end for every level and close', (t) async {
+    for (final level in Cheer.values) {
+      await t.pumpWidget(wrap(Builder(builder: (c) => TextButton(onPressed: () => celebrate(c, level: level, title: 'Payment approved!', body: 'Quarterly is active.'), child: const Text('go')))));
+      await t.tap(find.text('go'));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 600));
+      expect(find.text('Payment approved!'), findsOneWidget);
+      await t.pump(const Duration(seconds: 4));
+      if (level == Cheer.big) {
+        // Big waits for a tap, so people can enjoy it.
+        expect(find.text('Payment approved!'), findsOneWidget);
+        await t.tap(find.text('Done'));
+      }
+      await t.pumpAndSettle();
+      expect(find.text('Payment approved!'), findsNothing);
+    }
+  });
 }
+

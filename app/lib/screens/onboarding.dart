@@ -15,6 +15,7 @@ import '../data/models.dart';
 import '../l10n/app_localizations.dart';
 import '../state/app_state.dart';
 import '../theme/tokens.dart';
+import '../widgets/celebrate.dart';
 import '../widgets/common.dart';
 
 // ---------------------------------------------------------------- A-01 Splash and Welcome
@@ -723,6 +724,8 @@ class _ProfileSetupState extends ConsumerState<ProfileSetupScreen> {
     try {
       final me = await ref.read(repoProvider).updateMe(name: name, cityId: _city!.id, language: ref.read(sessionProvider).guestLanguage == 'hi' && !widget.editing ? 'hi' : null);
       ref.read(sessionProvider.notifier).setMe(me);
+      if (!mounted) return;
+      if (!widget.editing) await celebrate(context, level: Cheer.medium, title: l.cheerWelcome, body: l.cheerWelcomeBody);
       if (!mounted) return;
       widget.editing ? context.pop() : context.go(widget.next ?? '/home');
     } catch (e) {

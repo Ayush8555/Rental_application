@@ -1098,4 +1098,47 @@ class LEn extends L {
 
   @override
   String get introPrivate => 'Number stays private';
+
+  @override
+  String get cheerDone => 'Done';
+
+  @override
+  String get cheerPaidTitle => 'Payment approved!';
+
+  @override
+  String cheerPaidBody(String plan) {
+    return '$plan is active. Your items are live for people nearby.';
+  }
+
+  @override
+  String get cheerBoostBody => 'Your item is now featured at the top.';
+
+  @override
+  String get cheerSentTitle => 'Payment sent for checking';
+
+  @override
+  String get cheerSentBody =>
+      'We match it with the bank statement, usually within a few hours.';
+
+  @override
+  String get cheerPlanTitle => 'Plan active!';
+
+  @override
+  String get cheerWelcome => 'Welcome to RentNook!';
+
+  @override
+  String get cheerWelcomeBody => 'You\'re all set. Start looking around.';
+
+  @override
+  String get cheerIdTitle => 'ID sent';
+
+  @override
+  String get cheerIdBody =>
+      'We\'ll add the verified mark once our team checks it.';
+
+  @override
+  String get cheerRequestTitle => 'Request posted';
+
+  @override
+  String get cheerReviewTitle => 'Sent for review';
 }

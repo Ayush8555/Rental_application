@@ -2100,6 +2100,84 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Number stays private'**
   String get introPrivate;
+
+  /// No description provided for @cheerDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get cheerDone;
+
+  /// No description provided for @cheerPaidTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment approved!'**
+  String get cheerPaidTitle;
+
+  /// No description provided for @cheerPaidBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{plan} is active. Your items are live for people nearby.'**
+  String cheerPaidBody(String plan);
+
+  /// No description provided for @cheerBoostBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your item is now featured at the top.'**
+  String get cheerBoostBody;
+
+  /// No description provided for @cheerSentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment sent for checking'**
+  String get cheerSentTitle;
+
+  /// No description provided for @cheerSentBody.
+  ///
+  /// In en, this message translates to:
+  /// **'We match it with the bank statement, usually within a few hours.'**
+  String get cheerSentBody;
+
+  /// No description provided for @cheerPlanTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan active!'**
+  String get cheerPlanTitle;
+
+  /// No description provided for @cheerWelcome.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome to RentNook!'**
+  String get cheerWelcome;
+
+  /// No description provided for @cheerWelcomeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re all set. Start looking around.'**
+  String get cheerWelcomeBody;
+
+  /// No description provided for @cheerIdTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'ID sent'**
+  String get cheerIdTitle;
+
+  /// No description provided for @cheerIdBody.
+  ///
+  /// In en, this message translates to:
+  /// **'We\'ll add the verified mark once our team checks it.'**
+  String get cheerIdBody;
+
+  /// No description provided for @cheerRequestTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Request posted'**
+  String get cheerRequestTitle;
+
+  /// No description provided for @cheerReviewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent for review'**
+  String get cheerReviewTitle;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

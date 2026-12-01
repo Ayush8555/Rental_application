@@ -16,6 +16,7 @@ import '../data/models.dart';
 import '../l10n/app_localizations.dart';
 import '../state/app_state.dart';
 import '../theme/tokens.dart';
+import '../widgets/celebrate.dart';
 import '../widgets/common.dart';
 import '../widgets/item_card.dart';
 
@@ -545,7 +546,7 @@ class _ReferState extends ConsumerState<ReferScreen> {
                 try {
                   await ref.read(repoProvider).applyReferral(_code.text.trim());
                   ref.invalidate(_referralProvider);
-                  if (context.mounted) toast(context, l.codeApplied);
+                  if (context.mounted) await celebrate(context, level: Cheer.medium, title: l.codeApplied);
                 } catch (e) {
                   setState(() => _error = errorText(l, e));
                 }
@@ -625,8 +626,8 @@ class _RequestState extends ConsumerState<RequestItemScreen> {
                 try {
                   final r = await ref.read(repoProvider).postRequest({'text': _text.text.trim(), 'categoryId': _cat, 'fromDate': _iso(_from), 'toDate': _iso(_to)});
                   if (!context.mounted) return;
-                  toast(context, l.requestPosted((r['notified'] as num).toInt()));
-                  context.pop();
+                  await celebrate(context, level: Cheer.medium, title: l.cheerRequestTitle, body: l.requestPosted((r['notified'] as num).toInt()));
+                  if (context.mounted) context.pop();
                 } on ApiException catch (e) {
                   setState(() => _error = e.code == 'REQUEST_LIMIT' ? l.requestLimit : errorText(l, e));
                 } finally {
@@ -755,6 +756,7 @@ class _IdState extends ConsumerState<IdVerifyScreen> {
                   final id = await ref.read(repoProvider).upload('id', await x.readAsBytes(), 'image/jpeg');
                   await ref.read(repoProvider).submitId(id);
                   ref.invalidate(_idProvider);
+                  if (context.mounted) await celebrate(context, level: Cheer.calm, title: l.cheerIdTitle, body: l.cheerIdBody);
                 } catch (e) {
                   if (context.mounted) toast(context, errorText(l, e));
                 } finally {
@@ -837,7 +839,8 @@ class _MyShopState extends ConsumerState<MyShopScreen> {
                       final r = await ref.read(repoProvider).saveShop({'shopName': _name.text.trim(), 'areaId': _areaId, 'timings': _timings.text.trim(), 'about': _about.text.trim(), 'logoUploadId': ?_logoId});
                       ref.invalidate(_myShopProvider);
                       if (context.mounted) {
-                        toast(context, l.shopSaved);
+                        await celebrate(context, level: Cheer.medium, title: l.shopSaved);
+                        if (!context.mounted) return;
                         await SharePlus.instance.share(ShareParams(text: r['shareLink'] as String));
                       }
                     } catch (e) {

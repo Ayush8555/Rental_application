@@ -14,6 +14,7 @@ import '../data/models.dart';
 import '../l10n/app_localizations.dart';
 import '../state/app_state.dart';
 import '../theme/tokens.dart';
+import '../widgets/celebrate.dart';
 import '../widgets/common.dart';
 import '../widgets/item_card.dart';
 import 'account.dart' show maybeAskForPush;
@@ -142,10 +143,10 @@ class _EditItemState extends ConsumerState<EditItemScreen> {
       if (e == null) await maybeAskForPush(context, ref);
       if (!mounted) return;
       context.pop();
-      if (msg != null) {
-        toast(context, msg);
-      } else if (status == 'LIVE') {
-        toast(context, l.itemLive);
+      if (status == 'LIVE') {
+        await celebrate(context, level: Cheer.medium, title: l.itemLive, body: msg);
+      } else if (msg != null) {
+        await celebrate(context, level: Cheer.calm, title: l.cheerReviewTitle, body: msg);
       }
     } on ApiException catch (err) {
       setState(() => _error = err.fields.isNotEmpty ? err.fields.values.first : errorText(l, err));

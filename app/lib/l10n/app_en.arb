@@ -434,5 +434,25 @@
   "intro3Body": "That camera in the cupboard can pay for itself. Put it on rent in two minutes and people nearby will find it.",
   "introAsk": "Is the camera free on Saturday?",
   "introReply": "Yes! Pick it up at 10 am",
-  "introPrivate": "Number stays private"
+  "introPrivate": "Number stays private",
+  "cheerDone": "Done",
+  "cheerPaidTitle": "Payment approved!",
+  "cheerPaidBody": "{plan} is active. Your items are live for people nearby.",
+  "cheerBoostBody": "Your item is now featured at the top.",
+  "cheerSentTitle": "Payment sent for checking",
+  "cheerSentBody": "We match it with the bank statement, usually within a few hours.",
+  "cheerPlanTitle": "Plan active!",
+  "cheerWelcome": "Welcome to RentNook!",
+  "cheerWelcomeBody": "You're all set. Start looking around.",
+  "cheerIdTitle": "ID sent",
+  "cheerIdBody": "We'll add the verified mark once our team checks it.",
+  "cheerRequestTitle": "Request posted",
+  "cheerReviewTitle": "Sent for review",
+  "@cheerPaidBody": {
+    "placeholders": {
+      "plan": {
+        "type": "String"
+      }
+    }
+  }
 }

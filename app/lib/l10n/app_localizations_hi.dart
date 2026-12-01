@@ -1096,4 +1096,46 @@ class LHi extends L {
 
   @override
   String get introPrivate => 'नंबर निजी रहता है';
+
+  @override
+  String get cheerDone => 'ठीक है';
+
+  @override
+  String get cheerPaidTitle => 'भुगतान मंज़ूर!';
+
+  @override
+  String cheerPaidBody(String plan) {
+    return '$plan चालू हो गया। आपकी चीज़ें अब पास के लोगों को दिख रही हैं।';
+  }
+
+  @override
+  String get cheerBoostBody => 'आपकी चीज़ अब सबसे ऊपर दिख रही है।';
+
+  @override
+  String get cheerSentTitle => 'भुगतान जाँच के लिए भेजा गया';
+
+  @override
+  String get cheerSentBody =>
+      'हम इसे बैंक स्टेटमेंट से मिलाते हैं, आमतौर पर कुछ घंटों में।';
+
+  @override
+  String get cheerPlanTitle => 'प्लान चालू!';
+
+  @override
+  String get cheerWelcome => 'RentNook में स्वागत है!';
+
+  @override
+  String get cheerWelcomeBody => 'सब तैयार है। अब देखना शुरू करें।';
+
+  @override
+  String get cheerIdTitle => 'ID भेज दी गई';
+
+  @override
+  String get cheerIdBody => 'टीम के जाँचने के बाद वेरिफ़ाइड निशान लग जाएगा।';
+
+  @override
+  String get cheerRequestTitle => 'अनुरोध पोस्ट हो गया';
+
+  @override
+  String get cheerReviewTitle => 'जाँच के लिए भेजा गया';
 }

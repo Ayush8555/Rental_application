@@ -3,6 +3,7 @@ import '../theme/icons.dart';
 import '../data/models.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/tokens.dart';
+import '../widgets/celebrate.dart';
 import '../widgets/common.dart';
 import '../widgets/item_card.dart';
 
@@ -27,6 +28,14 @@ class GalleryScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: Text(l.galleryTitle)),
       body: ListView(padding: const EdgeInsets.all(S.screen), children: [
+        const Text('Celebrations', style: T.h3),
+        const SizedBox(height: S.s2),
+        Wrap(spacing: S.s2, children: [
+          Btn('Big', full: false, onPressed: () => celebrate(context, level: Cheer.big, title: l.cheerPaidTitle, body: l.cheerPaidBody('Quarterly'))),
+          Btn('Medium', full: false, kind: BtnKind.secondary, onPressed: () => celebrate(context, title: l.itemLive)),
+          Btn('Calm', full: false, kind: BtnKind.secondary, onPressed: () => celebrate(context, level: Cheer.calm, title: l.cheerSentTitle, body: l.cheerSentBody)),
+        ]),
+        const SizedBox(height: S.s5),
         const Text('Heading 22', style: T.h1),
         const Text('Heading 18', style: T.h2),
         const Text('Heading 16', style: T.h3),
