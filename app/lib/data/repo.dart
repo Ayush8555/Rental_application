@@ -113,6 +113,8 @@ class Repo {
   Future<List<Json>> chatRentals(String chatId) async => ((await api.get('/chats/$chatId/rentals'))['items'] as List).cast<Json>();
   Future<Json> proposeRental(String chatId, {required String startDate, required String endDate, int? rentPaise, int? depositPaise, String? note}) =>
       api.post('/chats/$chatId/rentals', {'startDate': startDate, 'endDate': endDate, 'rentPaise': ?rentPaise, 'depositPaise': ?depositPaise, if (note != null && note.isNotEmpty) 'note': note}, true);
+  Future<Json> bookingRequest(String chatId, String clientId, {required String startDate, required String endDate}) =>
+      api.post('/chats/$chatId/booking-request', {'clientId': clientId, 'startDate': startDate, 'endDate': endDate}, true);
   Future<Json> rentalAction(String id, String action, [Json body = const {}]) => api.post('/rentals/$id/$action', body, true);
   Future<Json> myRentals({String? cursor}) => api.get('/rentals', query: {'cursor': ?cursor});
   Future<Json> userReviews(String userId, {String? cursor}) => api.get('/users/$userId/reviews', query: {'cursor': ?cursor});

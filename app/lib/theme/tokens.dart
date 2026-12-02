@@ -38,6 +38,8 @@ abstract final class C {
   static const overlay = Color(0x732B2118); // rgba(43,33,24,0.45)
   static const onPrimarySoft = Color(0x26FFFFFF); // white 15% on purple
   static const onPrimaryMuted = Color(0xD9FFFFFF); // white 85% on purple
+  static const onPhotoBg = Color(0xFFFFFFFF); // round buttons sitting on a photo
+  static const onPhotoIcon = Color(0xFF111111);
 
   /// Soft backgrounds that rotate across category tiles.
   static const tints = [primarySoft, Color(0xFFEDE6DA), Color(0xFFF3EDF8), Color(0xFFEDE6DA), primarySoft, Color(0xFFF3EDF8)];

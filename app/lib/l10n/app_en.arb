@@ -647,5 +647,58 @@
         "type": "String"
       }
     }
-  }
+  },
+  "itemRentFor": "Rent for",
+  "itemPeriod": "{n, plural, =1{1 Day} other{{n} Days}}",
+  "@itemPeriod": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "itemPickStart": "Pick a start date",
+  "itemChangeDates": "Tap to change dates",
+  "itemRefundable": "Refundable deposit",
+  "itemBook": "Book {amount}",
+  "@itemBook": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "itemBookPlain": "Book",
+  "itemRentals": "{count, plural, =0{no rentals yet} =1{1 rental} other{{count} rentals}}",
+  "@itemRentals": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "itemOnlyYou": "Only you can see these numbers",
+  "itemViews": "Views",
+  "itemChats": "Chats",
+  "itemWaTaps": "WhatsApp taps",
+  "itemVerifiedLister": "Verified lister",
+  "itemLister": "Lister",
+  "chatAboutSeeker": "You are chatting about this item",
+  "chatAboutOwner": "{name} is asking about your item",
+  "@chatAboutOwner": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatAskedDates": "Asked for {dates}",
+  "@chatAskedDates": {
+    "placeholders": {
+      "dates": {
+        "type": "String"
+      }
+    }
+  },
+  "itemWeek": "1 Week"
 }

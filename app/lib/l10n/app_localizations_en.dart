@@ -1436,4 +1436,81 @@ class LEn extends L {
   String bookedFrom(String start, String end) {
     return '$start – $end';
   }
+
+  @override
+  String get itemRentFor => 'Rent for';
+
+  @override
+  String itemPeriod(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n Days',
+      one: '1 Day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get itemPickStart => 'Pick a start date';
+
+  @override
+  String get itemChangeDates => 'Tap to change dates';
+
+  @override
+  String get itemRefundable => 'Refundable deposit';
+
+  @override
+  String itemBook(String amount) {
+    return 'Book $amount';
+  }
+
+  @override
+  String get itemBookPlain => 'Book';
+
+  @override
+  String itemRentals(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count rentals',
+      one: '1 rental',
+      zero: 'no rentals yet',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get itemOnlyYou => 'Only you can see these numbers';
+
+  @override
+  String get itemViews => 'Views';
+
+  @override
+  String get itemChats => 'Chats';
+
+  @override
+  String get itemWaTaps => 'WhatsApp taps';
+
+  @override
+  String get itemVerifiedLister => 'Verified lister';
+
+  @override
+  String get itemLister => 'Lister';
+
+  @override
+  String get chatAboutSeeker => 'You are chatting about this item';
+
+  @override
+  String chatAboutOwner(String name) {
+    return '$name is asking about your item';
+  }
+
+  @override
+  String chatAskedDates(String dates) {
+    return 'Asked for $dates';
+  }
+
+  @override
+  String get itemWeek => '1 Week';
 }

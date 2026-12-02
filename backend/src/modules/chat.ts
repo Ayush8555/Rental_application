@@ -14,6 +14,8 @@ import { scamHits, stripHtml } from '../lib/text-filter.ts';
 import { parse } from '../lib/validate.ts';
 import { Prisma, type Chat, type ChatMessage, type User } from '../services/db.ts';
 import { imageUrl, ratingOf } from './serializers.ts';
+import { asDate, BOOK_AHEAD_DAYS, MAX_DAYS, OPEN, rentalDays, suggestRent, todayIst, ymd } from './rentals.ts';
+import { DAY_MS } from '../lib/time.ts';
 
 // In-app chat between a seeker and the owner of a listing (docs/CHAT_PLAN.md).
 // Every route checks that the caller is one of the two people in the chat;
@@ -28,6 +30,8 @@ export const PHONE_BLOCKED_MESSAGE = "Mobile numbers can't be sent in chat. Keep
 
 const idParams = z.object({ id: z.uuid() }).strict();
 const firstName = (u: Pick<User, 'name'>) => u.name?.trim().split(/\s+/)[0] ?? '';
+const rupeesText = (paise: number) => `₹${(paise / 100).toLocaleString('en-IN')}`;
+const prettyDay = (d: Date) => d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
 
 function chatKey(deps: Deps) {
   // Live servers must set CHAT_DATA_KEY (config refuses to start without it).
@@ -113,6 +117,8 @@ export default async function chatRoutes(app: FastifyInstance, deps: Deps) {
       lastMessageAt: c.lastMessageAt?.toISOString() ?? null,
       canSend: !blocks.iBlocked && !blocks.theyBlocked && other.status === 'ACTIVE',
       iBlocked: blocks.iBlocked,
+      // The dates the seeker last asked for from the item page, if any.
+      request: c.requestStart && c.requestEnd ? { startDate: ymd(c.requestStart), endDate: ymd(c.requestEnd) } : null,
     };
   }
 
@@ -230,25 +236,76 @@ export default async function chatRoutes(app: FastifyInstance, deps: Deps) {
     });
     if (hasMobileNumber(text, prev ? decrypt(key, prev.bodyEnc) : null)) throw badRequest(PHONE_BLOCKED_MESSAGE, 'PHONE_NOT_ALLOWED');
 
-    const msg = await deps.db.$transaction(async (tx) => {
-      const m = await tx.chatMessage.create({ data: { chatId: id, senderId: user.id, clientId: body.clientId, bodyEnc: encrypt(key, text), warn: scamHits(text).length > 0 } });
-      await tx.chat.update({
-        where: { id },
-        data: { lastMessageAt: m.createdAt, ...(me === 'seeker' ? { ownerUnread: { increment: 1 } } : { seekerUnread: { increment: 1 } }) },
-      });
-      return m;
-    });
-
-    await Promise.all([
-      hub.send(otherId, { type: 'message', chatId: id, message: serializeMessage(msg, otherId) }),
-      // The sender's other devices.
-      hub.send(user.id, { type: 'message', chatId: id, message: serializeMessage(msg, user.id) }),
-    ]);
-    void pushIfAway(otherId, chat.id, firstName(user));
+    const msg = await postMessage({ chat, me, otherId, sender: user, clientId: body.clientId, text });
     return serializeMessage(msg, user.id);
   });
 
-  async function pushIfAway(userId: string, chatId: string, fromName: string) {
+  /** Saves a message, bumps the other person's unread count, and tells both sides. */
+  async function postMessage(a: { chat: Chat; me: 'seeker' | 'owner'; otherId: string; sender: { id: string; name: string | null }; clientId: string; text: string; extra?: Prisma.ChatUpdateInput }) {
+    const msg = await deps.db.$transaction(async (tx) => {
+      const m = await tx.chatMessage.create({ data: { chatId: a.chat.id, senderId: a.sender.id, clientId: a.clientId, bodyEnc: encrypt(key, a.text), warn: scamHits(a.text).length > 0 } });
+      await tx.chat.update({
+        where: { id: a.chat.id },
+        data: { lastMessageAt: m.createdAt, ...(a.me === 'seeker' ? { ownerUnread: { increment: 1 } } : { seekerUnread: { increment: 1 } }), ...a.extra },
+      });
+      return m;
+    });
+    await Promise.all([
+      hub.send(a.otherId, { type: 'message', chatId: a.chat.id, message: serializeMessage(msg, a.otherId) }),
+      // The sender's other devices.
+      hub.send(a.sender.id, { type: 'message', chatId: a.chat.id, message: serializeMessage(msg, a.sender.id) }),
+    ]);
+    void pushIfAway(a.otherId, a.chat, firstName(a.sender));
+    return msg;
+  }
+
+  // ------------------------------------------------------------ booking request from the item page
+
+  app.post('/chats/:id/booking-request', { preHandler: [requireUser, appCheck] }, async (req) => {
+    const user = currentUser(req);
+    const { id } = parse(idParams, req.params);
+    const dayStr = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use a date like 2026-12-24');
+    const body = parse(z.object({ clientId: z.uuid(), startDate: dayStr, endDate: dayStr }).strict(), req.body);
+    const { chat, me, otherId } = await membership(deps, id, user.id);
+    if (me !== 'seeker') throw forbidden('Only the person renting can ask to book', 'SEEKER_ONLY');
+
+    const dup = await deps.db.chatMessage.findUnique({ where: { senderId_clientId: { senderId: user.id, clientId: body.clientId } } });
+    if (dup) {
+      if (dup.chatId !== id) throw badRequest('Message id already used', 'CLIENT_ID_REUSED');
+      return serializeMessage(dup, user.id);
+    }
+    await enforceLimit(deps, 'chat-book', user.id, 10, 3600, 'You have sent a lot of booking requests. Please wait a little.');
+
+    const listing = await deps.db.listing.findUnique({ where: { id: chat.listingId } });
+    if (!listing || listing.status !== 'LIVE') throw badRequest('This item is not available to book right now', 'LISTING_GONE');
+    const other = await deps.db.user.findUnique({ where: { id: otherId }, select: { status: true } });
+    const b = await blockedBetween(deps, user.id, otherId);
+    if (!other || other.status !== 'ACTIVE' || b.iBlocked || b.theyBlocked) throw forbidden("You can't message this person", 'CHAT_BLOCKED');
+
+    const start = asDate(body.startDate), end = asDate(body.endDate), today = todayIst();
+    if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || ymd(start) !== body.startDate || ymd(end) !== body.endDate) throw badRequest('Pick real dates', 'BAD_DATES');
+    if (start < today) throw badRequest('The start date has already passed', 'BAD_DATES');
+    if (end < start) throw badRequest('The return date must be after the start date', 'BAD_DATES');
+    if (start.getTime() - today.getTime() > BOOK_AHEAD_DAYS * DAY_MS) throw badRequest(`Rentals can be booked up to ${BOOK_AHEAD_DAYS} days ahead`, 'BAD_DATES');
+    const days = rentalDays(start, end);
+    if (days > MAX_DAYS) throw badRequest(`A rental can be at most ${MAX_DAYS} days`, 'BAD_DATES');
+    const clash = await deps.db.rental.findFirst({ where: { listingId: listing.id, status: { in: OPEN }, startDate: { lte: end }, endDate: { gte: start } }, select: { id: true } });
+    if (clash) throw badRequest('Those dates are already booked. Pick other dates.', 'DATES_TAKEN');
+
+    // The amounts come from the listing's own rates, worked out here, never from the app.
+    const rent = suggestRent(listing, days);
+    const lines = [
+      `Booking request for "${listing.title}"`,
+      `${prettyDay(start)} to ${prettyDay(end)} (${days} ${days === 1 ? 'day' : 'days'})`,
+      `Rent ${rupeesText(rent)}${listing.depositPaise ? ` · Deposit ${rupeesText(listing.depositPaise)}` : ''}`,
+      'Is it free on these dates?',
+    ];
+    const msg = await postMessage({ chat, me, otherId, sender: user, clientId: body.clientId, text: lines.join('\n'), extra: { requestStart: start, requestEnd: end } });
+    return serializeMessage(msg, user.id);
+  });
+
+  async function pushIfAway(userId: string, chat: Chat, fromName: string) {
+    const chatId = chat.id;
     if (await hub.isOnline(userId)) return;
     // One push per chat per 30 s, however many messages arrive.
     const fresh = await deps.redis.set(`chat-push:${chatId}:${userId}`, '1', 'EX', PUSH_GAP_SEC, 'NX').catch(() => null);
@@ -256,10 +313,17 @@ export default async function chatRoutes(app: FastifyInstance, deps: Deps) {
     const u = await deps.db.user.findUnique({ where: { id: userId }, select: { language: true, deviceTokens: { select: { fcmToken: true } } } });
     if (!u) return;
     const hi = u.language === 'hi';
+    const item = await deps.db.listing.findUnique({ where: { id: chat.listingId }, select: { title: true } });
+    const about = item?.title.slice(0, 60) ?? '';
     // The message text never goes to Google's push servers, only who it is from.
     await deps.notifier.sendPush(
       u.deviceTokens.map((d) => d.fcmToken),
-      { title: hi ? `${fromName || 'किसी'} का संदेश` : `Message from ${fromName || 'someone'}`, body: hi ? 'पढ़ने के लिए खोलें' : 'Open RentNook to read it', data: { type: 'CHAT', chatId } },
+      // Only who it is from and which item (the item title is public anyway).
+      {
+        title: hi ? `${fromName || 'किसी'} का संदेश` : `Message from ${fromName || 'someone'}`,
+        body: about ? (hi ? `"${about}" के बारे में। पढ़ने के लिए खोलें` : `About "${about}". Open Quickett to read it`) : hi ? 'पढ़ने के लिए खोलें' : 'Open Quickett to read it',
+        data: { type: 'CHAT', chatId },
+      },
     );
   }
 

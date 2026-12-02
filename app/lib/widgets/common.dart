@@ -11,8 +11,10 @@ import 'motion.dart';
 enum BtnKind { primary, secondary, text, whatsapp, danger, accent, light }
 
 class Btn extends StatelessWidget {
-  const Btn(this.label, {super.key, this.onPressed, this.kind = BtnKind.primary, this.loading = false, this.icon, this.full = true, this.iconAfter = false});
+  const Btn(this.label, {super.key, this.onPressed, this.kind = BtnKind.primary, this.loading = false, this.icon, this.full = true, this.iconAfter = false, this.dense = false});
   final String label;
+  /// Tighter padding for three buttons side by side.
+  final bool dense;
   final VoidCallback? onPressed;
   final BtnKind kind;
   final bool loading, full, iconAfter;
@@ -27,8 +29,8 @@ class Btn extends StatelessWidget {
     final child = loading
         ? SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2, color: fg))
         : Row(mainAxisSize: MainAxisSize.min, children: [
-            if (icon != null && !iconAfter) ...[Icon(icon, size: 20, color: fg), const SizedBox(width: S.s2)],
-            Flexible(child: Text(label, overflow: TextOverflow.ellipsis, style: T.strong.copyWith(color: fg, fontSize: 16))),
+            if (icon != null && !iconAfter) ...[Icon(icon, size: dense ? 18 : 20, color: fg), SizedBox(width: dense ? S.s1 + 2 : S.s2)],
+            Flexible(child: Text(label, overflow: TextOverflow.ellipsis, style: T.strong.copyWith(color: fg, fontSize: dense ? 15 : 16))),
             if (icon != null && iconAfter) ...[const SizedBox(width: S.s2), Icon(icon, size: 20, color: fg)],
           ]);
     final shape = RoundedRectangleBorder(
@@ -45,7 +47,7 @@ class Btn extends StatelessWidget {
               disabledBackgroundColor: kind == BtnKind.secondary || kind == BtnKind.whatsapp ? C.surface : C.neutralSoft,
               disabledForegroundColor: C.disabledText,
               minimumSize: const Size(S.touch, H.button),
-              padding: const EdgeInsets.symmetric(horizontal: S.s5),
+              padding: EdgeInsets.symmetric(horizontal: dense ? S.s2 : S.s5),
               shape: shape,
               elevation: 0,
             ),

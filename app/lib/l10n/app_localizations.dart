@@ -2670,6 +2670,114 @@ abstract class L {
   /// In en, this message translates to:
   /// **'{start} – {end}'**
   String bookedFrom(String start, String end);
+
+  /// No description provided for @itemRentFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Rent for'**
+  String get itemRentFor;
+
+  /// No description provided for @itemPeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{1 Day} other{{n} Days}}'**
+  String itemPeriod(int n);
+
+  /// No description provided for @itemPickStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a start date'**
+  String get itemPickStart;
+
+  /// No description provided for @itemChangeDates.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to change dates'**
+  String get itemChangeDates;
+
+  /// No description provided for @itemRefundable.
+  ///
+  /// In en, this message translates to:
+  /// **'Refundable deposit'**
+  String get itemRefundable;
+
+  /// No description provided for @itemBook.
+  ///
+  /// In en, this message translates to:
+  /// **'Book {amount}'**
+  String itemBook(String amount);
+
+  /// No description provided for @itemBookPlain.
+  ///
+  /// In en, this message translates to:
+  /// **'Book'**
+  String get itemBookPlain;
+
+  /// No description provided for @itemRentals.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{no rentals yet} =1{1 rental} other{{count} rentals}}'**
+  String itemRentals(int count);
+
+  /// No description provided for @itemOnlyYou.
+  ///
+  /// In en, this message translates to:
+  /// **'Only you can see these numbers'**
+  String get itemOnlyYou;
+
+  /// No description provided for @itemViews.
+  ///
+  /// In en, this message translates to:
+  /// **'Views'**
+  String get itemViews;
+
+  /// No description provided for @itemChats.
+  ///
+  /// In en, this message translates to:
+  /// **'Chats'**
+  String get itemChats;
+
+  /// No description provided for @itemWaTaps.
+  ///
+  /// In en, this message translates to:
+  /// **'WhatsApp taps'**
+  String get itemWaTaps;
+
+  /// No description provided for @itemVerifiedLister.
+  ///
+  /// In en, this message translates to:
+  /// **'Verified lister'**
+  String get itemVerifiedLister;
+
+  /// No description provided for @itemLister.
+  ///
+  /// In en, this message translates to:
+  /// **'Lister'**
+  String get itemLister;
+
+  /// No description provided for @chatAboutSeeker.
+  ///
+  /// In en, this message translates to:
+  /// **'You are chatting about this item'**
+  String get chatAboutSeeker;
+
+  /// No description provided for @chatAboutOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is asking about your item'**
+  String chatAboutOwner(String name);
+
+  /// No description provided for @chatAskedDates.
+  ///
+  /// In en, this message translates to:
+  /// **'Asked for {dates}'**
+  String chatAskedDates(String dates);
+
+  /// No description provided for @itemWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'1 Week'**
+  String get itemWeek;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

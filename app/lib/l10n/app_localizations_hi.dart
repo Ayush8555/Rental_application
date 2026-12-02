@@ -1433,4 +1433,81 @@ class LHi extends L {
   String bookedFrom(String start, String end) {
     return '$start – $end';
   }
+
+  @override
+  String get itemRentFor => 'कितने दिन के लिए';
+
+  @override
+  String itemPeriod(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n दिन',
+      one: '1 दिन',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get itemPickStart => 'शुरू होने की तारीख़ चुनें';
+
+  @override
+  String get itemChangeDates => 'तारीख़ बदलने के लिए टैप करें';
+
+  @override
+  String get itemRefundable => 'वापस मिलने वाली जमा राशि';
+
+  @override
+  String itemBook(String amount) {
+    return 'बुक करें $amount';
+  }
+
+  @override
+  String get itemBookPlain => 'बुक करें';
+
+  @override
+  String itemRentals(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count बार किराए पर',
+      one: '1 बार किराए पर',
+      zero: 'अभी कोई किराया नहीं',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get itemOnlyYou => 'ये आंकड़े सिर्फ़ आपको दिखते हैं';
+
+  @override
+  String get itemViews => 'व्यूज़';
+
+  @override
+  String get itemChats => 'चैट';
+
+  @override
+  String get itemWaTaps => 'WhatsApp टैप';
+
+  @override
+  String get itemVerifiedLister => 'वेरिफ़ाइड लिस्टर';
+
+  @override
+  String get itemLister => 'लिस्टर';
+
+  @override
+  String get chatAboutSeeker => 'आप इस सामान के बारे में बात कर रहे हैं';
+
+  @override
+  String chatAboutOwner(String name) {
+    return '$name आपके सामान के बारे में पूछ रहे हैं';
+  }
+
+  @override
+  String chatAskedDates(String dates) {
+    return '$dates के लिए पूछा';
+  }
+
+  @override
+  String get itemWeek => '1 हफ़्ता';
 }

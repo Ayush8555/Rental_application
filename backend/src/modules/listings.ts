@@ -11,6 +11,7 @@ import { normalisePhone } from '../lib/phone.ts';
 import { cleanListingText } from '../lib/text-filter.ts';
 import { DAY_MS, istDay } from '../lib/time.ts';
 import { parse } from '../lib/validate.ts';
+import { suggestRent } from './rentals.ts';
 import { Prisma, type Category, type City, type ListingStatus } from '../services/db.ts';
 import { getSetting, getSettings } from '../services/settings.ts';
 import { claimUploads } from './uploads.ts';
@@ -621,7 +622,13 @@ export default async function listingRoutes(app: FastifyInstance, deps: Deps) {
     }
     const saved = req.user ? !!(await deps.db.favorite.findUnique({ where: { userId_listingId: { userId: req.user.id, listingId: id } } })) : false;
     const origin = q.lat !== undefined && q.lng !== undefined ? { lat: roundCoord(q.lat), lng: roundCoord(q.lng) } : null;
-    return { ...(await serializeDetail(deps.storage, l, { origin, saved, isOwner })), status: l.status === 'RENTED_OUT' ? 'RENTED_OUT' : 'LIVE' };
+    const [rentalsDone, chats] = await Promise.all([
+      deps.db.rental.count({ where: { ownerId: l.userId, status: 'RETURNED' } }),
+      isOwner ? deps.db.chat.count({ where: { listingId: id } }) : Promise.resolve(0),
+    ]);
+    const quotes = [1, 3, 7].map((days) => ({ days, rentPaise: suggestRent(l, days) })).filter((x) => x.rentPaise > 0);
+    const stats = { views: l.viewCount, chats, whatsapp: l.waClickCount };
+    return { ...(await serializeDetail(deps.storage, l, { origin, saved, isOwner, rentalsDone, quotes, stats })), status: l.status === 'RENTED_OUT' ? 'RENTED_OUT' : 'LIVE' };
   });
 
   // ------------------------------------------------------------ WhatsApp contact (A-11)

@@ -85,8 +85,18 @@ class ListingDetail extends ListingCard {
         rentedOut = j['status'] == 'RENTED_OUT',
         extra = (j['extra'] as Json?) ?? const {},
         cityName = _s((j['city'] as Json?)?['name']),
+        rentalsDone = _int((j['owner'] as Json?)?['rentalsDone']) ?? 0,
+        quotes = [for (final q in (j['quotes'] as List?) ?? const []) (days: _int((q as Json)['days']) ?? 1, rent: _int(q['rentPaise']) ?? 0)],
+        views = _int((j['stats'] as Json?)?['views']),
+        chats = _int((j['stats'] as Json?)?['chats']),
+        waTaps = _int((j['stats'] as Json?)?['whatsapp']),
         super.fromJson();
   final String description, ownerId, ownerFirstName, ownerSince, cityName;
+  final int rentalsDone;
+  /// Rent for a few set periods, worked out by the server.
+  final List<({int days, int rent})> quotes;
+  /// Only filled in for the owner of the item.
+  final int? views, chats, waTaps;
   final double? ownerRating;
   final int ownerRatingCount;
   final List<String> images;

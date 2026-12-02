@@ -19,15 +19,15 @@ import { ratingOf } from './serializers.ts';
 // and return with photos, then ratings both ways. Quickett never holds the
 // money; the amounts are what the two people agreed, kept so nobody forgets.
 
-const MAX_DAYS = 90;
-const BOOK_AHEAD_DAYS = 180;
+export const MAX_DAYS = 90;
+export const BOOK_AHEAD_DAYS = 180;
 const REVIEW_WINDOW_DAYS = 30;
-const OPEN: Rental['status'][] = ['CONFIRMED', 'ACTIVE'];
+export const OPEN: Rental['status'][] = ['CONFIRMED', 'ACTIVE'];
 
-const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use a date like 2026-12-24');
-const asDate = (d: string) => new Date(`${d}T00:00:00.000Z`);
-const ymd = (d: Date) => d.toISOString().slice(0, 10);
-const todayIst = () => asDate(istDay());
+export const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use a date like 2026-12-24');
+export const asDate = (d: string) => new Date(`${d}T00:00:00.000Z`);
+export const ymd = (d: Date) => d.toISOString().slice(0, 10);
+export const todayIst = () => asDate(istDay());
 const firstName = (n: string | null) => n?.trim().split(/\s+/)[0] ?? '';
 const idParams = z.object({ id: z.uuid() }).strict();
 

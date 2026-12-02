@@ -840,6 +840,9 @@ model Chat {
   seekerUnread  Int           @default(0)
   ownerUnread   Int           @default(0)
   lastMessageAt DateTime?
+  // Dates the seeker last asked to book, so the owner's "send dates" form starts with them.
+  requestStart  DateTime?     @db.Date
+  requestEnd    DateTime?     @db.Date
   createdAt     DateTime      @default(now())
   messages      ChatMessage[]
   rentals       Rental[]

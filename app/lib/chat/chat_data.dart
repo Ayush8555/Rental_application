@@ -34,7 +34,11 @@ class ChatSummary {
         lastSeen = (j['lastMessage'] as Json?)?['seen'] as bool? ?? false,
         lastAt = DateTime.tryParse(j['lastMessageAt'] as String? ?? '')?.toLocal(),
         canSend = j['canSend'] as bool,
-        iBlocked = j['iBlocked'] as bool;
+        iBlocked = j['iBlocked'] as bool,
+        requestStart = DateTime.tryParse(((j['request'] as Json?)?['startDate'] as String?) ?? ''),
+        requestEnd = DateTime.tryParse(((j['request'] as Json?)?['endDate'] as String?) ?? '');
+  /// Dates the seeker asked for from the item page.
+  final DateTime? requestStart, requestEnd;
   final String id, role, listingId, listingTitle, listingStatus, otherId, otherName;
   final String? thumbnail, lastText;
   final int? rentDay, rentWeek, rentMonth;

@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import '../chat/chat_data.dart';
+import '../core/format.dart';
 import 'browse.dart' show showReportSheet;
 import 'rentals.dart';
 import '../l10n/app_localizations.dart';
@@ -254,7 +255,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
               onSelected: (v) async {
                 if (v == 'item') return context.push('/item/${c.listingId}').then((_) {});
                 if (v == 'dates') {
-                  if (await showProposeSheet(context, ref, widget.chatId, name)) await _loadRentals();
+                  if (await showProposeSheet(context, ref, widget.chatId, name, start: c.requestStart, end: c.requestEnd)) await _loadRentals();
                   return;
                 }
                 if (v == 'block') {
@@ -281,12 +282,13 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
             padding: const EdgeInsets.symmetric(horizontal: S.screen, vertical: S.s2),
             child: Text(l.chatItemGone, style: T.secondary),
           ),
+        if (c != null) _ItemStrip(c, name: name),
         for (final r in _rentals.where((x) => x.open).take(2)) RentalCard(r, onChanged: _loadRentals),
         if (c != null && c.role == 'owner' && c.canSend && !_rentals.any((x) => x.status == 'PROPOSED' || x.status == 'CONFIRMED' || x.status == 'ACTIVE') && _t.messages.isNotEmpty)
           Padding(
             padding: const EdgeInsets.fromLTRB(S.s3, S.s2, S.s3, 0),
             child: Btn(l.rentSendDates, kind: BtnKind.secondary, icon: PhosphorIconsRegular.calendarBlank, onPressed: () async {
-              if (await showProposeSheet(context, ref, widget.chatId, name)) await _loadRentals();
+              if (await showProposeSheet(context, ref, widget.chatId, name, start: c.requestStart, end: c.requestEnd)) await _loadRentals();
             }),
           ),
         Expanded(child: _messages(l, c)),
@@ -412,6 +414,45 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
             ),
           ]),
         ]),
+      ),
+    );
+  }
+}
+
+/// The item this chat is about, pinned under the header for both people, so
+/// the owner knows at once which of their items the person is asking about.
+class _ItemStrip extends StatelessWidget {
+  const _ItemStrip(this.c, {required this.name});
+  final ChatSummary c;
+  final String name;
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    final locale = Localizations.localeOf(context).languageCode;
+    final price = c.rentDay != null ? '${rupees(c.rentDay!)}${l.perDay}' : c.rentWeek != null ? '${rupees(c.rentWeek!)}${l.perWeek}' : c.rentMonth != null ? '${rupees(c.rentMonth!)}${l.perMonth}' : '';
+    final asked = c.requestStart == null || c.requestEnd == null
+        ? null
+        : l.chatAskedDates('${DateFormat('d MMM', locale).format(c.requestStart!)} – ${DateFormat('d MMM', locale).format(c.requestEnd!)}');
+    return Material(
+      color: C.surface,
+      child: InkWell(
+        onTap: () => context.push('/item/${c.listingId}'),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(S.screen, S.s2, S.screen, S.s2),
+          decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: C.line))),
+          child: Row(children: [
+            SizedBox(width: 48, child: Photo(c.thumbnail, ratio: 1, radius: R.chip)),
+            const SizedBox(width: S.s3),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(c.role == 'seeker' ? l.chatAboutSeeker : l.chatAboutOwner(name), style: T.label.copyWith(color: C.primary, fontWeight: FontWeight.w600)),
+                Text(c.listingTitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.strong.copyWith(fontSize: 15)),
+                Text([if (price.isNotEmpty) price, ?asked].join(' · '), maxLines: 1, overflow: TextOverflow.ellipsis, style: T.label),
+              ]),
+            ),
+            const Icon(PhosphorIconsRegular.caretRight, size: 16, color: C.ink2),
+          ]),
+        ),
       ),
     );
   }

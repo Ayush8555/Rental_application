@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import '../theme/icons.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -48,7 +49,8 @@ class AppShell extends ConsumerWidget {
         destinations: [
           NavigationDestination(icon: const Icon(PhosphorIconsRegular.house), selectedIcon: const _Bounce(Icon(PhosphorIconsFill.house, color: C.primary)), label: l.navHome),
           NavigationDestination(icon: const Icon(PhosphorIconsRegular.magnifyingGlass), selectedIcon: const _Bounce(Icon(PhosphorIconsBold.magnifyingGlass, color: C.primary)), label: l.navSearch),
-          if (lister) NavigationDestination(icon: const Icon(PhosphorIconsRegular.package), selectedIcon: const _Bounce(Icon(PhosphorIconsFill.package, color: C.primary)), label: l.navMyItems),
+          // My items is the one green icon in the bar: it is where listers earn.
+          if (lister) NavigationDestination(icon: const Icon(PhosphorIconsRegular.package, color: C.accent), selectedIcon: const _Bounce(Icon(PhosphorIconsFill.package, color: C.accent)), label: l.navMyItems),
           NavigationDestination(icon: const Icon(PhosphorIconsRegular.heart), selectedIcon: const _Bounce(Icon(PhosphorIconsFill.heart, color: C.primary)), label: l.navSaved),
           NavigationDestination(icon: const Icon(PhosphorIconsRegular.user), selectedIcon: const _Bounce(Icon(PhosphorIconsFill.user, color: C.primary)), label: l.navProfile),
         ],
@@ -757,6 +759,52 @@ class _ItemBodyState extends ConsumerState<_ItemBody> {
     );
   }
 
+  /// Which of the server's rent options is picked (1 day, 3 days, a week).
+  int? _opt;
+  DateTime? _start;
+  bool _booking = false;
+
+  ({int days, int rent})? get _quote {
+    final q = widget.d.quotes;
+    if (q.isEmpty) return null;
+    return q[(_opt ?? q.length - 1).clamp(0, q.length - 1)];
+  }
+
+  DateTime get _from {
+    final now = DateTime.now();
+    return _start ?? DateTime(now.year, now.month, now.day).add(const Duration(days: 1));
+  }
+
+  DateTime get _to => _from.add(Duration(days: (_quote?.days ?? 1) - 1));
+
+  static String _ymd(DateTime d) => '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+  Future<void> _pickStart() async {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final d = await showDatePicker(context: context, firstDate: today, lastDate: today.add(const Duration(days: 180)), initialDate: _from);
+    if (d != null) setState(() => _start = d);
+  }
+
+  /// Opens the chat and sends a booking request with these dates. The rent in
+  /// the message is worked out by the server, not by the app.
+  Future<void> _book() async {
+    final l = L.of(context);
+    if (!ref.read(sessionProvider).signedIn) return showSignInSheet(context, returnTo: '/item/${widget.d.id}');
+    setState(() => _booking = true);
+    try {
+      final repo = ref.read(repoProvider);
+      final c = await repo.startChat(widget.d.id);
+      final chatId = c['id'] as String;
+      await repo.bookingRequest(chatId, newClientId(), startDate: _ymd(_from), endDate: _ymd(_to));
+      if (mounted) await context.push('/chat/$chatId');
+    } catch (e) {
+      if (mounted) toast(context, errorText(l, e));
+    } finally {
+      if (mounted) setState(() => _booking = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = L.of(context);
@@ -766,110 +814,275 @@ class _ItemBodyState extends ConsumerState<_ItemBody> {
     final saved = ref.watch(savedIdsProvider).contains(d.id) || d.saved;
     final cats = ref.watch(categoriesProvider).value ?? const <Category>[];
     final cat = cats.where((c) => c.name == d.categoryName).firstOrNull;
-    Widget rent(int? paise, String suffix) => paise == null
-        ? const SizedBox.shrink()
-        : Padding(padding: const EdgeInsets.only(right: S.s4), child: Text.rich(TextSpan(children: [TextSpan(text: rupees(paise), style: T.priceLarge), TextSpan(text: suffix, style: T.secondary)])));
+    final quote = _quote;
+    final canBook = !d.isOwner && !d.rentedOut && quote != null;
+    final day = DateFormat('EEE d MMM', locale);
 
-    return Scaffold(
-      backgroundColor: C.surface,
-      appBar: AppBar(actions: [
-        if (!d.isOwner) SaveButton(id: d.id, saved: saved),
-        IconButton(tooltip: l.share, icon: const Icon(PhosphorIconsRegular.shareNetwork), onPressed: () => context.push('/share/${d.id}')),
-        if (!d.isOwner)
-          PopupMenuButton<String>(
-            tooltip: l.more,
-            onSelected: (v) => v == 'report' ? showReportSheet(context, ref, listingId: d.id) : _block(d.ownerId),
-            itemBuilder: (_) => [PopupMenuItem(value: 'report', child: Text(l.report)), PopupMenuItem(value: 'block', child: Text(l.blockOwner))],
+    Widget onPhoto(IconData icon, String tip, VoidCallback onTap) => Semantics(
+          button: true,
+          label: tip,
+          child: Pressable(
+            onTap: onTap,
+            child: Container(
+              width: 40,
+              height: 40,
+              decoration: const BoxDecoration(color: C.onPhotoBg, shape: BoxShape.circle, boxShadow: [BoxShadow(color: C.shadow, blurRadius: 8, offset: Offset(0, 2))]),
+              child: Icon(icon, size: 20, color: C.onPhotoIcon),
+            ),
           ),
-      ]),
-      body: ListView(padding: const EdgeInsets.only(bottom: 96), children: [
-        if (d.images.isEmpty)
-          Hero(tag: 'photo-${d.id}', child: Photo(null, icon: categoryIcon(d.categoryIcon), radius: 0))
-        else
-          AspectRatio(
-            aspectRatio: 4 / 3,
-            child: Stack(children: [
-              PageView.builder(
-                itemCount: d.images.length,
-                onPageChanged: (i) => setState(() => _page = i),
-                itemBuilder: (_, i) => GestureDetector(
-                  onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => _Zoom(d.images, i))),
-                  child: i == 0 ? Hero(tag: 'photo-${d.id}', child: Photo(d.images[i], radius: 0)) : Photo(d.images[i], radius: 0),
-                ),
-              ),
-              if (d.images.length > 1)
-                Positioned(
-                  right: S.s3,
-                  bottom: S.s3,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: S.s2, vertical: 2),
-                    decoration: BoxDecoration(color: C.ink.withValues(alpha: 0.7), borderRadius: BorderRadius.circular(R.input)),
-                    child: Text('${_page + 1}/${d.images.length}', style: T.label.copyWith(color: C.surface)),
+        );
+
+    final photos = AspectRatio(
+      aspectRatio: 1.15,
+      child: Stack(children: [
+        Positioned.fill(
+          child: d.images.isEmpty
+              ? Hero(tag: 'photo-${d.id}', child: Photo(null, icon: categoryIcon(d.categoryIcon), radius: 0, ratio: 1))
+              : PageView.builder(
+                  itemCount: d.images.length,
+                  onPageChanged: (i) => setState(() => _page = i),
+                  itemBuilder: (_, i) => GestureDetector(
+                    onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => _Zoom(d.images, i))),
+                    child: i == 0 ? Hero(tag: 'photo-${d.id}', child: Photo(d.images[i], radius: 0, ratio: 1)) : Photo(d.images[i], radius: 0, ratio: 1),
                   ),
+                ),
+        ),
+        if (d.images.length > 1)
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: S.s3,
+            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              for (var i = 0; i < d.images.length; i++)
+                AnimatedContainer(
+                  duration: M.fast,
+                  margin: const EdgeInsets.symmetric(horizontal: 3),
+                  width: i == _page ? 18 : 6,
+                  height: 6,
+                  decoration: BoxDecoration(color: i == _page ? C.primary : C.onPhotoBg, borderRadius: BorderRadius.circular(R.pill)),
                 ),
             ]),
           ),
-        Padding(
-          padding: const EdgeInsets.all(S.screen),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text((cat?.label(hindi) ?? d.categoryName).toUpperCase(), style: T.label.copyWith(letterSpacing: 0.6)),
-            const SizedBox(height: S.s1),
-            Text(d.title, style: T.h1),
-            const SizedBox(height: S.s3),
-            Wrap(runSpacing: S.s1, children: [rent(d.rentDay, l.perDay), rent(d.rentWeek, l.perWeek), rent(d.rentMonth, l.perMonth)]),
-            if (d.rentedOut) ...[const SizedBox(height: S.s2), Text(l.rentedOutNow, style: T.strong.copyWith(color: C.warning))],
-            const SizedBox(height: S.s4),
-            const Divider(),
-            _Fact(PhosphorIconsRegular.shieldCheck, l.deposit, d.deposit == null ? '—' : rupees(d.deposit!)),
-            _Fact(PhosphorIconsRegular.sparkle, l.condition, switch (d.condition) { 'NEW' => l.condNEW, 'LIKE_NEW' => l.condLIKE_NEW, 'FAIR' => l.condFAIR, _ => l.condGOOD }),
-            _Fact(PhosphorIconsRegular.mapPin, l.area, [d.areaName, d.cityName, if (d.distanceKm != null) l.kmAway(km(d.distanceKm!))].join(' · ')),
-            for (final f in cat?.fields ?? const <ExtraField>[])
-              if (d.extra[f.key] != null) _Fact(PhosphorIconsRegular.info, hindi && f.labelHi != null ? f.labelHi! : f.label, '${d.extra[f.key]}'),
-            const Divider(),
-            const SizedBox(height: S.s4),
-            Text(d.description, style: T.body15),
-            const SizedBox(height: S.s5),
-            BookedDates(listingId: d.id),
-            const SizedBox(height: S.s5),
-            CardBox(
-              onTap: d.shopId == null ? null : () => context.push('/shop/${d.shopId}'),
-              child: Row(children: [
-                CircleAvatar(backgroundColor: C.primarySoft, child: Text(d.ownerFirstName.characters.first.toUpperCase(), style: T.h3.copyWith(color: C.primary))),
-                const SizedBox(width: S.s3),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Row(children: [
-                      Flexible(child: Text(d.shopName ?? d.ownerFirstName, style: T.strong, overflow: TextOverflow.ellipsis)),
-                      if (d.verified) ...[const SizedBox(width: S.s1), const Icon(PhosphorIconsFill.sealCheck, color: C.primary, size: 16), const SizedBox(width: 2), Text(l.verified, style: T.label.copyWith(color: C.primary))],
-                    ]),
-                    Text(l.memberSince(monthYear(d.ownerSince, locale)), style: T.secondary),
-                    const SizedBox(height: 2),
-                    RatingLine(avg: d.ownerRating, count: d.ownerRatingCount, onTap: () => context.push('/reviews/${d.ownerId}')),
-                  ]),
-                ),
-                if (d.shopId != null) const Icon(PhosphorIconsRegular.caretRight, size: 18, color: C.ink2),
-              ]),
-            ),
+        Positioned(
+          left: S.screen,
+          right: S.screen,
+          top: MediaQuery.paddingOf(context).top + S.s2,
+          child: Row(children: [
+            onPhoto(PhosphorIconsRegular.caretLeft, MaterialLocalizations.of(context).backButtonTooltip, () => context.canPop() ? context.pop() : context.go('/home')),
+            const Spacer(),
+            onPhoto(PhosphorIconsRegular.shareNetwork, l.share, () => context.push('/share/${d.id}')),
+            if (!d.isOwner) ...[
+              const SizedBox(width: S.s2),
+              Container(
+                width: 40,
+                height: 40,
+                decoration: const BoxDecoration(color: C.onPhotoBg, shape: BoxShape.circle, boxShadow: [BoxShadow(color: C.shadow, blurRadius: 8, offset: Offset(0, 2))]),
+                child: FittedBox(child: SaveButton(id: d.id, saved: saved)),
+              ),
+              const SizedBox(width: S.s2),
+              onPhoto(PhosphorIconsRegular.dotsThreeVertical, l.more, () => _more(d.ownerId)),
+            ],
           ]),
         ),
       ]),
-      bottomNavigationBar: d.isOwner
-          ? null
-          : SafeArea(
-              child: Container(
-                padding: const EdgeInsets.fromLTRB(S.screen, S.s3, S.screen, S.s3),
-                decoration: const BoxDecoration(color: C.surface, border: Border(top: BorderSide(color: C.line))),
+    );
+
+    final chip = Container(
+      padding: const EdgeInsets.symmetric(horizontal: S.s3, vertical: S.s1),
+      decoration: BoxDecoration(color: C.primarySoft, borderRadius: BorderRadius.circular(R.chip)),
+      child: Text(cat?.label(hindi) ?? d.categoryName, style: T.label.copyWith(color: C.primary, fontWeight: FontWeight.w600)),
+    );
+
+    final ratingRow = Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: S.s1, runSpacing: S.s1, children: [
+      if (d.ownerRating != null) ...[
+        const Icon(PhosphorIconsFill.star, size: 16, color: C.accent),
+        Text(d.ownerRating!.toStringAsFixed(1), style: T.strong.copyWith(fontSize: 14)),
+      ],
+      Text('(${l.itemRentals(d.rentalsDone)})', style: T.secondary),
+      const SizedBox(width: S.s2),
+      const Icon(PhosphorIconsRegular.mapPin, size: 16, color: C.ink2),
+      Text(d.distanceKm != null ? l.kmAway(km(d.distanceKm!)) : d.areaName, style: T.secondary),
+    ]);
+
+    // Only the owner gets this card; the server sends no numbers to anyone else.
+    final stats = d.views == null
+        ? null
+        : CardBox(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                for (final (n, label) in [(d.views ?? 0, l.itemViews), (d.chats ?? 0, l.itemChats), (d.waTaps ?? 0, l.itemWaTaps)])
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text('$n', style: T.priceLarge.copyWith(color: C.primary)),
+                      Text(label, style: T.secondary),
+                    ]),
+                  ),
+              ]),
+              const SizedBox(height: S.s2),
+              Row(children: [
+                const Icon(PhosphorIconsRegular.eye, size: 14, color: C.ink2),
+                const SizedBox(width: S.s1),
+                Text(l.itemOnlyYou, style: T.label),
+              ]),
+            ]),
+          );
+
+    Widget option(int i, ({int days, int rent}) q) {
+      final on = q == quote;
+      return Expanded(
+        child: Pressable(
+          onTap: () => setState(() => _opt = i),
+          child: AnimatedContainer(
+            duration: M.fast,
+            padding: const EdgeInsets.symmetric(vertical: S.s3),
+            decoration: BoxDecoration(
+              color: on ? C.primarySoft : C.surface,
+              borderRadius: BorderRadius.circular(R.tile),
+              border: Border.all(color: on ? C.primary : C.line, width: on ? 1.5 : 1),
+            ),
+            child: Column(children: [
+              Text(q.days == 7 ? l.itemWeek : l.itemPeriod(q.days), style: T.strong.copyWith(fontSize: 15, color: on ? C.primary : C.ink)),
+              const SizedBox(height: 2),
+              Text(rupees(q.rent), style: T.secondary.copyWith(color: on ? C.primary : C.ink2)),
+            ]),
+          ),
+        ),
+      );
+    }
+
+    final body = ListView(padding: EdgeInsets.zero, children: [
+      photos,
+      Padding(
+        padding: const EdgeInsets.fromLTRB(S.screen, S.s4, S.screen, S.s6),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Align(alignment: Alignment.centerLeft, child: chip),
+          const SizedBox(height: S.s2),
+          Text(d.title, style: T.h1),
+          const SizedBox(height: S.s2),
+          ratingRow,
+          if (d.rentedOut) ...[const SizedBox(height: S.s2), Text(l.rentedOutNow, style: T.strong.copyWith(color: C.warning))],
+          if (stats != null) ...[const SizedBox(height: S.s4), stats],
+          const SizedBox(height: S.s4),
+          if (d.quotes.isNotEmpty) ...[
+            Text(l.itemRentFor, style: T.strong),
+            const SizedBox(height: S.s2),
+            Row(children: [
+              for (final (i, q) in d.quotes.indexed) ...[if (i > 0) const SizedBox(width: S.s2), option(i, q)],
+            ]),
+            if (canBook) ...[
+              const SizedBox(height: S.s3),
+              CardBox(
+                onTap: _pickStart,
                 child: Row(children: [
-                  Expanded(child: Btn(l.chatInApp, icon: PhosphorIconsFill.chatCircleDots, loading: _openingChat, onPressed: _openChat)),
-                  // The admin can switch WhatsApp off so owners' numbers stay fully hidden.
-                  if (ref.watch(settingsProvider).value?.whatsappButton ?? true) ...[
-                    const SizedBox(width: S.s2),
-                    Expanded(child: Btn(l.whatsappShort, kind: BtnKind.whatsapp, icon: PhosphorIconsFill.whatsappLogo, loading: _contacting, onPressed: d.rentedOut ? null : _contact)),
-                  ],
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(color: C.primarySoft, borderRadius: BorderRadius.circular(R.chip)),
+                    child: const Icon(PhosphorIconsRegular.calendarBlank, color: C.primary, size: 20),
+                  ),
+                  const SizedBox(width: S.s3),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(_from == _to ? day.format(_from) : '${day.format(_from)} – ${day.format(_to)}', style: T.strong),
+                      Text(l.itemChangeDates, style: T.label),
+                    ]),
+                  ),
+                  const Icon(PhosphorIconsRegular.caretRight, size: 16, color: C.ink2),
                 ]),
               ),
-            ),
+            ],
+          ] else
+            Wrap(spacing: S.s4, children: [
+              for (final (p, suffix) in [(d.rentDay, l.perDay), (d.rentWeek, l.perWeek), (d.rentMonth, l.perMonth)])
+                if (p != null) Text.rich(TextSpan(children: [TextSpan(text: rupees(p), style: T.priceLarge), TextSpan(text: suffix, style: T.secondary)])),
+            ]),
+          const SizedBox(height: S.s4),
+          Row(children: [
+            Expanded(child: Text(l.itemRefundable, style: T.secondary)),
+            Text(d.deposit == null || d.deposit == 0 ? '—' : rupees(d.deposit!), style: T.strong),
+          ]),
+          const SizedBox(height: S.s3),
+          const Divider(),
+          _Fact(PhosphorIconsRegular.sparkle, l.condition, switch (d.condition) { 'NEW' => l.condNEW, 'LIKE_NEW' => l.condLIKE_NEW, 'FAIR' => l.condFAIR, _ => l.condGOOD }),
+          _Fact(PhosphorIconsRegular.mapPin, l.area, [d.areaName, d.cityName].join(' · ')),
+          for (final f in cat?.fields ?? const <ExtraField>[])
+            if (d.extra[f.key] != null) _Fact(PhosphorIconsRegular.info, hindi && f.labelHi != null ? f.labelHi! : f.label, '${d.extra[f.key]}'),
+          const Divider(),
+          const SizedBox(height: S.s4),
+          Text(d.description, style: T.body15),
+          const SizedBox(height: S.s5),
+          BookedDates(listingId: d.id),
+          const SizedBox(height: S.s5),
+          CardBox(
+            onTap: d.shopId == null ? () => context.push('/reviews/${d.ownerId}') : () => context.push('/shop/${d.shopId}'),
+            child: Row(children: [
+              CircleAvatar(radius: 22, backgroundColor: C.primarySoft, child: Text(d.ownerFirstName.characters.firstOrNull?.toUpperCase() ?? '?', style: T.h3.copyWith(color: C.primary))),
+              const SizedBox(width: S.s3),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(d.shopName ?? d.ownerFirstName, style: T.strong, overflow: TextOverflow.ellipsis),
+                  Row(children: [
+                    if (d.verified) ...[const Icon(PhosphorIconsFill.sealCheck, color: C.primary, size: 14), const SizedBox(width: 3)],
+                    Flexible(child: Text('${d.verified ? l.itemVerifiedLister : l.itemLister} · ${l.memberSince(monthYear(d.ownerSince, locale))}', style: T.label, overflow: TextOverflow.ellipsis)),
+                  ]),
+                  const SizedBox(height: 2),
+                  RatingLine(avg: d.ownerRating, count: d.ownerRatingCount, onTap: () => context.push('/reviews/${d.ownerId}')),
+                ]),
+              ),
+              const Icon(PhosphorIconsRegular.caretRight, size: 18, color: C.ink2),
+            ]),
+          ),
+        ]),
+      ),
+    ]);
+
+    final whatsappOn = ref.watch(settingsProvider).value?.whatsappButton ?? true;
+    final bar = SafeArea(
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(S.screen, S.s3, S.screen, S.s3),
+        decoration: const BoxDecoration(color: C.surface, border: Border(top: BorderSide(color: C.line))),
+        child: d.isOwner
+            ? Row(children: [
+                Expanded(child: Btn(l.share, kind: BtnKind.secondary, icon: PhosphorIconsRegular.shareNetwork, onPressed: () => context.push('/share/${d.id}'))),
+                const SizedBox(width: S.s2),
+                Expanded(child: Btn(l.boost, icon: PhosphorIconsRegular.lightning, onPressed: () => context.push('/boost/${d.id}'))),
+              ])
+            : Row(children: [
+                Expanded(flex: 5, child: Btn(l.chatInApp, dense: true, kind: BtnKind.secondary, icon: PhosphorIconsRegular.chatCircleDots, loading: _openingChat, onPressed: _openChat)),
+                // The admin can switch WhatsApp off so owners' numbers stay fully hidden.
+                if (whatsappOn) ...[
+                  const SizedBox(width: S.s2),
+                  Expanded(flex: 6, child: Btn(l.whatsappShort, dense: true, kind: BtnKind.whatsapp, icon: PhosphorIconsRegular.whatsappLogo, loading: _contacting, onPressed: d.rentedOut ? null : _contact)),
+                ],
+                const SizedBox(width: S.s2),
+                Expanded(
+                  flex: whatsappOn ? 6 : 5,
+                  child: Btn(quote == null ? l.itemBookPlain : l.itemBook(rupees(quote.rent)), dense: true, loading: _booking, onPressed: canBook ? _book : null),
+                ),
+              ]),
+      ),
     );
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark,
+      child: Scaffold(backgroundColor: C.background, body: body, bottomNavigationBar: bar),
+    );
+  }
+
+  Future<void> _more(String ownerId) async {
+    final l = L.of(context);
+    final v = await showModalBottomSheet<String>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          ListTile(leading: const Icon(PhosphorIconsRegular.flag), title: Text(l.report), onTap: () => Navigator.pop(ctx, 'report')),
+          ListTile(leading: const Icon(PhosphorIconsRegular.prohibit), title: Text(l.blockOwner), onTap: () => Navigator.pop(ctx, 'block')),
+        ]),
+      ),
+    );
+    if (!mounted || v == null) return;
+    if (v == 'report') return showReportSheet(context, ref, listingId: widget.d.id);
+    await _block(ownerId);
   }
 
   Future<void> _block(String userId) async {

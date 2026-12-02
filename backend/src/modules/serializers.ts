@@ -84,7 +84,11 @@ export const ratingOf = (u: { ratingSum: number; ratingCount: number }) => ({
   count: u.ratingCount,
 });
 
-export async function serializeDetail(storage: Storage, l: DetailListing, opts: { origin?: Origin | null; saved?: boolean; isOwner?: boolean } = {}) {
+export async function serializeDetail(
+  storage: Storage,
+  l: DetailListing,
+  opts: { origin?: Origin | null; saved?: boolean; isOwner?: boolean; rentalsDone?: number; quotes?: Array<{ days: number; rentPaise: number }>; stats?: { views: number; chats: number; whatsapp: number } } = {},
+) {
   const card = await serializeCard(storage, l, opts);
   return {
     ...card,
@@ -101,8 +105,13 @@ export async function serializeDetail(storage: Storage, l: DetailListing, opts: 
       verified: l.user.idVerified,
       rating: ratingOf(l.user),
       shop: l.user.shop ? { id: l.user.shop.shortId, name: l.user.shop.shopName } : null,
+      rentalsDone: opts.rentalsDone ?? 0,
     },
+    // Rent for 1 day, 3 days and a week, worked out on the server from the listing's rates.
+    quotes: opts.quotes ?? [],
     isOwner: opts.isOwner ?? false,
+    // Views and chats are for the owner's eyes only.
+    stats: opts.isOwner && opts.stats ? opts.stats : null,
   };
 }
 

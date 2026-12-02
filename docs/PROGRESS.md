@@ -213,3 +213,13 @@ camera may fall back to a file picker.
 - Share card image and public web pages use the Purple Sand colours.
 - Fixed: the pay screen said "Boost" for a plan payment, because the buy response had no plan name. Test added.
 - Tested: backend 173 tests, app 12 tests, analyze and typecheck clean, 45 phone screenshots checked.
+
+## Item page booking, chat item card, owner-only stats
+- Item page redesigned: photo with round white buttons, category chip, rating with rentals done, "Rent for" 1 day / 3 days / 1 week, start date picker, refundable deposit, owner card, bottom bar Chat · WhatsApp · Book.
+- Rent options come from the server (`quotes` on `GET /listings/:id`, worked out with `suggestRent`). The app never sends an amount.
+- Book: opens the chat and calls `POST /chats/:id/booking-request` (seeker only, dates checked, booked dates refused, rate limited). The server writes the message with rent and deposit, saves the asked dates on the chat (migration `20261203100000_chat_booking_request`), and the owner's "Send rental dates" form starts with them.
+- Chat shows the item at the top for both people ("You are chatting about this item" / "Arjun is asking about your item"). Chat push now says which item.
+- Views, chats and WhatsApp taps are only in the owner's response (`stats` is null for everyone else). Ratings are public.
+- Boost prices: already set by the super admin in Settings → Boost prices.
+- My items icon in the bottom bar is Rama green.
+- Tested: backend 176 tests (1 timing-flaky search-log test passes on rerun), app 12 tests, analyze clean, screenshots of the full flow.

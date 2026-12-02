@@ -231,20 +231,25 @@ class _Proof extends StatelessWidget {
 
 // ---------------------------------------------------------------- sheets
 
-Future<bool> showProposeSheet(BuildContext context, WidgetRef ref, String chatId, String seekerName) async {
-  final ok = await showModalBottomSheet<bool>(context: context, isScrollControlled: true, builder: (_) => _ProposeSheet(chatId: chatId, seekerName: seekerName));
+Future<bool> showProposeSheet(BuildContext context, WidgetRef ref, String chatId, String seekerName, {DateTime? start, DateTime? end}) async {
+  // Starts with the dates the seeker asked for, when they asked from the item page.
+  final now = DateTime.now();
+  final today = DateTime(now.year, now.month, now.day);
+  final initial = start != null && end != null && !start.isBefore(today) ? DateTimeRange(start: start, end: end) : null;
+  final ok = await showModalBottomSheet<bool>(context: context, isScrollControlled: true, builder: (_) => _ProposeSheet(chatId: chatId, seekerName: seekerName, initial: initial));
   return ok == true;
 }
 
 class _ProposeSheet extends ConsumerStatefulWidget {
-  const _ProposeSheet({required this.chatId, required this.seekerName});
+  const _ProposeSheet({required this.chatId, required this.seekerName, this.initial});
   final String chatId, seekerName;
+  final DateTimeRange? initial;
   @override
   ConsumerState<_ProposeSheet> createState() => _ProposeSheetState();
 }
 
 class _ProposeSheetState extends ConsumerState<_ProposeSheet> {
-  DateTimeRange? _range;
+  late DateTimeRange? _range = widget.initial;
   final _rent = TextEditingController();
   final _deposit = TextEditingController();
   final _note = TextEditingController();

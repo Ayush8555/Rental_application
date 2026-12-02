@@ -223,3 +223,46 @@ describe('rentals in a chat', () => {
     expect((await ctx.http().get('/settings/public')).body.features).toEqual({ whatsappButton: true });
   });
 });
+
+describe('booking request from the item page', () => {
+  const book = (s: Session, chatId: string, body: Record<string, unknown>) => ctx.http().post(`/chats/${chatId}/booking-request`).set(s.auth).send({ clientId: randomUUID(), ...body });
+
+  it('seeker asks with dates; the server writes the rent; the owner sees the dates in the chat', async () => {
+    const { owner, seeker, stranger, chatId } = await setup();
+    const r = await book(seeker, chatId, { startDate: d(2), endDate: d(4) });
+    expect(r.status).toBe(200);
+    expect(r.body.mine).toBe(true);
+    // 3 days at ₹600 a day = ₹1,800, worked out from the listing, plus the deposit.
+    expect(r.body.text).toContain('Rent ₹1,800');
+    expect(r.body.text).toContain('Deposit ₹3,000');
+    const seen = await ctx.http().get(`/chats/${chatId}`).set(owner.auth);
+    expect(seen.body.unread).toBe(1);
+    expect(seen.body.request).toEqual({ startDate: d(2), endDate: d(4) });
+    // The app cannot send its own amount.
+    expect((await book(seeker, chatId, { startDate: d(2), endDate: d(4), rentPaise: 1 })).status).toBe(400);
+    // Only the seeker books; strangers cannot see the chat.
+    expect((await book(owner, chatId, { startDate: d(2), endDate: d(4) })).body.error.code).toBe('SEEKER_ONLY');
+    expect((await book(stranger, chatId, { startDate: d(2), endDate: d(4) })).status).toBe(404);
+  });
+
+  it('refuses past dates and dates that are already booked', async () => {
+    const { owner, seeker, chatId } = await setup();
+    expect((await book(seeker, chatId, { startDate: d(-1), endDate: d(1) })).body.error.code).toBe('BAD_DATES');
+    const p = await propose(owner, chatId, { startDate: d(5), endDate: d(7) });
+    await act(seeker, p.body.id, 'confirm');
+    expect((await book(seeker, chatId, { startDate: d(6), endDate: d(8) })).body.error.code).toBe('DATES_TAKEN');
+  });
+});
+
+describe('item page numbers', () => {
+  it('views and chats are shown to the owner only; quotes and rentals done to everyone', async () => {
+    const { owner, seeker, listing } = await setup();
+    const asSeeker = await ctx.http().get(`/listings/${listing.id}`).set(seeker.auth);
+    expect(asSeeker.body.stats).toBeNull();
+    expect(asSeeker.body).not.toHaveProperty('viewCount');
+    expect(asSeeker.body.quotes).toEqual([{ days: 1, rentPaise: 60_000 }, { days: 3, rentPaise: 180_000 }, { days: 7, rentPaise: 350_000 }]);
+    expect(asSeeker.body.owner.rentalsDone).toBe(0);
+    const asOwner = await ctx.http().get(`/listings/${listing.id}`).set(owner.auth);
+    expect(asOwner.body.stats).toEqual({ views: 1, chats: 1, whatsapp: 0 });
+  });
+});
