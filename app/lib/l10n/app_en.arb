@@ -1,6 +1,6 @@
 {
   "@@locale": "en",
-  "appName": "RentNook",
+  "appName": "Quickett Rentals",
   "tagline": "Rent anything, near you",
   "benefitFind": "Find cameras, tools and more from people in your area",
   "benefitChat": "Talk to the owner directly on WhatsApp",
@@ -9,7 +9,7 @@
   "justBrowse": "Just browse",
   "offlineBanner": "No internet — showing saved items",
   "retry": "Try again",
-  "updateTitle": "Please update RentNook",
+  "updateTitle": "Please update Quickett",
   "updateBody": "This version is too old to keep working. The update takes a minute.",
   "updateButton": "Update on Play Store",
   "enterMobileTitle": "Enter your mobile number",
@@ -52,7 +52,7 @@
   "continueLabel": "Continue",
   "searchCity": "Search city",
   "comingSoon": "Coming soon",
-  "comingSoonTitle": "RentNook is not in {city} yet",
+  "comingSoonTitle": "Quickett is not in {city} yet",
   "@comingSoonTitle": {
     "placeholders": {
       "city": {}
@@ -208,7 +208,7 @@
   "boost": "Boost",
   "goLive": "Go live",
   "deleteItemTitle": "Delete this item?",
-  "deleteItemBody": "It will be removed from RentNook.",
+  "deleteItemBody": "It will be removed from Quickett.",
   "cancel": "Cancel",
   "myItemsEmpty": "Put your first item on rent",
   "noPlanTitle": "No active plan",
@@ -345,7 +345,7 @@
   "deleteFinal": "Delete account",
   "deleteStarted": "Deletion started. You have been logged out.",
   "howItWorks": "How renting works",
-  "howItWorksBody": "Find an item, chat with the owner on WhatsApp, and agree dates, rent and deposit between you. RentNook does not take any commission and does not hold money.",
+  "howItWorksBody": "Find an item, chat with the owner on WhatsApp, and agree dates, rent and deposit between you. Quickett does not take any commission and does not hold money.",
   "safetyTips": "Safety tips",
   "faqs": "Questions",
   "contactSupport": "Contact support",
@@ -484,7 +484,7 @@
   "chatOwner3": "When do you want to pick it up?",
   "chatAbout": "About {item}",
   "chatOffline": "Connecting…",
-  "chatNoName": "RentNook user",
+  "chatNoName": "Quickett user",
   "@chatAbout": {
     "placeholders": {
       "item": {
@@ -540,7 +540,7 @@
   "reviewsCount": "{n, plural, =1{1 rating} other{{n} ratings}}",
   "reviewAsRenter": "rented {item}",
   "reviewAsOwner": "rented out {item}",
-  "noRatingsYet": "New on RentNook",
+  "noRatingsYet": "New on Quickett",
   "bookedTitle": "Booked dates",
   "bookedNone": "Free for the next few months",
   "bookedFrom": "{start} – {end}",

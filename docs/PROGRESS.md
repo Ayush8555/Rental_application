@@ -205,3 +205,11 @@ camera may fall back to a file picker.
 - Fonts kept (Manrope body, Courgette headings) because the spec limits changes to colours and radius.
 - Tested: flutter analyze clean, 12 app tests pass, web build checked on 36 screens.
 - Open: no icons sit on top of photos yet, so the "white circle, #111111 icon" rule has no place to apply. The app has no "List now" or "+" nav button. The admin panel still uses its own colours.
+
+## Name, logo and compact categories
+- App name is now "Quickett Rentals" (app text in English and Hindi, Android/iOS display name, share texts, public web pages, notifications, UPI payee default). Package id `in.rentnook.app` is unchanged on purpose: changing it makes a new app on the Play Store.
+- Logo concept 1 ("Q Tag") is drawn in code (`app/lib/widgets/logo.dart`) and used on the intro and welcome screens.
+- Home categories are one compact row that scrolls sideways; the first one is purple.
+- Share card image and public web pages use the Purple Sand colours.
+- Fixed: the pay screen said "Boost" for a plan payment, because the buy response had no plan name. Test added.
+- Tested: backend 173 tests, app 12 tests, analyze and typecheck clean, 45 phone screenshots checked.

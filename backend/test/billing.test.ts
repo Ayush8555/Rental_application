@@ -38,7 +38,8 @@ describe('paid plans and UPI', () => {
     const b = await buy(s, plan.id);
     expect(b.status).toBe(200);
     expect(b.body.payment.amountPaise).toBe(79900);
-    expect(b.body.payment.upi.upiLink).toMatch(/^upi:\/\/pay\?pa=rentnook%40okaxis&pn=RentNook&am=799&cu=INR&tn=RN-[A-Z0-9]{6}$/);
+    expect(b.body.payment.planName).toBe(plan.name); // the pay screen shows the plan, not "Boost"
+    expect(b.body.payment.upi.upiLink).toMatch(/^upi:\/\/pay\?pa=quickett%40okaxis&pn=Quickett%20Rentals&am=799&cu=INR&tn=RN-[A-Z0-9]{6}$/);
     const p = await pay(s, b.body.payment.id, newUtr());
     expect(p.status).toBe(200);
     expect(p.body.status).toBe('PENDING');

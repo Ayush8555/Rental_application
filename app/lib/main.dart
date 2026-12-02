@@ -51,7 +51,7 @@ class _AppState extends ConsumerState<RentNookApp> {
       if (prev?.signedIn == true && !next.signedIn) _router.go('/welcome');
     });
     return MaterialApp.router(
-      title: 'RentNook',
+      title: 'Quickett Rentals',
       debugShowCheckedModeBanner: false,
       theme: buildTheme(),
       routerConfig: _router,

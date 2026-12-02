@@ -16,7 +16,7 @@ import { cleanChatText, PHONE_BLOCKED_MESSAGE } from './chat.ts';
 import { ratingOf } from './serializers.ts';
 
 // Rentals agreed inside a chat (owner proposes, seeker confirms), handover
-// and return with photos, then ratings both ways. RentNook never holds the
+// and return with photos, then ratings both ways. Quickett never holds the
 // money; the amounts are what the two people agreed, kept so nobody forgets.
 
 const MAX_DAYS = 90;

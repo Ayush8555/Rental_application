@@ -48,8 +48,8 @@ const templates: Record<string, Record<Lang, { title: string; body: string }>> =
     hi: { title: 'बूस्ट शुरू', body: '"{title}" {date} तक स्पॉन्सर्ड में दिखेगा।' },
   },
   CITY_OPENED: {
-    en: { title: '{city} is open', body: 'RentNook is now live in {city}. Take a look around.' },
-    hi: { title: '{city} शुरू हो गया', body: 'RentNook अब {city} में चालू है।' },
+    en: { title: '{city} is open', body: 'Quickett is now live in {city}. Take a look around.' },
+    hi: { title: '{city} शुरू हो गया', body: 'Quickett अब {city} में चालू है।' },
   },
   ITEM_REQUEST: {
     en: { title: 'Someone needs: {text}', body: 'A person near you is looking for this in {category}.' },

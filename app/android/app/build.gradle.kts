@@ -37,18 +37,18 @@ android {
         create("dev") {
             dimension = "env"
             applicationIdSuffix = ".dev"
-            resValue("string", "app_name", "RentNook Dev")
+            resValue("string", "app_name", "Quickett Dev")
             manifestPlaceholders["appLinkHost"] = "localhost"
         }
         create("staging") {
             dimension = "env"
             applicationIdSuffix = ".staging"
-            resValue("string", "app_name", "RentNook Staging")
+            resValue("string", "app_name", "Quickett Staging")
             manifestPlaceholders["appLinkHost"] = "staging-www.rentnook.in"
         }
         create("prod") {
             dimension = "env"
-            resValue("string", "app_name", "RentNook")
+            resValue("string", "app_name", "Quickett")
         }
     }
 

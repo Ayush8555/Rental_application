@@ -81,7 +81,7 @@ class Stars extends StatelessWidget {
       ]);
 }
 
-/// "★ 4.8 · 12 ratings", or "New on RentNook".
+/// "★ 4.8 · 12 ratings", or "New on Quickett".
 class RatingLine extends StatelessWidget {
   const RatingLine({super.key, required this.avg, required this.count, this.onTap});
   final double? avg;

@@ -661,7 +661,7 @@ export default async function listingRoutes(app: FastifyInstance, deps: Deps) {
 
     const phone = (l.whatsappPhone ?? l.user.phone).replace('+', '');
     const link = `${deps.env.PUBLIC_WEB_URL}/i/${l.shortId}`;
-    const text = `Hi, I saw your "${l.title}" on RentNook (${link}). Is it available?`;
+    const text = `Hi, I saw your "${l.title}" on Quickett Rentals (${link}). Is it available?`;
     return { whatsappUrl: `https://wa.me/${phone}?text=${encodeURIComponent(text)}` };
   });
 }

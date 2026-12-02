@@ -128,7 +128,7 @@ void main() {
 
   testWidgets('ratings: new owners say so, stars can be picked', (t) async {
     await t.pumpWidget(wrap(const RatingLine(avg: null, count: 0)));
-    expect(find.text('New on RentNook'), findsOneWidget);
+    expect(find.text('New on Quickett'), findsOneWidget);
     await t.pumpWidget(wrap(const RatingLine(avg: 4.75, count: 12)));
     expect(find.text('4.8'), findsOneWidget);
     expect(find.textContaining('12 ratings'), findsOneWidget);

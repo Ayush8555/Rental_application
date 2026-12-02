@@ -226,9 +226,9 @@ class _HomeState extends ConsumerState<HomeScreen> {
                 SliverToBoxAdapter(child: SectionTitle(l.categories)),
                 SliverToBoxAdapter(
                   child: cats.when(
-                    loading: () => const Padding(padding: EdgeInsets.symmetric(horizontal: S.screen), child: Skeleton(height: 80)),
+                    loading: () => const Padding(padding: EdgeInsets.symmetric(horizontal: S.screen), child: Skeleton(height: 84)),
                     error: (_, _) => const SizedBox.shrink(),
-                    data: (list) => _CategoryGrid(list.take(9).toList()),
+                    data: (list) => _CategoryGrid(list),
                   ),
                 ),
                 SliverToBoxAdapter(
@@ -264,7 +264,7 @@ class _HomeState extends ConsumerState<HomeScreen> {
                         scrollDirection: Axis.horizontal,
                         padding: const EdgeInsets.symmetric(horizontal: S.screen),
                         itemCount: featured!.value!.length,
-                        separatorBuilder: (_, _) => const SizedBox(width: S.s3),
+                        separatorBuilder: (_, _) => const SizedBox(width: S.s1),
                         itemBuilder: (_, i) => SponsoredCard(featured.value![i]),
                       ),
                     ),
@@ -298,27 +298,40 @@ class _CategoryGrid extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final hindi = ref.watch(hindiProvider);
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: S.screen),
-      child: GridView.count(
-        crossAxisCount: 3,
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        mainAxisSpacing: S.s3,
-        crossAxisSpacing: S.s3,
-        childAspectRatio: 1.05,
-        children: [
-          for (final (n, c) in cats.indexed)
-            CardBox(
-              padding: const EdgeInsets.all(S.s2),
-              onTap: () => context.push('/search?category=${c.id}'),
-              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                IconTile(categoryIcon(c.icon), fg: C.tintInk[n % C.tintInk.length], bg: C.tints[n % C.tints.length]),
-                const SizedBox(height: S.s2),
-                Text(c.label(hindi), maxLines: 1, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: T.secondary.copyWith(color: C.ink, fontWeight: FontWeight.w500)),
+    // One compact row that scrolls sideways. The first category leads in purple.
+    return SizedBox(
+      height: 84,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: S.screen),
+        itemCount: cats.length,
+        separatorBuilder: (_, _) => const SizedBox(width: S.s1),
+        itemBuilder: (context, n) {
+          final c = cats[n];
+          final lead = n == 0;
+          return Pressable(
+            onTap: () => context.push('/search?category=${c.id}'),
+            child: SizedBox(
+              width: 76,
+              child: Column(children: [
+                Container(
+                  width: 56,
+                  height: 56,
+                  decoration: BoxDecoration(
+                    color: lead ? C.primary : C.surface,
+                    borderRadius: BorderRadius.circular(R.tile),
+                    border: lead ? null : Border.all(color: C.line),
+                  ),
+                  alignment: Alignment.center,
+                  child: Icon(categoryIcon(c.icon), size: 24, color: lead ? C.onPrimary : C.ink),
+                ),
+                const SizedBox(height: S.s1 + 2),
+                Text(c.label(hindi), maxLines: 1, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis,
+                    style: T.label.copyWith(color: C.ink, fontSize: 12, fontWeight: lead ? FontWeight.w700 : FontWeight.w500)),
               ]),
             ),
-        ],
+          );
+        },
       ),
     );
   }

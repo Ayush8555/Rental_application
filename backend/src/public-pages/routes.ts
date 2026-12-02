@@ -69,7 +69,7 @@ export default async function publicPages(app: FastifyInstance, deps: Deps) {
     html(
       reply,
       page({
-        title: 'RentNook — rent things from people near you',
+        title: 'Quickett — rent things from people near you',
         description: 'Find cameras, tools, furniture and more on rent near you. Put your own things on rent.',
         body: `<h1>Rent anything, near you</h1>
 <p>Find a camera, a drill or a sofa for a few days from someone in your area, and talk to them on WhatsApp.
@@ -80,8 +80,8 @@ Have things lying unused? Put them on rent.</p>
     ),
   );
 
-  app.get('/privacy', async (_req, reply) => html(reply, page({ title: 'Privacy Policy — RentNook', body: privacyHtml(await legalVars(deps)) })));
-  app.get('/terms', async (_req, reply) => html(reply, page({ title: 'Terms of Use — RentNook', body: termsHtml(await legalVars(deps)) })));
+  app.get('/privacy', async (_req, reply) => html(reply, page({ title: 'Privacy Policy — Quickett', body: privacyHtml(await legalVars(deps)) })));
+  app.get('/terms', async (_req, reply) => html(reply, page({ title: 'Terms of Use — Quickett', body: termsHtml(await legalVars(deps)) })));
 
   // ------------------------------------------------------------ shared item page (P-02)
 
@@ -96,7 +96,7 @@ Have things lying unused? Put them on rent.</p>
     if (!l || l.status !== 'LIVE' || !l.city.isOpen || l.user.status !== 'ACTIVE') {
       return html(
         reply.status(404),
-        page({ title: 'No longer available — RentNook', noindex: true, body: `<h1>This item is no longer available</h1><p>It may have been rented out or removed. Have a look at what else is on rent near you.</p><div class="row"><a class="btn btn-primary" href="${esc(playUrl)}">Open RentNook</a></div>` }),
+        page({ title: 'No longer available — Quickett', noindex: true, body: `<h1>This item is no longer available</h1><p>It may have been rented out or removed. Have a look at what else is on rent near you.</p><div class="row"><a class="btn btn-primary" href="${esc(playUrl)}">Open Quickett</a></div>` }),
         60,
       );
     }
@@ -110,7 +110,7 @@ Have things lying unused? Put them on rent.</p>
     return html(
       reply,
       page({
-        title: `${l.title} on rent in ${l.area.name} — RentNook`,
+        title: `${l.title} on rent in ${l.area.name} — Quickett`,
         description: `${priceLine(l)} · ${l.area.name}, ${l.city.name}`,
         image: photo,
         url,
@@ -120,7 +120,7 @@ Have things lying unused? Put them on rent.</p>
 ${l.depositPaise ? `<p class="muted">Deposit ${esc(formatInr(l.depositPaise))}</p>` : ''}
 <p class="muted">${esc(l.area.name)}, ${esc(l.city.name)} · listed by ${esc(firstName(l.user.name))}</p>
 <div class="row">
-  <a class="btn btn-primary" href="${esc(url)}">Open in RentNook</a>
+  <a class="btn btn-primary" href="${esc(url)}">Open in Quickett</a>
   <a class="btn btn-secondary" href="${esc(playUrl)}">Get it on Google Play</a>
 </div>`,
       }),
@@ -135,7 +135,7 @@ ${l.depositPaise ? `<p class="muted">Deposit ${esc(formatInr(l.depositPaise))}</
     const shop = /^[A-Z0-9]{10}$/.test(shortId) ? await deps.db.shopProfile.findUnique({ where: { shortId }, include: { area: { include: { city: true } } } }) : null;
     const { shopIsActive } = await import('../modules/shops.ts');
     if (!shop || !(await shopIsActive(deps, shop.userId))) {
-      return html(reply.status(404), page({ title: 'Shop not found — RentNook', noindex: true, body: '<h1>This shop page is not available</h1>' }), 60);
+      return html(reply.status(404), page({ title: 'Shop not found — Quickett', noindex: true, body: '<h1>This shop page is not available</h1>' }), 60);
     }
     const items = await deps.db.listing.findMany({
       where: { userId: shop.userId, status: 'LIVE', city: { isOpen: true } },
@@ -153,7 +153,7 @@ ${l.depositPaise ? `<p class="muted">Deposit ${esc(formatInr(l.depositPaise))}</
     return html(
       reply,
       page({
-        title: `${shop.shopName} — RentNook`,
+        title: `${shop.shopName} — Quickett`,
         description: `${shop.shopName} in ${shop.area.name}, ${shop.area.city.name}. ${items.length} items on rent.`,
         image: logo,
         body: `<div class="card">${logo ? `<img class="logo" src="${esc(logo)}" alt="" width="64" height="64">` : ''}
@@ -201,12 +201,12 @@ ${l.depositPaise ? `<p class="muted">Deposit ${esc(formatInr(l.depositPaise))}</
     return html(
       reply,
       page({
-        title: 'Delete your RentNook account',
+        title: 'Delete your Quickett account',
         noindex: true,
         scripts: firebase
           ? ['https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js', 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js', '/static/delete-account.js']
           : ['/static/delete-account.js'],
-        body: `<h1>Delete your RentNook account</h1>
+        body: `<h1>Delete your Quickett account</h1>
 <p>You can also do this in the app: Profile → Delete my account.</p>
 <div class="card">
 <h3>What gets deleted</h3>

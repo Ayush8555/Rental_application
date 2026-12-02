@@ -9,7 +9,7 @@ class LHi extends L {
   LHi([String locale = 'hi']) : super(locale);
 
   @override
-  String get appName => 'RentNook';
+  String get appName => 'Quickett Rentals';
 
   @override
   String get tagline => 'पास में, कुछ भी किराये पर';
@@ -37,7 +37,7 @@ class LHi extends L {
   String get retry => 'फिर से कोशिश करें';
 
   @override
-  String get updateTitle => 'कृपया RentNook अपडेट करें';
+  String get updateTitle => 'कृपया Quickett अपडेट करें';
 
   @override
   String get updateBody =>
@@ -144,7 +144,7 @@ class LHi extends L {
 
   @override
   String comingSoonTitle(Object city) {
-    return 'RentNook अभी $city में नहीं है';
+    return 'Quickett अभी $city में नहीं है';
   }
 
   @override
@@ -559,7 +559,7 @@ class LHi extends L {
   String get deleteItemTitle => 'यह सामान डिलीट करें?';
 
   @override
-  String get deleteItemBody => 'यह RentNook से हटा दिया जाएगा।';
+  String get deleteItemBody => 'यह Quickett से हटा दिया जाएगा।';
 
   @override
   String get cancel => 'रद्द करें';
@@ -877,7 +877,7 @@ class LHi extends L {
 
   @override
   String get howItWorksBody =>
-      'सामान ढूंढें, WhatsApp पर मालिक से बात करें और तारीख़, किराया, डिपॉज़िट आपस में तय करें। RentNook कोई कमीशन नहीं लेता और पैसे नहीं रखता।';
+      'सामान ढूंढें, WhatsApp पर मालिक से बात करें और तारीख़, किराया, डिपॉज़िट आपस में तय करें। Quickett कोई कमीशन नहीं लेता और पैसे नहीं रखता।';
 
   @override
   String get safetyTips => 'सुरक्षा टिप्स';
@@ -1235,7 +1235,7 @@ class LHi extends L {
   String get chatOffline => 'जुड़ रहे हैं…';
 
   @override
-  String get chatNoName => 'RentNook यूज़र';
+  String get chatNoName => 'Quickett यूज़र';
 
   @override
   String get whatsappShort => 'WhatsApp';
@@ -1421,7 +1421,7 @@ class LHi extends L {
   }
 
   @override
-  String get noRatingsYet => 'RentNook पर नए';
+  String get noRatingsYet => 'Quickett पर नए';
 
   @override
   String get bookedTitle => 'बुक तारीख़ें';

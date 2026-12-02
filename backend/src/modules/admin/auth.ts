@@ -136,7 +136,7 @@ export default async function adminAuthRoutes(app: FastifyInstance, deps: Deps) 
     if (admin.totpEnabled) throw badRequest('2-step login is already set up', 'TOTP_SET');
     const secret = authenticator.generateSecret(20);
     await deps.db.admin.update({ where: { id: admin.id }, data: { totpSecretEnc: encrypt(deps.env.TOTP_ENC_KEY, secret) } });
-    const uri = authenticator.keyuri(admin.email, 'RentNook Admin', secret);
+    const uri = authenticator.keyuri(admin.email, 'Quickett Admin', secret);
     return { otpauthUrl: uri, qrDataUrl: await QRCode.toDataURL(uri, { margin: 1, width: 220 }), secret };
   });
 

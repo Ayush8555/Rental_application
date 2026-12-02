@@ -116,7 +116,7 @@ export default async function requestRoutes(app: FastifyInstance, deps: Deps) {
     const r = await loadForLister(user.id, user.cityId, id);
     const { contactsPerDay } = await getSetting(deps.db, 'limits');
     await enforceLimit(deps, `req-contact:${istDay()}`, user.id, contactsPerDay, 26 * 3600, 'You have contacted many people today. Try again tomorrow.');
-    const text = `Hi, I saw your request on RentNook for "${r.text.slice(0, 60)}". I have this on rent.`;
+    const text = `Hi, I saw your request on Quickett Rentals for "${r.text.slice(0, 60)}". I have this on rent.`;
     return { whatsappUrl: `https://wa.me/${r.user.phone.replace('+', '')}?text=${encodeURIComponent(text)}` };
   });
 }

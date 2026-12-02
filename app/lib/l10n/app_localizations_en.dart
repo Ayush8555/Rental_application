@@ -9,7 +9,7 @@ class LEn extends L {
   LEn([String locale = 'en']) : super(locale);
 
   @override
-  String get appName => 'RentNook';
+  String get appName => 'Quickett Rentals';
 
   @override
   String get tagline => 'Rent anything, near you';
@@ -37,7 +37,7 @@ class LEn extends L {
   String get retry => 'Try again';
 
   @override
-  String get updateTitle => 'Please update RentNook';
+  String get updateTitle => 'Please update Quickett';
 
   @override
   String get updateBody =>
@@ -144,7 +144,7 @@ class LEn extends L {
 
   @override
   String comingSoonTitle(Object city) {
-    return 'RentNook is not in $city yet';
+    return 'Quickett is not in $city yet';
   }
 
   @override
@@ -560,7 +560,7 @@ class LEn extends L {
   String get deleteItemTitle => 'Delete this item?';
 
   @override
-  String get deleteItemBody => 'It will be removed from RentNook.';
+  String get deleteItemBody => 'It will be removed from Quickett.';
 
   @override
   String get cancel => 'Cancel';
@@ -879,7 +879,7 @@ class LEn extends L {
 
   @override
   String get howItWorksBody =>
-      'Find an item, chat with the owner on WhatsApp, and agree dates, rent and deposit between you. RentNook does not take any commission and does not hold money.';
+      'Find an item, chat with the owner on WhatsApp, and agree dates, rent and deposit between you. Quickett does not take any commission and does not hold money.';
 
   @override
   String get safetyTips => 'Safety tips';
@@ -1238,7 +1238,7 @@ class LEn extends L {
   String get chatOffline => 'Connecting…';
 
   @override
-  String get chatNoName => 'RentNook user';
+  String get chatNoName => 'Quickett user';
 
   @override
   String get whatsappShort => 'WhatsApp';
@@ -1424,7 +1424,7 @@ class LEn extends L {
   }
 
   @override
-  String get noRatingsYet => 'New on RentNook';
+  String get noRatingsYet => 'New on Quickett';
 
   @override
   String get bookedTitle => 'Booked dates';

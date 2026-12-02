@@ -25,7 +25,7 @@ const COMMON = new Set(
   [
     '123456789012', 'password1234', 'qwertyuiop12', '1234567890ab', 'iloveyou1234', 'admin1234567',
     'welcome12345', 'password@123', 'Password@123', 'P@ssw0rd1234', 'india@123456', 'qwerty123456',
-    'abcd12345678', 'letmein12345', 'rentnook1234', 'rentnook@123', 'Rentnook@123', 'admin@123456',
+    'abcd12345678', 'letmein12345', 'rentnook1234', 'rentnook@123', 'Rentnook@123', 'quickett1234', 'quickett@123', 'Quickett@123', 'admin@123456',
     '111111111111', '000000000000', '123123123123', 'asdfghjkl123', 'zaq12wsxcde3', 'changeme1234',
   ].map((p) => p.toLowerCase()),
 );

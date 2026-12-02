@@ -26,12 +26,12 @@ ${o.description ? `<meta name="description" content="${esc(o.description)}">` : 
 ${o.description ? `<meta property="og:description" content="${esc(o.description)}">` : ''}
 ${o.image ? `<meta property="og:image" content="${esc(o.image)}">` : ''}
 ${o.url ? `<meta property="og:url" content="${esc(o.url)}">` : ''}
-<meta property="og:site_name" content="RentNook">
+<meta property="og:site_name" content="Quickett">
 ${o.noindex ? '<meta name="robots" content="noindex">' : ''}
 <link rel="stylesheet" href="/static/site.css">
 </head>
 <body>
-<header class="top"><a class="brand" href="/">RentNook</a></header>
+<header class="top"><a class="brand" href="/">Quickett</a></header>
 <main class="wrap">
 ${o.body}
 </main>

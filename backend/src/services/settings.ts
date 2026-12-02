@@ -68,10 +68,10 @@ export type SettingValue<K extends SettingKey> = z.infer<(typeof settingSchemas)
 export const SUPER_ADMIN_ONLY_KEYS: SettingKey[] = ['upi', 'company', 'legal'];
 
 export const defaults: { [K in SettingKey]: SettingValue<K> } = {
-  upi: { vpa: 'rentnook@okaxis', payeeName: 'RentNook', qrKey: null },
+  upi: { vpa: 'quickett@okaxis', payeeName: 'Quickett Rentals', qrKey: null },
   support: { whatsapp: null, email: 'support@example.in', hours: 'Mon–Sat, 10 am to 7 pm' },
   grievance: { name: 'Grievance Officer', email: 'grievance@example.in', address: 'To be updated' },
-  company: { legalName: 'RentNook (working name)', address: 'To be updated' },
+  company: { legalName: 'Quickett Rentals', address: 'To be updated' },
   limits: {
     contactsPerDay: 30,
     reportsToHide: 3,
@@ -105,12 +105,12 @@ export const defaults: { [K in SettingKey]: SettingValue<K> } = {
     ],
     faqs: [
       {
-        q: 'Is RentNook free for people looking for items?',
+        q: 'Is Quickett free for people looking for items?',
         a: 'Yes. Searching and contacting owners is free. Only people who put items on rent buy a plan.',
       },
       {
         q: 'Who decides the rent and deposit?',
-        a: 'The owner and you agree it between yourselves on WhatsApp. RentNook does not take any commission.',
+        a: 'The owner and you agree it between yourselves on WhatsApp. Quickett does not take any commission.',
       },
       {
         q: 'How long does a plan payment take to confirm?',
@@ -119,12 +119,12 @@ export const defaults: { [K in SettingKey]: SettingValue<K> } = {
     ],
     faqsHi: [
       {
-        q: 'क्या सामान ढूंढने वालों के लिए RentNook मुफ़्त है?',
+        q: 'क्या सामान ढूंढने वालों के लिए Quickett मुफ़्त है?',
         a: 'हाँ। सामान ढूंढना और मालिक से बात करना मुफ़्त है। सिर्फ़ किराये पर देने वाले प्लान लेते हैं।',
       },
       {
         q: 'किराया और डिपॉज़िट कौन तय करता है?',
-        a: 'मालिक और आप WhatsApp पर आपस में तय करते हैं। RentNook कोई कमीशन नहीं लेता।',
+        a: 'मालिक और आप WhatsApp पर आपस में तय करते हैं। Quickett कोई कमीशन नहीं लेता।',
       },
       {
         q: 'प्लान का पेमेंट कन्फ़र्म होने में कितना समय लगता है?',

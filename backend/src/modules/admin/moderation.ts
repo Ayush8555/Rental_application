@@ -171,7 +171,7 @@ export default async function adminModerationRoutes(app: FastifyInstance, deps: 
     }
     if (body.action === 'block_user' && r.userId) await blockUser(deps, r.userId, body.note, actor);
     if (body.action === 'warn' && r.userId) {
-      await deps.db.notification.create({ data: { userId: r.userId, type: 'WARNING', title: 'A note from RentNook', body: body.note.slice(0, 200) } });
+      await deps.db.notification.create({ data: { userId: r.userId, type: 'WARNING', title: 'A note from Quickett', body: body.note.slice(0, 200) } });
     }
     // Close every open report on the same target together.
     await deps.db.report.updateMany({

@@ -15,6 +15,7 @@ import '../data/models.dart';
 import '../l10n/app_localizations.dart';
 import '../state/app_state.dart';
 import '../theme/tokens.dart';
+import '../widgets/logo.dart';
 import '../widgets/celebrate.dart';
 import '../widgets/common.dart';
 
@@ -67,7 +68,7 @@ class _Logo extends StatelessWidget {
         height: size,
         decoration: BoxDecoration(color: onTeal ? C.surface : C.primary, borderRadius: BorderRadius.circular(size * 0.28)),
         alignment: Alignment.center,
-        child: Icon(PhosphorIconsRegular.house, size: size * 0.5, color: onTeal ? C.primary : C.surface),
+        child: LogoMark(size: size * 0.72, ring: onTeal ? C.primary : C.onPrimary, hole: onTeal ? C.surface : C.primary),
       );
 }
 

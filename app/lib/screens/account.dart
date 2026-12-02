@@ -534,7 +534,7 @@ class _ReferState extends ConsumerState<ReferScreen> {
             }),
           ])),
           const SizedBox(height: S.s3),
-          Btn(l.shareCode, icon: PhosphorIconsRegular.shareNetwork, onPressed: () => SharePlus.instance.share(ShareParams(text: '${l.tagline} — RentNook. ${d['shareLink']}'))),
+          Btn(l.shareCode, icon: PhosphorIconsRegular.shareNetwork, onPressed: () => SharePlus.instance.share(ShareParams(text: '${l.tagline} — Quickett Rentals. ${d['shareLink']}'))),
           const SizedBox(height: S.s3),
           Text(l.rewardsEarned((d['rewardsEarned'] as num).toInt(), (d['daysEarned'] as num).toInt()), style: T.secondary),
           if (d['appliedCode'] != true) ...[

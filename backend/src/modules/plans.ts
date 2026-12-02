@@ -195,7 +195,7 @@ export default async function planRoutes(app: FastifyInstance, deps: Deps) {
       couponId: coupon?.coupon.id ?? null,
       subscriptionId: sub.id,
     });
-    return { subscription: serializeSubscription(sub), payment: { ...serializePayment(payment), upi: await upiDetails(deps, payment) } };
+    return { subscription: serializeSubscription(sub), payment: { ...serializePayment({ ...payment, subscription: sub }), upi: await upiDetails(deps, payment) } };
   });
 
   app.get('/subscriptions/mine', { preHandler: requireUser }, async (req) => {

@@ -22,7 +22,7 @@ export function privacyHtml(v: LegalVars) {
 <h1>Privacy Policy</h1>
 <p class="muted">Version ${esc(v.privacyVersion)} · effective ${esc(v.effectiveDate)}</p>
 
-<p>This policy explains what ${esc(v.company)} ("RentNook", "we") collects when you use the RentNook app and website,
+<p>This policy explains what ${esc(v.company)} ("Quickett", "we") collects when you use the Quickett app and website,
 why we need it, how long we keep it and how you can control it. We follow the Digital Personal Data Protection Act,
 2023 and the DPDP Rules, 2025.</p>
 
@@ -79,7 +79,7 @@ private storage area and are opened only through short-lived links. Every admin 
 </ul>
 
 <h2>7. Children</h2>
-<p>RentNook is for people aged 18 and above. We do not knowingly allow accounts for anyone younger.</p>
+<p>Quickett is for people aged 18 and above. We do not knowingly allow accounts for anyone younger.</p>
 
 <h2>8. If something goes wrong</h2>
 <p>If we find a breach that affects your data we will tell you without delay and inform the Data Protection Board of
@@ -104,12 +104,12 @@ export function termsHtml(v: LegalVars) {
 <h1>Terms of Use</h1>
 <p class="muted">Version ${esc(v.termsVersion)} · effective ${esc(v.effectiveDate)}</p>
 
-<p>These terms are an agreement between you and ${esc(v.company)} ("RentNook", "we") for using the RentNook app and
+<p>These terms are an agreement between you and ${esc(v.company)} ("Quickett", "we") for using the Quickett app and
 website. By creating an account you accept them.</p>
 
-<h2>1. What RentNook is</h2>
-<p>RentNook is a listing service. People who want to give things on rent ("listers") post them; people looking for
-things ("seekers") find them and talk to the lister on WhatsApp. <strong>RentNook is not a party to any rental.</strong>
+<h2>1. What Quickett is</h2>
+<p>Quickett is a listing service. People who want to give things on rent ("listers") post them; people looking for
+things ("seekers") find them and talk to the lister on WhatsApp. <strong>Quickett is not a party to any rental.</strong>
 We do not own, inspect, deliver or insure items, and we do not hold deposits. Rent, deposit, dates and condition are
 agreed directly between the two people.</p>
 
@@ -151,7 +151,7 @@ limited, so a boost may wait in a queue before it starts.</li>
 advance to someone you have not met. Report anything suspicious from the item page.</p>
 
 <h2>6. Liability</h2>
-<p>We work to keep RentNook safe and available, but we provide it "as is". To the extent the law allows, RentNook is
+<p>We work to keep Quickett safe and available, but we provide it "as is". To the extent the law allows, Quickett is
 not liable for any loss, damage, injury or dispute arising from a rental arranged through the app, including damage
 to or loss of items and unreturned deposits. Our total liability to you for anything else is limited to the amount
 you paid us in the three months before the claim.</p>

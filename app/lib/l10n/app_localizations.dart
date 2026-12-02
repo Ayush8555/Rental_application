@@ -100,7 +100,7 @@ abstract class L {
   /// No description provided for @appName.
   ///
   /// In en, this message translates to:
-  /// **'RentNook'**
+  /// **'Quickett Rentals'**
   String get appName;
 
   /// No description provided for @tagline.
@@ -154,7 +154,7 @@ abstract class L {
   /// No description provided for @updateTitle.
   ///
   /// In en, this message translates to:
-  /// **'Please update RentNook'**
+  /// **'Please update Quickett'**
   String get updateTitle;
 
   /// No description provided for @updateBody.
@@ -352,7 +352,7 @@ abstract class L {
   /// No description provided for @comingSoonTitle.
   ///
   /// In en, this message translates to:
-  /// **'RentNook is not in {city} yet'**
+  /// **'Quickett is not in {city} yet'**
   String comingSoonTitle(Object city);
 
   /// No description provided for @comingSoonBody.
@@ -1138,7 +1138,7 @@ abstract class L {
   /// No description provided for @deleteItemBody.
   ///
   /// In en, this message translates to:
-  /// **'It will be removed from RentNook.'**
+  /// **'It will be removed from Quickett.'**
   String get deleteItemBody;
 
   /// No description provided for @cancel.
@@ -1690,7 +1690,7 @@ abstract class L {
   /// No description provided for @howItWorksBody.
   ///
   /// In en, this message translates to:
-  /// **'Find an item, chat with the owner on WhatsApp, and agree dates, rent and deposit between you. RentNook does not take any commission and does not hold money.'**
+  /// **'Find an item, chat with the owner on WhatsApp, and agree dates, rent and deposit between you. Quickett does not take any commission and does not hold money.'**
   String get howItWorksBody;
 
   /// No description provided for @safetyTips.
@@ -2356,7 +2356,7 @@ abstract class L {
   /// No description provided for @chatNoName.
   ///
   /// In en, this message translates to:
-  /// **'RentNook user'**
+  /// **'Quickett user'**
   String get chatNoName;
 
   /// No description provided for @whatsappShort.
@@ -2650,7 +2650,7 @@ abstract class L {
   /// No description provided for @noRatingsYet.
   ///
   /// In en, this message translates to:
-  /// **'New on RentNook'**
+  /// **'New on Quickett'**
   String get noRatingsYet;
 
   /// No description provided for @bookedTitle.
