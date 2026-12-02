@@ -57,6 +57,7 @@ export default async function catalogueRoutes(app: FastifyInstance, deps: Deps) 
       legal: { ...s.legal, privacyUrl: `${deps.env.PUBLIC_WEB_URL}/privacy`, termsUrl: `${deps.env.PUBLIC_WEB_URL}/terms`, deleteUrl: `${deps.env.PUBLIC_WEB_URL}/delete-account` },
       help: s.help,
       boostOptions: s.boostOptions,
+      features: s.features,
       limits: { contactsPerDay: s.limits.contactsPerDay, requestsPerDay: s.limits.requestsPerDay },
       playStoreUrl: deps.env.PLAY_STORE_URL,
     };

@@ -24,6 +24,7 @@ import planRoutes from './modules/plans.ts';
 import paymentRoutes from './modules/payments.ts';
 import referralRoutes from './modules/referral.ts';
 import chatRoutes from './modules/chat.ts';
+import rentalRoutes from './modules/rentals.ts';
 import shopRoutes from './modules/shops.ts';
 import idVerificationRoutes from './modules/id-verification.ts';
 import shareCardRoutes from './modules/share-card.ts';
@@ -156,7 +157,7 @@ export async function buildApp(deps: Deps, opts: { logger?: boolean } = {}): Pro
 
   for (const routes of [
     authRoutes, meRoutes, catalogueRoutes, uploadRoutes, listingRoutes, engagementRoutes, notificationRoutes, requestRoutes,
-    planRoutes, paymentRoutes, referralRoutes, shopRoutes, idVerificationRoutes, shareCardRoutes, chatRoutes,
+    planRoutes, paymentRoutes, referralRoutes, shopRoutes, idVerificationRoutes, shareCardRoutes, chatRoutes, rentalRoutes,
     adminAuthRoutes, adminCatalogueRoutes, adminModerationRoutes, adminUserRoutes, adminPlanRoutes, adminPaymentRoutes,
     adminCouponRoutes, adminOpsRoutes, adminGeoRoutes, adminReferralRoutes, publicPages,
   ]) {

@@ -75,8 +75,14 @@ export async function serializeCard(storage: Storage, l: CardListing, opts: { or
 
 type DetailListing = CardListing & {
   city: City;
-  user: Pick<User, 'idVerified' | 'name' | 'createdAt' | 'id'> & { shop?: { shortId: string; shopName: string } | null };
+  user: Pick<User, 'idVerified' | 'name' | 'createdAt' | 'id' | 'ratingSum' | 'ratingCount'> & { shop?: { shortId: string; shopName: string } | null };
 };
+
+/** Average out of 5 with one decimal, and how many ratings it is based on. */
+export const ratingOf = (u: { ratingSum: number; ratingCount: number }) => ({
+  avg: u.ratingCount ? Math.round((u.ratingSum / u.ratingCount) * 10) / 10 : null,
+  count: u.ratingCount,
+});
 
 export async function serializeDetail(storage: Storage, l: DetailListing, opts: { origin?: Origin | null; saved?: boolean; isOwner?: boolean } = {}) {
   const card = await serializeCard(storage, l, opts);
@@ -93,6 +99,7 @@ export async function serializeDetail(storage: Storage, l: DetailListing, opts: 
       firstName: firstName(l.user.name),
       memberSince: l.user.createdAt.toISOString().slice(0, 7),
       verified: l.user.idVerified,
+      rating: ratingOf(l.user),
       shop: l.user.shop ? { id: l.user.shop.shortId, name: l.user.shop.shopName } : null,
     },
     isOwner: opts.isOwner ?? false,

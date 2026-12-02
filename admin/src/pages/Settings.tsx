@@ -13,6 +13,7 @@ interface Values {
   company: { legalName: string; address: string };
   limits: Record<string, number>;
   moderation: { reviewNewItems: boolean };
+  features: { whatsappButton: boolean };
   app: { minVersion: string; latestVersion: string };
   boostOptions: Array<{ days: number; pricePaise: number }>;
   help: { safetyTips: string[]; safetyTipsHi: string[]; faqs: Array<{ q: string; a: string }>; faqsHi: Array<{ q: string; a: string }> };
@@ -142,6 +143,8 @@ export function SettingsPage() {
               {v.length < 6 && <Button size="sm" variant="secondary" onClick={() => set([...v, { days: 30, pricePaise: 29900 }])}>Add option</Button>}
             </div>
           )} />
+        <Section title="WhatsApp button" name="features" initial={s.features} editable
+          render={(v, set) => <Checkbox label="Show the Chat on WhatsApp button on item pages (in-app chat always shows; turning this off keeps owners' numbers fully hidden)" checked={v.whatsappButton} onChange={(x) => set({ whatsappButton: x })} />} />
         <Section title="Item review" name="moderation" initial={s.moderation} editable
           render={(v, set) => <Checkbox label="New items wait for review before going live" checked={v.reviewNewItems} onChange={(x) => set({ reviewNewItems: x })} />} />
         <Section title="App version" sub="Phones below the minimum see a full-screen “Please update”." name="app" initial={s.app} editable={isSuper} superOnly

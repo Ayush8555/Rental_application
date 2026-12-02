@@ -40,6 +40,9 @@ model User {
   referredBy     User?      @relation("Referrals", fields: [referredById], references: [id])
   referees       User[]     @relation("Referrals")
   idVerified     Boolean    @default(false)
+  // Running total of ratings received, so profiles do not count reviews on every view.
+  ratingSum       Int              @default(0)
+  ratingCount     Int              @default(0)
   // Referral reward days earned while the user had no active plan; added
   // to the next plan that starts.
   rewardDaysBank Int        @default(0)
@@ -71,6 +74,10 @@ model User {
   contactsMade    ContactEvent[]   @relation("ContactSeeker")
   contactsGot     ContactEvent[]   @relation("ContactOwner")
   chatsAsSeeker   Chat[]           @relation("ChatSeeker")
+  rentalsAsSeeker Rental[]         @relation("RentalSeeker")
+  rentalsAsOwner  Rental[]         @relation("RentalOwner")
+  reviewsWritten  Review[]         @relation("ReviewAuthor")
+  reviewsGot      Review[]         @relation("ReviewSubject")
   chatsAsOwner    Chat[]           @relation("ChatOwner")
 
   @@index([cityId])
@@ -483,6 +490,7 @@ model Listing {
   favorites Favorite[]
   reports   Report[]
   chats     Chat[]
+  rentals   Rental[]
   boosts    Boost[]
   contacts  ContactEvent[]
 
@@ -513,6 +521,7 @@ enum UploadPurpose {
   proof
   id
   logo
+  handover
 }
 
 enum UploadStatus {
@@ -833,6 +842,7 @@ model Chat {
   lastMessageAt DateTime?
   createdAt     DateTime      @default(now())
   messages      ChatMessage[]
+  rentals       Rental[]
 
   @@unique([listingId, seekerId])
   @@index([seekerId, lastMessageAt])
@@ -854,4 +864,76 @@ model ChatMessage {
 
   @@unique([senderId, clientId])
   @@index([chatId, createdAt])
+}
+
+// ---------------------------------------------------------------- rentals, handover, reviews
+
+enum RentalStatus {
+  PROPOSED // owner sent dates and rent; waiting for the seeker
+  CONFIRMED // seeker said yes; the dates are blocked on the item
+  ACTIVE // item handed over
+  RETURNED // item back with the owner
+  DECLINED
+  CANCELLED
+  EXPIRED // nobody answered the proposal in time
+}
+
+// A rental agreed inside a chat. RentNook does not take the money; amounts
+// are what the two people agreed, shown so nobody forgets.
+model Rental {
+  id             String       @id @default(uuid()) @db.Uuid
+  // Old chats are deleted after 180 days; the rental and its reviews stay.
+  chatId         String?      @db.Uuid
+  chat           Chat?        @relation(fields: [chatId], references: [id], onDelete: SetNull)
+  listingId      String       @db.Uuid
+  listing        Listing      @relation(fields: [listingId], references: [id])
+  ownerId        String       @db.Uuid
+  owner          User         @relation("RentalOwner", fields: [ownerId], references: [id])
+  seekerId       String       @db.Uuid
+  seeker         User         @relation("RentalSeeker", fields: [seekerId], references: [id])
+  startDate      DateTime     @db.Date
+  endDate        DateTime     @db.Date
+  rentPaise      Int
+  depositPaise   Int          @default(0)
+  note           String?
+  status         RentalStatus @default(PROPOSED)
+  proposedAt     DateTime     @default(now())
+  confirmedAt    DateTime?
+  handedAt       DateTime?
+  returnedAt     DateTime?
+  closedAt       DateTime?
+  closedBy       String?      @db.Uuid
+  handoverNote   String?
+  handoverPhotos String[]
+  returnNote     String?
+  returnPhotos   String[]
+  remindedStart  Boolean      @default(false)
+  remindedEnd    Boolean      @default(false)
+  remindedLate   Boolean      @default(false)
+  remindedReview Boolean      @default(false)
+  reviews        Review[]
+
+  @@index([listingId, status, startDate])
+  @@index([chatId, proposedAt])
+  @@index([ownerId, status])
+  @@index([seekerId, status])
+  @@index([status, startDate])
+}
+
+model Review {
+  id        String   @id @default(uuid()) @db.Uuid
+  rentalId  String   @db.Uuid
+  rental    Rental   @relation(fields: [rentalId], references: [id], onDelete: Cascade)
+  authorId  String   @db.Uuid
+  author    User     @relation("ReviewAuthor", fields: [authorId], references: [id])
+  subjectId String   @db.Uuid
+  subject   User     @relation("ReviewSubject", fields: [subjectId], references: [id])
+  // true when the author was the person renting (so the subject is the owner)
+  bySeeker  Boolean
+  rating    Int
+  text      String?
+  createdAt DateTime @default(now())
+
+  @@unique([rentalId, authorId])
+  @@index([subjectId, createdAt])
 }

@@ -10,7 +10,8 @@ export type JobName =
   | 'requests-autoclose'
   | 'broadcast'
   | 'city-opened'
-  | 'daily-summary';
+  | 'daily-summary'
+  | 'rental-reminders';
 
 export interface Jobs {
   enqueue(name: JobName, data: Record<string, unknown>): Promise<void>;

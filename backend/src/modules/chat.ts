@@ -13,7 +13,7 @@ import { hasMobileNumber } from '../lib/phone-guard.ts';
 import { scamHits, stripHtml } from '../lib/text-filter.ts';
 import { parse } from '../lib/validate.ts';
 import { Prisma, type Chat, type ChatMessage, type User } from '../services/db.ts';
-import { imageUrl } from './serializers.ts';
+import { imageUrl, ratingOf } from './serializers.ts';
 
 // In-app chat between a seeker and the owner of a listing (docs/CHAT_PLAN.md).
 // Every route checks that the caller is one of the two people in the chat;
@@ -82,8 +82,8 @@ export default async function chatRoutes(app: FastifyInstance, deps: Deps) {
 
   const chatInclude = {
     listing: { select: { id: true, title: true, status: true, rentDayPaise: true, rentWeekPaise: true, rentMonthPaise: true, images: { orderBy: { sortOrder: 'asc' as const }, take: 1 } } },
-    seeker: { select: { id: true, name: true, idVerified: true, status: true } },
-    owner: { select: { id: true, name: true, idVerified: true, status: true } },
+    seeker: { select: { id: true, name: true, idVerified: true, status: true, ratingSum: true, ratingCount: true } },
+    owner: { select: { id: true, name: true, idVerified: true, status: true, ratingSum: true, ratingCount: true } },
     messages: { orderBy: { createdAt: 'desc' as const }, take: 1 },
   } satisfies Prisma.ChatInclude;
   type FullChat = Prisma.ChatGetPayload<{ include: typeof chatInclude }>;
@@ -107,7 +107,7 @@ export default async function chatRoutes(app: FastifyInstance, deps: Deps) {
         thumbnail: img ? await imageUrl(deps.storage, img.storageKey) : null,
       },
       // First name and the verified mark only. Never the phone number.
-      other: { id: other.id, firstName: firstName(other), idVerified: other.idVerified },
+      other: { id: other.id, firstName: firstName(other), idVerified: other.idVerified, rating: ratingOf(other) },
       unread: me === 'seeker' ? c.seekerUnread : c.ownerUnread,
       lastMessage: last ? { text: decrypt(key, last.bodyEnc), mine: last.senderId === viewerId, createdAt: last.createdAt.toISOString(), seen: !!last.seenAt } : null,
       lastMessageAt: c.lastMessageAt?.toISOString() ?? null,

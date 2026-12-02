@@ -18,11 +18,13 @@ export const PURPOSES: Record<UploadPurpose, { bucket: BucketKind; maxSide: numb
   logo: { bucket: 'photos', maxSide: 512, maxBytes: 2 * 1024 * 1024, prefix: 'logo' },
   proof: { bucket: 'private', maxSide: 2000, maxBytes: MAX_UPLOAD_BYTES, prefix: 'proof' },
   id: { bucket: 'private', maxSide: 2000, maxBytes: MAX_UPLOAD_BYTES, prefix: 'id' },
+  // Photos taken at handover and return: private, only the two people in the rental see them.
+  handover: { bucket: 'private', maxSide: 1600, maxBytes: MAX_UPLOAD_BYTES, prefix: 'handover' },
 };
 
 const signBody = z
   .object({
-    purpose: z.enum(['listing', 'proof', 'id', 'logo']),
+    purpose: z.enum(['listing', 'proof', 'id', 'logo', 'handover']),
     contentType: z.enum(['image/jpeg', 'image/png', 'image/webp']),
     sizeBytes: z.number().int().min(100).max(MAX_UPLOAD_BYTES),
   })

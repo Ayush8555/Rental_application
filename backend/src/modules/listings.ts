@@ -605,7 +605,7 @@ export default async function listingRoutes(app: FastifyInstance, deps: Deps) {
         ...cardInclude,
         images: { orderBy: { sortOrder: 'asc' } },
         city: true,
-        user: { select: { id: true, idVerified: true, name: true, createdAt: true, status: true, shop: { select: { shortId: true, shopName: true } } } },
+        user: { select: { id: true, idVerified: true, name: true, createdAt: true, status: true, ratingSum: true, ratingCount: true, shop: { select: { shortId: true, shopName: true } } } },
       },
     });
     const isOwner = !!req.user && l?.userId === req.user.id;

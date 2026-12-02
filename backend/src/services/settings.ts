@@ -36,6 +36,8 @@ export const settingSchemas = {
     })
     .strict(),
   moderation: z.object({ reviewNewItems: z.boolean() }).strict(),
+  // Switches the admin can flip without an app update.
+  features: z.object({ whatsappButton: z.boolean() }).strict(),
   app: z
     .object({ minVersion: z.string().regex(/^\d+\.\d+\.\d+$/), latestVersion: z.string().regex(/^\d+\.\d+\.\d+$/) })
     .strict(),
@@ -83,6 +85,7 @@ export const defaults: { [K in SettingKey]: SettingValue<K> } = {
     broadcastsPerDay: 3,
   },
   moderation: { reviewNewItems: false },
+  features: { whatsappButton: true },
   app: { minVersion: '1.0.0', latestVersion: '1.0.0' },
   boostOptions: [
     { days: 3, pricePaise: 4900 },

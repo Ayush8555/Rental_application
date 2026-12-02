@@ -79,7 +79,7 @@ describe('in-app chat', () => {
     const a = await start(seeker, listing.id);
     expect(a.status).toBe(200);
     expect(a.body.role).toBe('seeker');
-    expect(a.body.other).toEqual({ id: owner.userId, firstName: 'Rahul', idVerified: false });
+    expect(a.body.other).toEqual({ id: owner.userId, firstName: 'Rahul', idVerified: false, rating: { avg: null, count: 0 } });
     // Same chat again, and two taps at once still make one chat.
     const [b, c] = await Promise.all([start(seeker, listing.id), start(seeker, listing.id)]);
     expect(b.body.id).toBe(a.body.id);

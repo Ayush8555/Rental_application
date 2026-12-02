@@ -67,6 +67,46 @@ const templates: Record<string, Record<Lang, { title: string; body: string }>> =
     en: { title: 'ID not verified', body: '{reason}. You can try again.' },
     hi: { title: 'ID वेरिफ़ाई नहीं हुई', body: '{reason}। आप फिर से कोशिश कर सकते हैं।' },
   },
+  RENTAL_PROPOSED: {
+    en: { title: '{name} sent rental dates', body: '{item}: {dates}. Open the chat to confirm.' },
+    hi: { title: '{name} ने किराये की तारीख़ें भेजीं', body: '{item}: {dates}। पक्का करने के लिए चैट खोलें।' },
+  },
+  RENTAL_CONFIRMED: {
+    en: { title: 'Rental confirmed', body: '{name} confirmed {item} for {dates}.' },
+    hi: { title: 'किराया पक्का', body: '{name} ने {item} {dates} के लिए पक्का किया।' },
+  },
+  RENTAL_DECLINED: {
+    en: { title: 'Dates not accepted', body: '{name} did not accept the dates for {item}.' },
+    hi: { title: 'तारीख़ें मंज़ूर नहीं', body: '{name} ने {item} की तारीख़ें मंज़ूर नहीं कीं।' },
+  },
+  RENTAL_CANCELLED: {
+    en: { title: 'Rental cancelled', body: '{name} cancelled the rental of {item}.' },
+    hi: { title: 'किराया रद्द', body: '{name} ने {item} का किराया रद्द किया।' },
+  },
+  RENTAL_HANDED: {
+    en: { title: 'Item handed over', body: '{item} is with you now. Return it by {date}.' },
+    hi: { title: 'सामान मिल गया', body: '{item} अब आपके पास है। {date} तक लौटाएं।' },
+  },
+  RENTAL_RETURNED: {
+    en: { title: 'Rental finished', body: 'How was it? Rate your rental of {item}.' },
+    hi: { title: 'किराया पूरा', body: 'कैसा रहा? {item} के किराये को रेटिंग दें।' },
+  },
+  REMIND_START: {
+    en: { title: 'Rental starts tomorrow', body: '{item} with {name}, from tomorrow.' },
+    hi: { title: 'किराया कल से', body: '{item}, {name} के साथ, कल से।' },
+  },
+  REMIND_RETURN: {
+    en: { title: 'Return day today', body: '{item} goes back to {name} today.' },
+    hi: { title: 'आज लौटाने का दिन', body: '{item} आज {name} को लौटाना है।' },
+  },
+  REMIND_LATE: {
+    en: { title: 'Return is late', body: '{item} was due back on {date}. Please sort it out in the chat.' },
+    hi: { title: 'लौटाने में देर', body: '{item} {date} को लौटाना था। कृपया चैट में बात कर लें।' },
+  },
+  REMIND_REVIEW: {
+    en: { title: 'Rate your rental', body: 'A quick rating for {name} helps the next person.' },
+    hi: { title: 'रेटिंग दें', body: '{name} के लिए एक छोटी रेटिंग अगले व्यक्ति की मदद करती है।' },
+  },
   ACCOUNT_DELETED: {
     en: { title: 'Account deletion started', body: 'Your items are hidden. Deletion finishes within 7 days.' },
     hi: { title: 'अकाउंट डिलीट शुरू', body: 'आपका सामान छिपा दिया गया है। 7 दिन में डिलीट पूरा होगा।' },

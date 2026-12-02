@@ -1,6 +1,7 @@
 // Background work. Every handler is idempotent: running it twice, or after a
 // restart that missed a few runs, gives the same result as running it once.
 
+import { runRentalReminders } from '../modules/rentals.ts';
 import type { Deps } from '../deps.ts';
 import { addDays, DAY_MS, istDay } from '../lib/time.ts';
 import { audit } from '../services/audit.ts';
@@ -304,6 +305,8 @@ export function makeRunner(deps: Deps) {
         return notifyWaitlist(deps, String(data.cityId));
       case 'daily-summary':
         return runDailySummary(deps);
+      case 'rental-reminders':
+        return runRentalReminders(deps);
     }
   };
 }
@@ -317,4 +320,6 @@ export const SCHEDULES: Array<{ name: JobName; pattern: string }> = [
   { name: 'retention', pattern: '40 3 * * *' },
   { name: 'requests-autoclose', pattern: '5 0 * * *' },
   { name: 'daily-summary', pattern: '0 9 * * *' },
+  // Rental reminders: start tomorrow, return today, late, rate it.
+  { name: 'rental-reminders', pattern: '25 * * * *' },
 ];
