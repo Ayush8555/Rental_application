@@ -1242,4 +1242,198 @@ class LEn extends L {
 
   @override
   String get whatsappShort => 'WhatsApp';
+
+  @override
+  String get rentSendDates => 'Send rental dates';
+
+  @override
+  String get rentDatesTitle => 'Rental dates';
+
+  @override
+  String get rentPickDates => 'Pick dates';
+
+  @override
+  String get rentAmount => 'Total rent (₹)';
+
+  @override
+  String get rentAmountHint => 'Leave empty to use your rates';
+
+  @override
+  String get rentDeposit => 'Deposit (₹)';
+
+  @override
+  String get rentNote => 'Note (optional)';
+
+  @override
+  String get rentNoteHint => 'Pickup time, what\'s included…';
+
+  @override
+  String rentSend(String name) {
+    return 'Send to $name';
+  }
+
+  @override
+  String rentStatusPROPOSED(String name) {
+    return 'Waiting for $name to confirm';
+  }
+
+  @override
+  String rentStatusPROPOSEDSeeker(String name) {
+    return '$name sent these dates';
+  }
+
+  @override
+  String get rentStatusCONFIRMED => 'Confirmed';
+
+  @override
+  String get rentStatusACTIVE => 'With the renter';
+
+  @override
+  String get rentStatusRETURNED => 'Returned';
+
+  @override
+  String get rentStatusDECLINED => 'Not accepted';
+
+  @override
+  String get rentStatusCANCELLED => 'Cancelled';
+
+  @override
+  String get rentStatusEXPIRED => 'Expired';
+
+  @override
+  String rentDays(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n days',
+      one: '1 day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String rentRentLine(String rent, String deposit) {
+    return 'Rent $rent · Deposit $deposit';
+  }
+
+  @override
+  String get rentConfirm => 'Confirm';
+
+  @override
+  String get rentDecline => 'Not now';
+
+  @override
+  String get rentCancel => 'Cancel rental';
+
+  @override
+  String get rentHandover => 'Hand over';
+
+  @override
+  String get rentMarkReturned => 'Mark returned';
+
+  @override
+  String rentRate(String name) {
+    return 'Rate $name';
+  }
+
+  @override
+  String get rentHandoverTitle => 'Hand over the item';
+
+  @override
+  String get rentReturnTitle => 'Item returned';
+
+  @override
+  String get rentPhotos => 'Photos of the item (up to 4)';
+
+  @override
+  String rentPhotosHelp(String name) {
+    return 'Only you and $name can see these. They help if there is a disagreement later.';
+  }
+
+  @override
+  String get rentAddPhoto => 'Add photo';
+
+  @override
+  String get rentConditionHint => 'Condition, what\'s included…';
+
+  @override
+  String get rentDone => 'Done';
+
+  @override
+  String rentRateTitle(String name) {
+    return 'How was it with $name?';
+  }
+
+  @override
+  String get rentRateHint => 'A few words for the next person (optional)';
+
+  @override
+  String get rentRateSend => 'Send rating';
+
+  @override
+  String get rentYourRating => 'Your rating';
+
+  @override
+  String rentTheirRating(String name) {
+    return '$name rated you';
+  }
+
+  @override
+  String get rentHandedNote => 'Handed over';
+
+  @override
+  String get rentReturnedNote => 'Returned';
+
+  @override
+  String get rentConfirmedToast => 'Rental confirmed';
+
+  @override
+  String get myRentals => 'My rentals';
+
+  @override
+  String get myRentalsEmpty =>
+      'No rentals yet. When you agree dates in a chat, they show up here.';
+
+  @override
+  String reviewsTitle(String name) {
+    return 'Ratings for $name';
+  }
+
+  @override
+  String get reviewsEmpty => 'No ratings yet.';
+
+  @override
+  String reviewsCount(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n ratings',
+      one: '1 rating',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String reviewAsRenter(String item) {
+    return 'rented $item';
+  }
+
+  @override
+  String reviewAsOwner(String item) {
+    return 'rented out $item';
+  }
+
+  @override
+  String get noRatingsYet => 'New on RentNook';
+
+  @override
+  String get bookedTitle => 'Booked dates';
+
+  @override
+  String get bookedNone => 'Free for the next few months';
+
+  @override
+  String bookedFrom(String start, String end) {
+    return '$start – $end';
+  }
 }

@@ -8,6 +8,7 @@ import 'package:rentnook/l10n/app_localizations.dart';
 import 'package:rentnook/screens/onboarding.dart';
 import 'package:rentnook/theme/theme.dart';
 import 'package:rentnook/chat/chat_data.dart';
+import 'package:rentnook/screens/rentals.dart';
 import 'package:rentnook/widgets/celebrate.dart';
 import 'package:rentnook/widgets/common.dart';
 import 'package:rentnook/widgets/item_card.dart';
@@ -123,6 +124,19 @@ void main() {
     final ids = {for (var i = 0; i < 200; i++) newClientId()};
     expect(ids, hasLength(200));
     expect(ids.every((id) => RegExp(r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$').hasMatch(id)), isTrue);
+  });
+
+  testWidgets('ratings: new owners say so, stars can be picked', (t) async {
+    await t.pumpWidget(wrap(const RatingLine(avg: null, count: 0)));
+    expect(find.text('New on RentNook'), findsOneWidget);
+    await t.pumpWidget(wrap(const RatingLine(avg: 4.75, count: 12)));
+    expect(find.text('4.8'), findsOneWidget);
+    expect(find.textContaining('12 ratings'), findsOneWidget);
+    var picked = 0;
+    await t.pumpWidget(wrap(StatefulBuilder(builder: (_, set) => Stars(picked.toDouble(), size: 30, onPick: (v) => set(() => picked = v)))));
+    await t.tap(find.byType(GestureDetector).at(3));
+    await t.pumpAndSettle();
+    expect(picked, 4);
   });
 }
 

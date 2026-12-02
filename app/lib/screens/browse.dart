@@ -16,6 +16,7 @@ import '../state/app_state.dart';
 import '../theme/tokens.dart';
 import '../chat/chat_data.dart';
 import '../widgets/common.dart';
+import 'rentals.dart' show BookedDates, RatingLine;
 import '../widgets/motion.dart';
 import '../widgets/item_card.dart';
 import '../widgets/sign_in_sheet.dart';
@@ -815,6 +816,8 @@ class _ItemBodyState extends ConsumerState<_ItemBody> {
             const SizedBox(height: S.s4),
             Text(d.description, style: T.body15),
             const SizedBox(height: S.s5),
+            BookedDates(listingId: d.id),
+            const SizedBox(height: S.s5),
             CardBox(
               onTap: d.shopId == null ? null : () => context.push('/shop/${d.shopId}'),
               child: Row(children: [
@@ -827,6 +830,8 @@ class _ItemBodyState extends ConsumerState<_ItemBody> {
                       if (d.verified) ...[const SizedBox(width: S.s1), const Icon(PhosphorIconsFill.sealCheck, color: C.primary, size: 16), const SizedBox(width: 2), Text(l.verified, style: T.label.copyWith(color: C.primary))],
                     ]),
                     Text(l.memberSince(monthYear(d.ownerSince, locale)), style: T.secondary),
+                    const SizedBox(height: 2),
+                    RatingLine(avg: d.ownerRating, count: d.ownerRatingCount, onTap: () => context.push('/reviews/${d.ownerId}')),
                   ]),
                 ),
                 if (d.shopId != null) const Icon(PhosphorIconsRegular.caretRight, size: 18, color: C.ink2),
@@ -843,8 +848,11 @@ class _ItemBodyState extends ConsumerState<_ItemBody> {
                 decoration: const BoxDecoration(color: C.surface, border: Border(top: BorderSide(color: C.line))),
                 child: Row(children: [
                   Expanded(child: Btn(l.chatInApp, icon: PhosphorIconsFill.chatCircleDots, loading: _openingChat, onPressed: _openChat)),
-                  const SizedBox(width: S.s2),
-                  Expanded(child: Btn(l.whatsappShort, kind: BtnKind.whatsapp, icon: PhosphorIconsFill.whatsappLogo, loading: _contacting, onPressed: d.rentedOut ? null : _contact)),
+                  // The admin can switch WhatsApp off so owners' numbers stay fully hidden.
+                  if (ref.watch(settingsProvider).value?.whatsappButton ?? true) ...[
+                    const SizedBox(width: S.s2),
+                    Expanded(child: Btn(l.whatsappShort, kind: BtnKind.whatsapp, icon: PhosphorIconsFill.whatsappLogo, loading: _contacting, onPressed: d.rentedOut ? null : _contact)),
+                  ],
                 ]),
               ),
             ),

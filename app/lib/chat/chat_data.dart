@@ -27,6 +27,7 @@ class ChatSummary {
         otherId = (j['other'] as Json)['id'] as String,
         otherName = (j['other'] as Json)['firstName'] as String,
         otherVerified = (j['other'] as Json)['idVerified'] as bool,
+        otherRating = (((j['other'] as Json)['rating'] as Json?)?['avg'] as num?)?.toDouble(),
         unread = j['unread'] as int,
         lastText = (j['lastMessage'] as Json?)?['text'] as String?,
         lastMine = (j['lastMessage'] as Json?)?['mine'] as bool? ?? false,
@@ -39,6 +40,7 @@ class ChatSummary {
   final int? rentDay, rentWeek, rentMonth;
   final bool otherVerified, lastMine, lastSeen, canSend, iBlocked;
   final int unread;
+  final double? otherRating;
   final DateTime? lastAt;
 }
 
@@ -249,6 +251,9 @@ class ChatThread extends ChangeNotifier {
   late final StreamSubscription<ChatEvent> _sub;
   final List<ChatMsg> messages = [];
   bool loading = true, hasMore = false, loadingOlder = false, otherTyping = false;
+
+  /// Goes up when the server says something about this chat changed (a rental was proposed, confirmed…).
+  int changes = 0;
   Object? error;
   Timer? _typingOff;
   DateTime _lastTypingSent = DateTime(2000);
@@ -330,6 +335,8 @@ class ChatThread extends ChangeNotifier {
           otherTyping = false;
           notifyListeners();
         });
+      case 'chat':
+        changes++;
       case 'seen':
         final at = DateTime.tryParse(e.data['at'] as String? ?? '')?.toLocal() ?? DateTime.now();
         for (final m in messages) {

@@ -77,6 +77,8 @@ class ListingDetail extends ListingCard {
         ownerId = _s((j['owner'] as Json?)?['id']),
         ownerFirstName = _s((j['owner'] as Json?)?['firstName']),
         ownerSince = _s((j['owner'] as Json?)?['memberSince']),
+        ownerRating = (((j['owner'] as Json?)?['rating'] as Json?)?['avg'] as num?)?.toDouble(),
+        ownerRatingCount = (((j['owner'] as Json?)?['rating'] as Json?)?['count'] as int?) ?? 0,
         shopId = ((j['owner'] as Json?)?['shop'] as Json?)?['id'] as String?,
         shopName = ((j['owner'] as Json?)?['shop'] as Json?)?['name'] as String?,
         isOwner = j['isOwner'] == true,
@@ -85,6 +87,8 @@ class ListingDetail extends ListingCard {
         cityName = _s((j['city'] as Json?)?['name']),
         super.fromJson();
   final String description, ownerId, ownerFirstName, ownerSince, cityName;
+  final double? ownerRating;
+  final int ownerRatingCount;
   final List<String> images;
   final String? shopId, shopName;
   final bool isOwner, rentedOut;
@@ -221,12 +225,15 @@ class PublicSettings {
         faqsHi = (((j['help'] as Json?)?['faqsHi'] as List?) ?? const []).map((e) => (q: _s((e as Json)['q']), a: _s(e['a']))).toList(),
         boostOptions = ((j['boostOptions'] as List?) ?? const []).map((e) => (days: _int((e as Json)['days']) ?? 0, pricePaise: _int(e['pricePaise']) ?? 0)).toList(),
         playStoreUrl = _s(j['playStoreUrl']),
+        // Admin switch; missing on older servers means "show it".
+        whatsappButton = ((j['features'] as Json?)?['whatsappButton'] as bool?) ?? true,
         raw = j;
   final String minAppVersion, supportHours, grievanceName, grievanceEmail, privacyUrl, termsUrl, privacyVersion, playStoreUrl;
   final String? supportWhatsapp, supportEmail;
   final List<String> safetyTips, safetyTipsHi;
   final List<({String q, String a})> faqs, faqsHi;
   final List<({int days, int pricePaise})> boostOptions;
+  final bool whatsappButton;
   final Json raw;
 }
 

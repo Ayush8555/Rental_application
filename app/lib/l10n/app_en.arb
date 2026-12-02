@@ -492,5 +492,160 @@
       }
     }
   },
-  "whatsappShort": "WhatsApp"
+  "whatsappShort": "WhatsApp",
+  "rentSendDates": "Send rental dates",
+  "rentDatesTitle": "Rental dates",
+  "rentPickDates": "Pick dates",
+  "rentAmount": "Total rent (₹)",
+  "rentAmountHint": "Leave empty to use your rates",
+  "rentDeposit": "Deposit (₹)",
+  "rentNote": "Note (optional)",
+  "rentNoteHint": "Pickup time, what's included…",
+  "rentSend": "Send to {name}",
+  "rentStatusPROPOSED": "Waiting for {name} to confirm",
+  "rentStatusPROPOSEDSeeker": "{name} sent these dates",
+  "rentStatusCONFIRMED": "Confirmed",
+  "rentStatusACTIVE": "With the renter",
+  "rentStatusRETURNED": "Returned",
+  "rentStatusDECLINED": "Not accepted",
+  "rentStatusCANCELLED": "Cancelled",
+  "rentStatusEXPIRED": "Expired",
+  "rentDays": "{n, plural, =1{1 day} other{{n} days}}",
+  "rentRentLine": "Rent {rent} · Deposit {deposit}",
+  "rentConfirm": "Confirm",
+  "rentDecline": "Not now",
+  "rentCancel": "Cancel rental",
+  "rentHandover": "Hand over",
+  "rentMarkReturned": "Mark returned",
+  "rentRate": "Rate {name}",
+  "rentHandoverTitle": "Hand over the item",
+  "rentReturnTitle": "Item returned",
+  "rentPhotos": "Photos of the item (up to 4)",
+  "rentPhotosHelp": "Only you and {name} can see these. They help if there is a disagreement later.",
+  "rentAddPhoto": "Add photo",
+  "rentConditionHint": "Condition, what's included…",
+  "rentDone": "Done",
+  "rentRateTitle": "How was it with {name}?",
+  "rentRateHint": "A few words for the next person (optional)",
+  "rentRateSend": "Send rating",
+  "rentYourRating": "Your rating",
+  "rentTheirRating": "{name} rated you",
+  "rentHandedNote": "Handed over",
+  "rentReturnedNote": "Returned",
+  "rentConfirmedToast": "Rental confirmed",
+  "myRentals": "My rentals",
+  "myRentalsEmpty": "No rentals yet. When you agree dates in a chat, they show up here.",
+  "reviewsTitle": "Ratings for {name}",
+  "reviewsEmpty": "No ratings yet.",
+  "reviewsCount": "{n, plural, =1{1 rating} other{{n} ratings}}",
+  "reviewAsRenter": "rented {item}",
+  "reviewAsOwner": "rented out {item}",
+  "noRatingsYet": "New on RentNook",
+  "bookedTitle": "Booked dates",
+  "bookedNone": "Free for the next few months",
+  "bookedFrom": "{start} – {end}",
+  "@rentSend": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@rentStatusPROPOSED": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@rentStatusPROPOSEDSeeker": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@rentDays": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "@rentRentLine": {
+    "placeholders": {
+      "rent": {
+        "type": "String"
+      },
+      "deposit": {
+        "type": "String"
+      }
+    }
+  },
+  "@rentRate": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@rentPhotosHelp": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@rentRateTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@rentTheirRating": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@reviewsTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@reviewsCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "@reviewAsRenter": {
+    "placeholders": {
+      "item": {
+        "type": "String"
+      }
+    }
+  },
+  "@reviewAsOwner": {
+    "placeholders": {
+      "item": {
+        "type": "String"
+      }
+    }
+  },
+  "@bookedFrom": {
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  }
 }

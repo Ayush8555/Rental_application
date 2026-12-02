@@ -176,3 +176,25 @@ Open:
 - Admin "chat reports" page from the plan is not built; reporting a person
   from chat goes into the existing Reports queue.
 - Photos in chat: Phase 8B.
+
+## Rentals, handover, ratings, reminders (2 Dec 2026)
+
+Built so people have reasons to keep deals in the app (revenue stays with
+lister plans and boosts, see the client page for the reasoning).
+
+- In a chat the owner sends dates (rent worked out from the item's own rates
+  unless they type an amount), the seeker confirms or says not now.
+  Confirmed dates show as "Booked dates" on the item; overlapping bookings
+  are impossible (per-item lock, tested with two confirms at once).
+- Handover and return by the owner, with up to 4 private photos and a note.
+- Ratings both ways after return (30 days, one each, no numbers in the
+  text); shown on the item, in the chat header and on a ratings page.
+- Reminders every hour: starts tomorrow, return today, late, rate it.
+  Old proposals expire; bookings never handed over free their dates.
+- Admin: "WhatsApp button" switch in Settings (Super admin).
+- Profile: My rentals.
+- Tested: backend 173 tests (10 new), app 12 tests, two-browser run of the
+  whole flow.
+
+Open: photos during handover use the phone camera; on the web preview the
+camera may fall back to a file picker.

@@ -7,6 +7,7 @@
 import 'package:flutter/widgets.dart';
 
 abstract final class PhosphorIconsRegular {
+  static const star = IconData(0xe46a, fontFamily: 'PhosphorRegular', matchTextDirection: true);
   static const chatCircleDots = IconData(0xe16c, fontFamily: 'PhosphorRegular', matchTextDirection: true);
   static const chatsCircle = IconData(0xe17e, fontFamily: 'PhosphorRegular', matchTextDirection: true);
   static const paperPlaneRight = IconData(0xe396, fontFamily: 'PhosphorRegular', matchTextDirection: true);
@@ -83,6 +84,7 @@ abstract final class PhosphorIconsRegular {
 }
 
 abstract final class PhosphorIconsFill {
+  static const star = IconData(0xe46a, fontFamily: 'PhosphorFill', matchTextDirection: true);
   static const chatCircleDots = IconData(0xe16c, fontFamily: 'PhosphorFill', matchTextDirection: true);
   static const paperPlaneRight = IconData(0xe396, fontFamily: 'PhosphorFill', matchTextDirection: true);
   static const checkCircle = IconData(0xe184, fontFamily: 'PhosphorFill', matchTextDirection: true);

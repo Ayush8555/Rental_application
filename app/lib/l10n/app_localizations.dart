@@ -2364,6 +2364,312 @@ abstract class L {
   /// In en, this message translates to:
   /// **'WhatsApp'**
   String get whatsappShort;
+
+  /// No description provided for @rentSendDates.
+  ///
+  /// In en, this message translates to:
+  /// **'Send rental dates'**
+  String get rentSendDates;
+
+  /// No description provided for @rentDatesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Rental dates'**
+  String get rentDatesTitle;
+
+  /// No description provided for @rentPickDates.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick dates'**
+  String get rentPickDates;
+
+  /// No description provided for @rentAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Total rent (₹)'**
+  String get rentAmount;
+
+  /// No description provided for @rentAmountHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave empty to use your rates'**
+  String get rentAmountHint;
+
+  /// No description provided for @rentDeposit.
+  ///
+  /// In en, this message translates to:
+  /// **'Deposit (₹)'**
+  String get rentDeposit;
+
+  /// No description provided for @rentNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note (optional)'**
+  String get rentNote;
+
+  /// No description provided for @rentNoteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Pickup time, what\'s included…'**
+  String get rentNoteHint;
+
+  /// No description provided for @rentSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send to {name}'**
+  String rentSend(String name);
+
+  /// No description provided for @rentStatusPROPOSED.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for {name} to confirm'**
+  String rentStatusPROPOSED(String name);
+
+  /// No description provided for @rentStatusPROPOSEDSeeker.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} sent these dates'**
+  String rentStatusPROPOSEDSeeker(String name);
+
+  /// No description provided for @rentStatusCONFIRMED.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirmed'**
+  String get rentStatusCONFIRMED;
+
+  /// No description provided for @rentStatusACTIVE.
+  ///
+  /// In en, this message translates to:
+  /// **'With the renter'**
+  String get rentStatusACTIVE;
+
+  /// No description provided for @rentStatusRETURNED.
+  ///
+  /// In en, this message translates to:
+  /// **'Returned'**
+  String get rentStatusRETURNED;
+
+  /// No description provided for @rentStatusDECLINED.
+  ///
+  /// In en, this message translates to:
+  /// **'Not accepted'**
+  String get rentStatusDECLINED;
+
+  /// No description provided for @rentStatusCANCELLED.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get rentStatusCANCELLED;
+
+  /// No description provided for @rentStatusEXPIRED.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired'**
+  String get rentStatusEXPIRED;
+
+  /// No description provided for @rentDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{1 day} other{{n} days}}'**
+  String rentDays(int n);
+
+  /// No description provided for @rentRentLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Rent {rent} · Deposit {deposit}'**
+  String rentRentLine(String rent, String deposit);
+
+  /// No description provided for @rentConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm'**
+  String get rentConfirm;
+
+  /// No description provided for @rentDecline.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get rentDecline;
+
+  /// No description provided for @rentCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel rental'**
+  String get rentCancel;
+
+  /// No description provided for @rentHandover.
+  ///
+  /// In en, this message translates to:
+  /// **'Hand over'**
+  String get rentHandover;
+
+  /// No description provided for @rentMarkReturned.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark returned'**
+  String get rentMarkReturned;
+
+  /// No description provided for @rentRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate {name}'**
+  String rentRate(String name);
+
+  /// No description provided for @rentHandoverTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Hand over the item'**
+  String get rentHandoverTitle;
+
+  /// No description provided for @rentReturnTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Item returned'**
+  String get rentReturnTitle;
+
+  /// No description provided for @rentPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos of the item (up to 4)'**
+  String get rentPhotos;
+
+  /// No description provided for @rentPhotosHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Only you and {name} can see these. They help if there is a disagreement later.'**
+  String rentPhotosHelp(String name);
+
+  /// No description provided for @rentAddPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Add photo'**
+  String get rentAddPhoto;
+
+  /// No description provided for @rentConditionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Condition, what\'s included…'**
+  String get rentConditionHint;
+
+  /// No description provided for @rentDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get rentDone;
+
+  /// No description provided for @rentRateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How was it with {name}?'**
+  String rentRateTitle(String name);
+
+  /// No description provided for @rentRateHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A few words for the next person (optional)'**
+  String get rentRateHint;
+
+  /// No description provided for @rentRateSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send rating'**
+  String get rentRateSend;
+
+  /// No description provided for @rentYourRating.
+  ///
+  /// In en, this message translates to:
+  /// **'Your rating'**
+  String get rentYourRating;
+
+  /// No description provided for @rentTheirRating.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} rated you'**
+  String rentTheirRating(String name);
+
+  /// No description provided for @rentHandedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Handed over'**
+  String get rentHandedNote;
+
+  /// No description provided for @rentReturnedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Returned'**
+  String get rentReturnedNote;
+
+  /// No description provided for @rentConfirmedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Rental confirmed'**
+  String get rentConfirmedToast;
+
+  /// No description provided for @myRentals.
+  ///
+  /// In en, this message translates to:
+  /// **'My rentals'**
+  String get myRentals;
+
+  /// No description provided for @myRentalsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No rentals yet. When you agree dates in a chat, they show up here.'**
+  String get myRentalsEmpty;
+
+  /// No description provided for @reviewsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ratings for {name}'**
+  String reviewsTitle(String name);
+
+  /// No description provided for @reviewsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No ratings yet.'**
+  String get reviewsEmpty;
+
+  /// No description provided for @reviewsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{1 rating} other{{n} ratings}}'**
+  String reviewsCount(int n);
+
+  /// No description provided for @reviewAsRenter.
+  ///
+  /// In en, this message translates to:
+  /// **'rented {item}'**
+  String reviewAsRenter(String item);
+
+  /// No description provided for @reviewAsOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'rented out {item}'**
+  String reviewAsOwner(String item);
+
+  /// No description provided for @noRatingsYet.
+  ///
+  /// In en, this message translates to:
+  /// **'New on RentNook'**
+  String get noRatingsYet;
+
+  /// No description provided for @bookedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Booked dates'**
+  String get bookedTitle;
+
+  /// No description provided for @bookedNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Free for the next few months'**
+  String get bookedNone;
+
+  /// No description provided for @bookedFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'{start} – {end}'**
+  String bookedFrom(String start, String end);
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

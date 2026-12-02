@@ -1239,4 +1239,198 @@ class LHi extends L {
 
   @override
   String get whatsappShort => 'WhatsApp';
+
+  @override
+  String get rentSendDates => 'किराये की तारीख़ें भेजें';
+
+  @override
+  String get rentDatesTitle => 'किराये की तारीख़ें';
+
+  @override
+  String get rentPickDates => 'तारीख़ें चुनें';
+
+  @override
+  String get rentAmount => 'कुल किराया (₹)';
+
+  @override
+  String get rentAmountHint => 'ख़ाली छोड़ें तो आपकी दरों से';
+
+  @override
+  String get rentDeposit => 'डिपॉज़िट (₹)';
+
+  @override
+  String get rentNote => 'नोट (वैकल्पिक)';
+
+  @override
+  String get rentNoteHint => 'लेने का समय, क्या-क्या साथ है…';
+
+  @override
+  String rentSend(String name) {
+    return '$name को भेजें';
+  }
+
+  @override
+  String rentStatusPROPOSED(String name) {
+    return '$name के पक्का करने का इंतज़ार';
+  }
+
+  @override
+  String rentStatusPROPOSEDSeeker(String name) {
+    return '$name ने ये तारीख़ें भेजीं';
+  }
+
+  @override
+  String get rentStatusCONFIRMED => 'पक्का';
+
+  @override
+  String get rentStatusACTIVE => 'किरायेदार के पास';
+
+  @override
+  String get rentStatusRETURNED => 'लौटा दिया';
+
+  @override
+  String get rentStatusDECLINED => 'मंज़ूर नहीं';
+
+  @override
+  String get rentStatusCANCELLED => 'रद्द';
+
+  @override
+  String get rentStatusEXPIRED => 'समय निकल गया';
+
+  @override
+  String rentDays(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n दिन',
+      one: '1 दिन',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String rentRentLine(String rent, String deposit) {
+    return 'किराया $rent · डिपॉज़िट $deposit';
+  }
+
+  @override
+  String get rentConfirm => 'पक्का करें';
+
+  @override
+  String get rentDecline => 'अभी नहीं';
+
+  @override
+  String get rentCancel => 'किराया रद्द करें';
+
+  @override
+  String get rentHandover => 'सौंप दिया';
+
+  @override
+  String get rentMarkReturned => 'वापस मिल गया';
+
+  @override
+  String rentRate(String name) {
+    return '$name को रेटिंग दें';
+  }
+
+  @override
+  String get rentHandoverTitle => 'सामान सौंपें';
+
+  @override
+  String get rentReturnTitle => 'सामान वापस मिला';
+
+  @override
+  String get rentPhotos => 'सामान की फ़ोटो (4 तक)';
+
+  @override
+  String rentPhotosHelp(String name) {
+    return 'ये सिर्फ़ आप और $name देख सकते हैं। बाद में किसी बात पर असहमति हो तो काम आती हैं।';
+  }
+
+  @override
+  String get rentAddPhoto => 'फ़ोटो जोड़ें';
+
+  @override
+  String get rentConditionHint => 'हालत, क्या-क्या साथ है…';
+
+  @override
+  String get rentDone => 'हो गया';
+
+  @override
+  String rentRateTitle(String name) {
+    return '$name के साथ कैसा रहा?';
+  }
+
+  @override
+  String get rentRateHint => 'अगले व्यक्ति के लिए कुछ शब्द (वैकल्पिक)';
+
+  @override
+  String get rentRateSend => 'रेटिंग भेजें';
+
+  @override
+  String get rentYourRating => 'आपकी रेटिंग';
+
+  @override
+  String rentTheirRating(String name) {
+    return '$name ने आपको रेटिंग दी';
+  }
+
+  @override
+  String get rentHandedNote => 'सौंपते समय';
+
+  @override
+  String get rentReturnedNote => 'लौटाते समय';
+
+  @override
+  String get rentConfirmedToast => 'किराया पक्का हुआ';
+
+  @override
+  String get myRentals => 'मेरे किराये';
+
+  @override
+  String get myRentalsEmpty =>
+      'अभी कोई किराया नहीं। चैट में तारीख़ें तय होंगी तो यहाँ दिखेंगी।';
+
+  @override
+  String reviewsTitle(String name) {
+    return '$name की रेटिंग';
+  }
+
+  @override
+  String get reviewsEmpty => 'अभी कोई रेटिंग नहीं।';
+
+  @override
+  String reviewsCount(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n रेटिंग',
+      one: '1 रेटिंग',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String reviewAsRenter(String item) {
+    return '$item किराये पर लिया';
+  }
+
+  @override
+  String reviewAsOwner(String item) {
+    return '$item किराये पर दिया';
+  }
+
+  @override
+  String get noRatingsYet => 'RentNook पर नए';
+
+  @override
+  String get bookedTitle => 'बुक तारीख़ें';
+
+  @override
+  String get bookedNone => 'अगले कुछ महीनों तक ख़ाली';
+
+  @override
+  String bookedFrom(String start, String end) {
+    return '$start – $end';
+  }
 }

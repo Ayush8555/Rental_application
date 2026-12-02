@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import '../chat/chat_data.dart';
 import 'browse.dart' show showReportSheet;
+import 'rentals.dart';
 import '../l10n/app_localizations.dart';
 import '../state/app_state.dart';
 import '../theme/icons.dart';
@@ -146,6 +147,15 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
   final _input = TextEditingController();
   final _scroll = ScrollController();
   String? _blockedReason;
+  List<RentalInfo> _rentals = const [];
+  int _seenChanges = 0;
+
+  Future<void> _loadRentals() async {
+    try {
+      final list = (await ref.read(repoProvider).chatRentals(widget.chatId)).map(RentalInfo.fromJson).toList();
+      if (mounted) setState(() => _rentals = list);
+    } catch (_) {}
+  }
 
   @override
   void initState() {
@@ -153,6 +163,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     WidgetsBinding.instance.addObserver(this);
     _t.addListener(_changed);
     unawaited(_t.load());
+    unawaited(_loadRentals());
     _scroll.addListener(() {
       // List is reversed: the top of the chat is the end of the scroll.
       if (_scroll.position.pixels > _scroll.position.maxScrollExtent - 300) unawaited(_t.loadOlder());
@@ -167,6 +178,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
   }
 
   void _changed() {
+    if (_t.changes != _seenChanges) {
+      _seenChanges = _t.changes;
+      unawaited(_loadRentals());
+    }
     if (mounted) setState(() {});
   }
 
@@ -220,6 +235,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                       Row(children: [
                         Flexible(child: Text(name, overflow: TextOverflow.ellipsis, style: T.strong.copyWith(fontSize: 17))),
                         if (c.otherVerified) ...[const SizedBox(width: S.s1), const Icon(PhosphorIconsFill.sealCheck, size: 15, color: C.primary)],
+                        if (c.otherRating != null) ...[const SizedBox(width: S.s2), const Icon(PhosphorIconsFill.star, size: 13, color: C.gold), Text(' ${c.otherRating!.toStringAsFixed(1)}', style: T.label.copyWith(color: C.ink))],
                       ]),
                       AnimatedSwitcher(
                         duration: M.fast,
@@ -237,6 +253,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
               tooltip: l.more,
               onSelected: (v) async {
                 if (v == 'item') return context.push('/item/${c.listingId}').then((_) {});
+                if (v == 'dates') {
+                  if (await showProposeSheet(context, ref, widget.chatId, name)) await _loadRentals();
+                  return;
+                }
                 if (v == 'block') {
                   await ref.read(repoProvider).block(c.otherId);
                   ref.invalidate(_chatProvider(widget.chatId));
@@ -246,6 +266,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
               },
               itemBuilder: (_) => [
                 PopupMenuItem(value: 'item', child: Text(l.chatAbout(c.listingTitle), maxLines: 1, overflow: TextOverflow.ellipsis)),
+                if (c.role == 'owner' && c.canSend) PopupMenuItem(value: 'dates', child: Text(l.rentSendDates)),
                 PopupMenuItem(value: 'report', child: Text(l.report)),
                 if (!c.iBlocked) PopupMenuItem(value: 'block', child: Text(l.blockOwner)),
               ],
@@ -259,6 +280,14 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
             color: C.neutralSoft,
             padding: const EdgeInsets.symmetric(horizontal: S.screen, vertical: S.s2),
             child: Text(l.chatItemGone, style: T.secondary),
+          ),
+        for (final r in _rentals.where((x) => x.open).take(2)) RentalCard(r, onChanged: _loadRentals),
+        if (c != null && c.role == 'owner' && c.canSend && !_rentals.any((x) => x.status == 'PROPOSED' || x.status == 'CONFIRMED' || x.status == 'ACTIVE') && _t.messages.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(S.s3, S.s2, S.s3, 0),
+            child: Btn(l.rentSendDates, kind: BtnKind.secondary, icon: PhosphorIconsRegular.calendarBlank, onPressed: () async {
+              if (await showProposeSheet(context, ref, widget.chatId, name)) await _loadRentals();
+            }),
           ),
         Expanded(child: _messages(l, c)),
         if (c != null) _composer(l, c),
