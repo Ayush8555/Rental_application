@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'tokens.dart';
 
 ThemeData buildTheme() {
@@ -20,6 +21,7 @@ ThemeData buildTheme() {
       labelSmall: T.label,
     ),
     appBarTheme: AppBarTheme(
+      systemOverlayStyle: SystemUiOverlayStyle.dark,
       backgroundColor: C.background,
       foregroundColor: C.ink,
       elevation: 0,
@@ -92,7 +94,7 @@ ThemeData buildTheme() {
       backgroundColor: C.surface,
       selectedColor: C.primary,
       side: WidgetStateBorderSide.resolveWith((s) => BorderSide(color: s.contains(WidgetState.selected) ? C.primary : C.line)),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.pill)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.chip)),
       padding: const EdgeInsets.symmetric(horizontal: S.s2, vertical: S.s2),
       labelStyle: T.strong.copyWith(fontSize: 14),
       secondaryLabelStyle: T.strong.copyWith(fontSize: 14, color: C.surface),

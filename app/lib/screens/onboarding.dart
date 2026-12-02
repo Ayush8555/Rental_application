@@ -247,7 +247,7 @@ class _ArtRent extends StatelessWidget {
       Positioned(left: 18, top: 28, child: _Tile(PhosphorIconsRegular.camera, turn: -0.12)),
       Positioned(right: 20, top: 16, child: _Tile(PhosphorIconsRegular.armchair, size: 70, fg: C.goldInk, turn: 0.1)),
       Positioned(left: 34, bottom: 22, child: _Tile(PhosphorIconsRegular.wrench, size: 58, fg: C.ink2, turn: 0.08)),
-      Positioned(right: 30, bottom: 30, child: _Tile(PhosphorIconsRegular.confetti, size: 60, fg: C.accent, turn: -0.1)),
+      Positioned(right: 30, bottom: 30, child: _Tile(PhosphorIconsRegular.confetti, size: 60, fg: C.primary, turn: -0.1)),
       _Tile(PhosphorIconsFill.mapPin, size: 84, fg: C.surface, bg: C.primary),
     ],
   );
@@ -342,8 +342,8 @@ class _ArtEarn extends StatelessWidget {
           angle: 0.12,
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: S.s3, vertical: S.s2),
-            decoration: BoxDecoration(color: C.accent, borderRadius: BorderRadius.circular(R.input)),
-            child: Text('+ ₹3,600', style: T.strong.copyWith(color: C.surface)),
+            decoration: BoxDecoration(color: C.success, borderRadius: BorderRadius.circular(R.input)),
+            child: Text('+ ₹3,600', style: T.strong.copyWith(color: C.onPrimary)),
           ),
         ),
       ),
@@ -379,7 +379,7 @@ class WelcomeScreen extends ConsumerWidget {
             const SizedBox(height: S.s8),
             Text(l.appName, style: T.h1.copyWith(fontSize: 40, color: C.surface)),
             const SizedBox(height: S.s2),
-            Container(width: 48, height: 3, decoration: BoxDecoration(color: C.gold, borderRadius: BorderRadius.circular(R.pill))),
+            Container(width: 48, height: 3, decoration: BoxDecoration(color: C.onPrimaryMuted, borderRadius: BorderRadius.circular(R.pill))),
             const SizedBox(height: S.s3),
             Text(l.tagline, style: T.body15.copyWith(fontSize: 18, color: C.onPrimaryMuted)),
             const SizedBox(height: S.s8),

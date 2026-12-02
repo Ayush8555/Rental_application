@@ -150,7 +150,7 @@ class _RentalCardState extends ConsumerState<RentalCard> {
       if (r.can['decline'] == true) Expanded(child: Btn(l.rentDecline, kind: BtnKind.secondary, onPressed: _busy ? null : () => _do('decline'))),
       if (r.can['handover'] == true) Expanded(child: Btn(l.rentHandover, icon: PhosphorIconsRegular.camera, onPressed: () => showStepSheet(context, ref, r, returned: false).then((ok) => ok ? widget.onChanged() : null))),
       if (r.can['markReturned'] == true) Expanded(child: Btn(l.rentMarkReturned, icon: PhosphorIconsRegular.camera, onPressed: () => showStepSheet(context, ref, r, returned: true).then((ok) => ok ? widget.onChanged() : null))),
-      if (r.can['review'] == true) Expanded(child: Btn(l.rentRate(r.otherName), kind: BtnKind.accent, icon: PhosphorIconsFill.star, onPressed: () => showReviewSheet(context, ref, r).then((ok) => ok ? widget.onChanged() : null))),
+      if (r.can['review'] == true) Expanded(child: Btn(l.rentRate(r.otherName), kind: BtnKind.primary, icon: PhosphorIconsFill.star, onPressed: () => showReviewSheet(context, ref, r).then((ok) => ok ? widget.onChanged() : null))),
     ];
     return FadeSlideIn(
       child: Container(

@@ -158,7 +158,7 @@ class ProfileScreen extends ConsumerWidget {
                 const SizedBox(height: S.s1),
                 Text(l.inviteBody, style: T.secondary.copyWith(color: C.warning)),
                 const SizedBox(height: S.s3),
-                Btn(l.referFriend, kind: BtnKind.accent, icon: PhosphorIconsRegular.gift, onPressed: () => context.push('/refer')),
+                Btn(l.referFriend, kind: BtnKind.primary, icon: PhosphorIconsRegular.gift, onPressed: () => context.push('/refer')),
               ]),
             ),
           ),
@@ -277,7 +277,7 @@ class NotificationsScreen extends ConsumerWidget {
                       subtitle: Text(n.body, style: T.secondary),
                       trailing: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
                         Text(timeAgo(n.createdAt, locale), style: T.label),
-                        if (!n.read) ...[const SizedBox(height: S.s1), Container(width: 8, height: 8, decoration: const BoxDecoration(color: C.accent, shape: BoxShape.circle))],
+                        if (!n.read) ...[const SizedBox(height: S.s1), Container(width: 8, height: 8, decoration: const BoxDecoration(color: C.primary, shape: BoxShape.circle))],
                       ]),
                       onTap: () async {
                         if (!n.read) {

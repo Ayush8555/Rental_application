@@ -57,7 +57,7 @@ class ItemCard extends ConsumerWidget {
                 Semantics(label: l.verified, child: const Icon(PhosphorIconsFill.sealCheck, size: 16, color: C.primary)),
               ],
             ]),
-            if (item.sponsored) Text(l.sponsored, style: T.label.copyWith(color: C.accent)),
+            if (item.sponsored) Text(l.sponsored, style: T.label.copyWith(color: C.primary)),
             if (!item.available) Text(l.notAvailableShort, style: T.label.copyWith(color: C.danger)),
           ]),
         ),
@@ -115,7 +115,7 @@ class SponsoredCard extends StatelessWidget {
           Text(item.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: T.secondary.copyWith(color: C.ink, fontWeight: FontWeight.w600)),
           const SizedBox(height: S.s1),
           Text(rentText(l, item), style: T.price),
-          Text(l.sponsored, style: T.label.copyWith(color: C.accent)),
+          Text(l.sponsored, style: T.label.copyWith(color: C.primary)),
         ]),
       ),
     );

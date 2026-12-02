@@ -20,8 +20,10 @@ class Btn extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bg = switch (kind) { BtnKind.primary => C.primary, BtnKind.whatsapp => C.whatsapp, BtnKind.danger => C.danger, BtnKind.accent => C.accent, _ => C.surface };
-    final fg = switch (kind) { BtnKind.primary || BtnKind.whatsapp || BtnKind.danger || BtnKind.accent => C.surface, BtnKind.secondary || BtnKind.text || BtnKind.light => C.primary };
+    final bg = switch (kind) { BtnKind.primary => C.primary, BtnKind.danger => C.danger, BtnKind.accent => C.accent, _ => C.surface };
+    final fgOn = switch (kind) { BtnKind.primary || BtnKind.danger => C.onPrimary, BtnKind.accent => C.onAccent, BtnKind.secondary || BtnKind.whatsapp || BtnKind.text || BtnKind.light => C.primary };
+    final off = onPressed == null && !loading;
+    final fg = off ? C.disabledText : fgOn;
     final child = loading
         ? SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2, color: fg))
         : Row(mainAxisSize: MainAxisSize.min, children: [
@@ -31,7 +33,7 @@ class Btn extends StatelessWidget {
           ]);
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(R.button),
-      side: kind == BtnKind.secondary ? const BorderSide(color: C.primary, width: 1.5) : BorderSide.none,
+      side: kind == BtnKind.secondary || kind == BtnKind.whatsapp ? BorderSide(color: off ? C.line : C.primary, width: 1.5) : BorderSide.none,
     );
     final btn = kind == BtnKind.text
         ? TextButton(onPressed: loading ? null : onPressed, style: TextButton.styleFrom(minimumSize: const Size(S.touch, S.touch), shape: shape), child: child)
@@ -40,7 +42,8 @@ class Btn extends StatelessWidget {
             style: FilledButton.styleFrom(
               backgroundColor: bg,
               foregroundColor: fg,
-              disabledBackgroundColor: kind == BtnKind.secondary ? C.surface : bg.withValues(alpha: 0.45),
+              disabledBackgroundColor: kind == BtnKind.secondary || kind == BtnKind.whatsapp ? C.surface : C.neutralSoft,
+              disabledForegroundColor: C.disabledText,
               minimumSize: const Size(S.touch, H.button),
               padding: const EdgeInsets.symmetric(horizontal: S.s5),
               shape: shape,

@@ -203,8 +203,9 @@ class _PlanTile extends StatelessWidget {
                     const SizedBox(width: S.s2),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: S.s2, vertical: 1),
-                      decoration: BoxDecoration(color: C.gold, borderRadius: BorderRadius.circular(6)),
-                      child: Text(p.badge!, style: T.label.copyWith(color: C.ink, fontWeight: FontWeight.w600)),
+                      // Only the "Popular" badge gets the green highlight; other badges stay purple.
+                      decoration: BoxDecoration(color: _popular(p.badge!) ? C.accent : C.primarySoft, borderRadius: BorderRadius.circular(6)),
+                      child: Text(p.badge!, style: T.label.copyWith(color: _popular(p.badge!) ? C.onAccent : C.primary, fontWeight: FontWeight.w600)),
                     ),
                   ],
                 ]),
@@ -493,3 +494,5 @@ class _ApprovedCheerState extends ConsumerState<_ApprovedCheer> {
   @override
   Widget build(BuildContext context) => const SizedBox.shrink();
 }
+
+bool _popular(String badge) => badge.toLowerCase().contains('popular') || badge.contains('लोकप्रिय');

@@ -180,7 +180,7 @@ class _HomeState extends ConsumerState<HomeScreen> {
               width: H.back,
               height: H.back,
               decoration: BoxDecoration(color: C.surface, borderRadius: BorderRadius.circular(R.input), border: Border.all(color: C.line)),
-              child: Badge(isLabelVisible: unread > 0, backgroundColor: C.accent, smallSize: 8, child: const Icon(PhosphorIconsRegular.bell, size: 22)),
+              child: Badge(isLabelVisible: unread > 0, backgroundColor: C.primary, smallSize: 8, child: const Icon(PhosphorIconsRegular.bell, size: 22)),
             ),
           ),
           const SizedBox(width: S.s1),

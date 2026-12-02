@@ -236,11 +236,11 @@ class _PopHeartState extends State<PopHeart> with SingleTickerProviderStateMixin
                 for (var i = 0; i < 6; i++)
                   Transform.translate(
                     offset: Offset.fromDirection(-math.pi / 2 + (i - 2.5) * 0.55, 6 + 22 * Curves.easeOut.transform(t)),
-                    child: Opacity(opacity: (1 - t).clamp(0, 1), child: Icon(widget.filled, size: 8, color: i.isEven ? C.accent : C.gold)),
+                    child: Opacity(opacity: (1 - t).clamp(0, 1), child: Icon(widget.filled, size: 8, color: i.isEven ? C.primary : C.accent)),
                   ),
               Transform.scale(
                 scale: pop,
-                child: Icon(widget.saved ? widget.filled : widget.empty, color: widget.saved ? C.accent : C.ink2),
+                child: Icon(widget.saved ? widget.filled : widget.empty, color: widget.saved ? C.primary : C.ink2),
               ),
             ]),
           );

@@ -198,3 +198,10 @@ lister plans and boosts, see the client page for the reasoning).
 
 Open: photos during handover use the phone camera; on the web preview the
 camera may fall back to a file picker.
+
+## Theme: QUICKETT "Purple Sand · All Purple" (app)
+- Done: one palette in `app/lib/theme/tokens.dart` (purple primary #5B2D8E, sand background #F5EFE5, surface #FFFDF9, Rama green #00897B for stars, "Popular" badge and small highlights only). Radius: cards 16, buttons 13, inputs 14, tiles 16, chips 12, sheets 22. Dark status bar icons.
+- WhatsApp buttons are now purple outlines (1.5px border, purple text). Refer and Rate buttons are purple. Scam warning in chat is red. Chat date chip is surface + border + muted text. Disabled buttons use the disabled tokens.
+- Fonts kept (Manrope body, Courgette headings) because the spec limits changes to colours and radius.
+- Tested: flutter analyze clean, 12 app tests pass, web build checked on 36 screens.
+- Open: no icons sit on top of photos yet, so the "white circle, #111111 icon" rule has no place to apply. The app has no "List now" or "+" nav button. The admin panel still uses its own colours.

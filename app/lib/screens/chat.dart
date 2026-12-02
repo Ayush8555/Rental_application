@@ -112,7 +112,7 @@ class _ChatRow extends StatelessWidget {
             Text(c.listingTitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.label.copyWith(color: C.goldInk)),
             const SizedBox(height: 2),
             Row(children: [
-              if (c.lastMine) ...[Icon(c.lastSeen ? PhosphorIconsRegular.checks : PhosphorIconsRegular.check, size: 15, color: c.lastSeen ? C.gold : C.ink2), const SizedBox(width: 3)],
+              if (c.lastMine) ...[Icon(c.lastSeen ? PhosphorIconsRegular.checks : PhosphorIconsRegular.check, size: 15, color: c.lastSeen ? C.primary : C.ink2), const SizedBox(width: 3)],
               Expanded(
                 child: Text(c.lastText ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: T.secondary.copyWith(color: unread ? C.ink : C.ink2, fontWeight: unread ? FontWeight.w600 : null)),
               ),
@@ -453,7 +453,7 @@ class _Bubble extends StatelessWidget {
               },
               size: 15,
               // Seen ticks in gold, like the blue ticks people know.
-              color: m.state == SendState.failed ? C.peach : (m.seenAt != null ? C.gold : meta),
+              color: m.state == SendState.failed ? C.peach : (m.seenAt != null ? C.onPrimary : meta),
             ),
           ],
         ]),
@@ -478,9 +478,9 @@ class _Bubble extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: S.s3, vertical: S.s2),
             decoration: BoxDecoration(color: C.accentSoft, borderRadius: BorderRadius.circular(R.input), border: Border.all(color: C.accentLine)),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-              const Icon(PhosphorIconsRegular.warningCircle, size: 16, color: C.accent),
+              const Icon(PhosphorIconsRegular.warningCircle, size: 16, color: C.danger),
               const SizedBox(width: S.s2),
-              Flexible(child: Text(l.chatScamWarn, style: T.label.copyWith(color: C.accent))),
+              Flexible(child: Text(l.chatScamWarn, style: T.label.copyWith(color: C.danger))),
             ]),
           ),
       ]),
@@ -502,8 +502,8 @@ class _DayChip extends StatelessWidget {
       child: Container(
         margin: const EdgeInsets.symmetric(vertical: S.s3),
         padding: const EdgeInsets.symmetric(horizontal: S.s3, vertical: 4),
-        decoration: BoxDecoration(color: C.goldSoft, borderRadius: BorderRadius.circular(R.pill)),
-        child: Text(text, style: T.label.copyWith(color: C.goldInk, fontWeight: FontWeight.w600)),
+        decoration: BoxDecoration(color: C.surface, borderRadius: BorderRadius.circular(R.chip), border: Border.all(color: C.line)),
+        child: Text(text, style: T.label.copyWith(color: C.ink2, fontWeight: FontWeight.w600)),
       ),
     );
   }

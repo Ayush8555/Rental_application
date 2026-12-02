@@ -491,7 +491,7 @@ class _PlanCard extends StatelessWidget {
                 Text(plan['planName'] as String, style: T.h3.copyWith(color: C.surface, fontSize: 18)),
               ]),
             ),
-            Tag(l.daysLeft(days), fg: days <= 7 ? C.accent : C.ink, bg: days <= 7 ? C.surface : C.gold),
+            Tag(l.daysLeft(days), fg: days <= 7 ? C.danger : C.primary, bg: days <= 7 ? C.dangerSoft : C.primarySoft),
           ]),
           const SizedBox(height: S.s3),
           Row(children: [
@@ -558,7 +558,7 @@ class _OwnItem extends ConsumerWidget {
               Text(i.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: T.strong),
               Text(rentText(l, i), style: T.price.copyWith(fontSize: 14)),
               Text('${i.viewCount} ${l.views.toLowerCase()} · ${i.waClickCount} ${l.whatsappChats.toLowerCase()}', style: T.secondary),
-              if (i.featuredUntil != null) Text(l.boostedTill(shortDate(i.featuredUntil!, Localizations.localeOf(context).languageCode)), style: T.label.copyWith(color: C.accent)),
+              if (i.featuredUntil != null) Text(l.boostedTill(shortDate(i.featuredUntil!, Localizations.localeOf(context).languageCode)), style: T.label.copyWith(color: C.primary)),
               if (i.rejectReason != null && i.status != 'LIVE') Text(i.rejectReason!, style: T.label.copyWith(color: C.danger)),
             ]),
           ),
@@ -600,7 +600,7 @@ class _OwnItem extends ConsumerWidget {
             if (i.status == 'RENTED_OUT') _SoftAction(l.markAvailable, fg: C.ink, bg: C.background, onTap: () => _act(context, ref, 'available')),
             if (i.status == 'LIVE' || i.status == 'RENTED_OUT') ...[
               const SizedBox(width: S.s2),
-              _SoftAction(l.boost, fg: C.accent, bg: C.accentSoft, onTap: () => context.push('/boost/${i.id}')),
+              _SoftAction(l.boost, fg: C.primary, bg: C.primarySoft, onTap: () => context.push('/boost/${i.id}')),
               const SizedBox(width: S.s2),
               _SoftAction(l.share, fg: C.primary, bg: C.primarySoft, onTap: () => context.push('/share/${i.id}')),
             ],
