@@ -459,5 +459,38 @@
   "greetMorning": "Good morning",
   "greetAfternoon": "Good afternoon",
   "greetEvening": "Good evening",
-  "searchFor": "Search "
+  "searchFor": "Search ",
+  "chatInApp": "Chat",
+  "chatsTitle": "Chats",
+  "chatsEmpty": "No chats yet. Open an item and tap Chat to ask the owner anything.",
+  "chatHint": "Message",
+  "chatTyping": "typing…",
+  "chatToday": "Today",
+  "chatYesterday": "Yesterday",
+  "chatCantReply": "You can't reply to this chat.",
+  "chatYouBlocked": "You blocked this person.",
+  "chatNumberBlocked": "Mobile numbers can't be sent in chat. Keep the conversation here, it keeps both of you safe.",
+  "chatScamWarn": "Careful: this asks for money in advance. Never pay before you see the item.",
+  "chatSafety": "Talk and agree on everything here. Never pay in advance before you see the item.",
+  "chatNotSent": "Not sent. Tap to try again.",
+  "chatOlder": "Earlier messages",
+  "chatItemGone": "This item is no longer listed",
+  "chatYou": "You: ",
+  "chatAsk1": "Is it available?",
+  "chatAsk2": "What's the final price?",
+  "chatAsk3": "Where can I pick it up?",
+  "chatOwner1": "Yes, it's available",
+  "chatOwner2": "Sorry, booked on those dates",
+  "chatOwner3": "When do you want to pick it up?",
+  "chatAbout": "About {item}",
+  "chatOffline": "Connecting…",
+  "chatNoName": "RentNook user",
+  "@chatAbout": {
+    "placeholders": {
+      "item": {
+        "type": "String"
+      }
+    }
+  },
+  "whatsappShort": "WhatsApp"
 }

@@ -2208,6 +2208,162 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Search '**
   String get searchFor;
+
+  /// No description provided for @chatInApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat'**
+  String get chatInApp;
+
+  /// No description provided for @chatsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Chats'**
+  String get chatsTitle;
+
+  /// No description provided for @chatsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No chats yet. Open an item and tap Chat to ask the owner anything.'**
+  String get chatsEmpty;
+
+  /// No description provided for @chatHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Message'**
+  String get chatHint;
+
+  /// No description provided for @chatTyping.
+  ///
+  /// In en, this message translates to:
+  /// **'typing…'**
+  String get chatTyping;
+
+  /// No description provided for @chatToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get chatToday;
+
+  /// No description provided for @chatYesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get chatYesterday;
+
+  /// No description provided for @chatCantReply.
+  ///
+  /// In en, this message translates to:
+  /// **'You can\'t reply to this chat.'**
+  String get chatCantReply;
+
+  /// No description provided for @chatYouBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'You blocked this person.'**
+  String get chatYouBlocked;
+
+  /// No description provided for @chatNumberBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Mobile numbers can\'t be sent in chat. Keep the conversation here, it keeps both of you safe.'**
+  String get chatNumberBlocked;
+
+  /// No description provided for @chatScamWarn.
+  ///
+  /// In en, this message translates to:
+  /// **'Careful: this asks for money in advance. Never pay before you see the item.'**
+  String get chatScamWarn;
+
+  /// No description provided for @chatSafety.
+  ///
+  /// In en, this message translates to:
+  /// **'Talk and agree on everything here. Never pay in advance before you see the item.'**
+  String get chatSafety;
+
+  /// No description provided for @chatNotSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Not sent. Tap to try again.'**
+  String get chatNotSent;
+
+  /// No description provided for @chatOlder.
+  ///
+  /// In en, this message translates to:
+  /// **'Earlier messages'**
+  String get chatOlder;
+
+  /// No description provided for @chatItemGone.
+  ///
+  /// In en, this message translates to:
+  /// **'This item is no longer listed'**
+  String get chatItemGone;
+
+  /// No description provided for @chatYou.
+  ///
+  /// In en, this message translates to:
+  /// **'You: '**
+  String get chatYou;
+
+  /// No description provided for @chatAsk1.
+  ///
+  /// In en, this message translates to:
+  /// **'Is it available?'**
+  String get chatAsk1;
+
+  /// No description provided for @chatAsk2.
+  ///
+  /// In en, this message translates to:
+  /// **'What\'s the final price?'**
+  String get chatAsk2;
+
+  /// No description provided for @chatAsk3.
+  ///
+  /// In en, this message translates to:
+  /// **'Where can I pick it up?'**
+  String get chatAsk3;
+
+  /// No description provided for @chatOwner1.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes, it\'s available'**
+  String get chatOwner1;
+
+  /// No description provided for @chatOwner2.
+  ///
+  /// In en, this message translates to:
+  /// **'Sorry, booked on those dates'**
+  String get chatOwner2;
+
+  /// No description provided for @chatOwner3.
+  ///
+  /// In en, this message translates to:
+  /// **'When do you want to pick it up?'**
+  String get chatOwner3;
+
+  /// No description provided for @chatAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'About {item}'**
+  String chatAbout(String item);
+
+  /// No description provided for @chatOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting…'**
+  String get chatOffline;
+
+  /// No description provided for @chatNoName.
+  ///
+  /// In en, this message translates to:
+  /// **'RentNook user'**
+  String get chatNoName;
+
+  /// No description provided for @whatsappShort.
+  ///
+  /// In en, this message translates to:
+  /// **'WhatsApp'**
+  String get whatsappShort;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

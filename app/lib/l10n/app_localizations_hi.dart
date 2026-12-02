@@ -1155,4 +1155,88 @@ class LHi extends L {
 
   @override
   String get searchFor => 'खोजें: ';
+
+  @override
+  String get chatInApp => 'चैट';
+
+  @override
+  String get chatsTitle => 'चैट';
+
+  @override
+  String get chatsEmpty =>
+      'अभी कोई चैट नहीं। कोई चीज़ खोलें और मालिक से कुछ भी पूछने के लिए चैट दबाएं।';
+
+  @override
+  String get chatHint => 'संदेश';
+
+  @override
+  String get chatTyping => 'लिख रहे हैं…';
+
+  @override
+  String get chatToday => 'आज';
+
+  @override
+  String get chatYesterday => 'कल';
+
+  @override
+  String get chatCantReply => 'आप इस चैट में जवाब नहीं दे सकते।';
+
+  @override
+  String get chatYouBlocked => 'आपने इस व्यक्ति को ब्लॉक किया है।';
+
+  @override
+  String get chatNumberBlocked =>
+      'चैट में मोबाइल नंबर नहीं भेजे जा सकते। बात यहीं करें, इसमें दोनों की सुरक्षा है।';
+
+  @override
+  String get chatScamWarn =>
+      'सावधान: इसमें पहले पैसे मांगे गए हैं। चीज़ देखे बिना कभी भुगतान न करें।';
+
+  @override
+  String get chatSafety =>
+      'सब कुछ यहीं बात करके तय करें। चीज़ देखे बिना कभी पहले से पैसे न दें।';
+
+  @override
+  String get chatNotSent => 'नहीं भेजा गया। दोबारा कोशिश के लिए दबाएं।';
+
+  @override
+  String get chatOlder => 'पुराने संदेश';
+
+  @override
+  String get chatItemGone => 'यह चीज़ अब लिस्ट नहीं है';
+
+  @override
+  String get chatYou => 'आप: ';
+
+  @override
+  String get chatAsk1 => 'क्या यह उपलब्ध है?';
+
+  @override
+  String get chatAsk2 => 'आख़िरी कीमत क्या है?';
+
+  @override
+  String get chatAsk3 => 'कहाँ से ले सकते हैं?';
+
+  @override
+  String get chatOwner1 => 'हाँ, उपलब्ध है';
+
+  @override
+  String get chatOwner2 => 'माफ़ कीजिए, उन तारीख़ों पर बुक है';
+
+  @override
+  String get chatOwner3 => 'आप कब लेना चाहेंगे?';
+
+  @override
+  String chatAbout(String item) {
+    return '$item के बारे में';
+  }
+
+  @override
+  String get chatOffline => 'जुड़ रहे हैं…';
+
+  @override
+  String get chatNoName => 'RentNook यूज़र';
+
+  @override
+  String get whatsappShort => 'WhatsApp';
 }

@@ -1,4 +1,7 @@
-# Phase 8: In-app chat (draft, waiting for OK)
+# Phase 8: In-app chat
+
+> Status: 8A built on 2 Dec 2026 (see docs/PROGRESS.md). Mobile numbers are
+> refused outright instead of the "Share my number" button below.
 
 Seekers and listers talk inside RentNook instead of WhatsApp. Messages,
 "typing…", "seen" and the inbox all update live, with no refresh. Nobody's

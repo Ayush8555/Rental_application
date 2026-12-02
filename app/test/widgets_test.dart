@@ -7,6 +7,7 @@ import 'package:rentnook/data/models.dart';
 import 'package:rentnook/l10n/app_localizations.dart';
 import 'package:rentnook/screens/onboarding.dart';
 import 'package:rentnook/theme/theme.dart';
+import 'package:rentnook/chat/chat_data.dart';
 import 'package:rentnook/widgets/celebrate.dart';
 import 'package:rentnook/widgets/common.dart';
 import 'package:rentnook/widgets/item_card.dart';
@@ -107,6 +108,21 @@ void main() {
       await t.pumpAndSettle();
       expect(find.text('Payment approved!'), findsNothing);
     }
+  });
+
+  test('chat: mobile numbers are caught before sending, normal text is not', () {
+    for (final t in ['9876543210', '+91 98765 43210', '98-7654-3210', 'nine eight seven six five four three two one zero', '९८७६५४३२१०', '９８７６５４３２１０']) {
+      expect(looksLikeMobile(t), isTrue, reason: t);
+    }
+    for (final t in ['Is it free on Saturday?', 'Rent 1500 per day, deposit 5000', 'From 12/12/2026 to 15/12/2026', 'No problem, see you at 7']) {
+      expect(looksLikeMobile(t), isFalse, reason: t);
+    }
+  });
+
+  test('chat: client ids are valid v4 uuids and do not repeat', () {
+    final ids = {for (var i = 0; i < 200; i++) newClientId()};
+    expect(ids, hasLength(200));
+    expect(ids.every((id) => RegExp(r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$').hasMatch(id)), isTrue);
   });
 }
 

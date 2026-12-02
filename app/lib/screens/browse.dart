@@ -14,6 +14,7 @@ import '../data/models.dart';
 import '../l10n/app_localizations.dart';
 import '../state/app_state.dart';
 import '../theme/tokens.dart';
+import '../chat/chat_data.dart';
 import '../widgets/common.dart';
 import '../widgets/motion.dart';
 import '../widgets/item_card.dart';
@@ -29,6 +30,7 @@ class AppShell extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = L.of(context);
     final session = ref.watch(sessionProvider);
+    ref.watch(chatLiveProvider);
     final lister = session.me?.isLister ?? false;
     // Branches: 0 home, 1 search, 2 my items, 3 saved, 4 profile
     final branches = [0, 1, if (lister) 2, 3, 4];
@@ -155,6 +157,21 @@ class _HomeState extends ConsumerState<HomeScreen> {
           ]),
         ),
         actions: [
+          IconButton(
+            tooltip: l.chatsTitle,
+            onPressed: () => ref.read(sessionProvider).signedIn ? context.push('/chats') : showSignInSheet(context, returnTo: '/chats'),
+            icon: Container(
+              width: H.back,
+              height: H.back,
+              decoration: BoxDecoration(color: C.surface, borderRadius: BorderRadius.circular(R.input), border: Border.all(color: C.line)),
+              child: Badge(
+                isLabelVisible: (ref.watch(chatsProvider).value?.unread ?? 0) > 0,
+                backgroundColor: C.primary,
+                label: Text('${ref.watch(chatsProvider).value?.unread ?? 0}'),
+                child: const Icon(PhosphorIconsRegular.chatCircleDots, size: 22),
+              ),
+            ),
+          ),
           IconButton(
             tooltip: l.notificationsTitle,
             onPressed: () => ref.read(sessionProvider).signedIn ? context.push('/notifications') : showSignInSheet(context),
@@ -669,6 +686,23 @@ class _ItemBodyState extends ConsumerState<_ItemBody> {
   int _page = 0;
   bool _contacting = false;
 
+  bool _openingChat = false;
+
+  /// Opens (or creates) the in-app chat with the owner about this item.
+  Future<void> _openChat() async {
+    final l = L.of(context);
+    if (!ref.read(sessionProvider).signedIn) return showSignInSheet(context, returnTo: '/item/${widget.d.id}');
+    setState(() => _openingChat = true);
+    try {
+      final c = await ref.read(repoProvider).startChat(widget.d.id);
+      if (mounted) await context.push('/chat/${c['id']}');
+    } catch (e) {
+      if (mounted) toast(context, errorText(l, e));
+    } finally {
+      if (mounted) setState(() => _openingChat = false);
+    }
+  }
+
   Future<void> _contact() async {
     final l = L.of(context);
     final session = ref.read(sessionProvider);
@@ -807,7 +841,11 @@ class _ItemBodyState extends ConsumerState<_ItemBody> {
               child: Container(
                 padding: const EdgeInsets.fromLTRB(S.screen, S.s3, S.screen, S.s3),
                 decoration: const BoxDecoration(color: C.surface, border: Border(top: BorderSide(color: C.line))),
-                child: Btn(l.chatOnWhatsapp, kind: BtnKind.whatsapp, icon: PhosphorIconsFill.whatsappLogo, loading: _contacting, onPressed: d.rentedOut ? null : _contact),
+                child: Row(children: [
+                  Expanded(child: Btn(l.chatInApp, icon: PhosphorIconsFill.chatCircleDots, loading: _openingChat, onPressed: _openChat)),
+                  const SizedBox(width: S.s2),
+                  Expanded(child: Btn(l.whatsappShort, kind: BtnKind.whatsapp, icon: PhosphorIconsFill.whatsappLogo, loading: _contacting, onPressed: d.rentedOut ? null : _contact)),
+                ]),
               ),
             ),
     );

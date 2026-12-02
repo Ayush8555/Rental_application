@@ -1158,4 +1158,88 @@ class LEn extends L {
 
   @override
   String get searchFor => 'Search ';
+
+  @override
+  String get chatInApp => 'Chat';
+
+  @override
+  String get chatsTitle => 'Chats';
+
+  @override
+  String get chatsEmpty =>
+      'No chats yet. Open an item and tap Chat to ask the owner anything.';
+
+  @override
+  String get chatHint => 'Message';
+
+  @override
+  String get chatTyping => 'typing…';
+
+  @override
+  String get chatToday => 'Today';
+
+  @override
+  String get chatYesterday => 'Yesterday';
+
+  @override
+  String get chatCantReply => 'You can\'t reply to this chat.';
+
+  @override
+  String get chatYouBlocked => 'You blocked this person.';
+
+  @override
+  String get chatNumberBlocked =>
+      'Mobile numbers can\'t be sent in chat. Keep the conversation here, it keeps both of you safe.';
+
+  @override
+  String get chatScamWarn =>
+      'Careful: this asks for money in advance. Never pay before you see the item.';
+
+  @override
+  String get chatSafety =>
+      'Talk and agree on everything here. Never pay in advance before you see the item.';
+
+  @override
+  String get chatNotSent => 'Not sent. Tap to try again.';
+
+  @override
+  String get chatOlder => 'Earlier messages';
+
+  @override
+  String get chatItemGone => 'This item is no longer listed';
+
+  @override
+  String get chatYou => 'You: ';
+
+  @override
+  String get chatAsk1 => 'Is it available?';
+
+  @override
+  String get chatAsk2 => 'What\'s the final price?';
+
+  @override
+  String get chatAsk3 => 'Where can I pick it up?';
+
+  @override
+  String get chatOwner1 => 'Yes, it\'s available';
+
+  @override
+  String get chatOwner2 => 'Sorry, booked on those dates';
+
+  @override
+  String get chatOwner3 => 'When do you want to pick it up?';
+
+  @override
+  String chatAbout(String item) {
+    return 'About $item';
+  }
+
+  @override
+  String get chatOffline => 'Connecting…';
+
+  @override
+  String get chatNoName => 'RentNook user';
+
+  @override
+  String get whatsappShort => 'WhatsApp';
 }

@@ -7,6 +7,12 @@
 import 'package:flutter/widgets.dart';
 
 abstract final class PhosphorIconsRegular {
+  static const chatCircleDots = IconData(0xe16c, fontFamily: 'PhosphorRegular', matchTextDirection: true);
+  static const chatsCircle = IconData(0xe17e, fontFamily: 'PhosphorRegular', matchTextDirection: true);
+  static const paperPlaneRight = IconData(0xe396, fontFamily: 'PhosphorRegular', matchTextDirection: true);
+  static const checks = IconData(0xe53a, fontFamily: 'PhosphorRegular', matchTextDirection: true);
+  static const arrowClockwise = IconData(0xe036, fontFamily: 'PhosphorRegular', matchTextDirection: true);
+  static const prohibit = IconData(0xe3de, fontFamily: 'PhosphorRegular', matchTextDirection: true);
   static const archive = IconData(0xe00c, fontFamily: 'PhosphorRegular', matchTextDirection: true);
   static const armchair = IconData(0xe012, fontFamily: 'PhosphorRegular', matchTextDirection: true);
   static const arrowCircleUp = IconData(0xe030, fontFamily: 'PhosphorRegular', matchTextDirection: true);
@@ -77,6 +83,8 @@ abstract final class PhosphorIconsRegular {
 }
 
 abstract final class PhosphorIconsFill {
+  static const chatCircleDots = IconData(0xe16c, fontFamily: 'PhosphorFill', matchTextDirection: true);
+  static const paperPlaneRight = IconData(0xe396, fontFamily: 'PhosphorFill', matchTextDirection: true);
   static const checkCircle = IconData(0xe184, fontFamily: 'PhosphorFill', matchTextDirection: true);
   static const heart = IconData(0xe2a8, fontFamily: 'PhosphorFill', matchTextDirection: true);
   static const house = IconData(0xe2c2, fontFamily: 'PhosphorFill', matchTextDirection: true);

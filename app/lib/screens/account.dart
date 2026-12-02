@@ -164,6 +164,7 @@ class ProfileScreen extends ConsumerWidget {
           ),
           group([
             ...common,
+            row(PhosphorIconsRegular.chatCircleDots, l.chatsTitle, () => context.push('/chats')),
             row(PhosphorIconsRegular.bell, l.notificationsTitle, () => context.push('/notifications')),
             if (me.isLister) row(PhosphorIconsRegular.identificationCard, l.getVerified, () => context.push('/id-verify'), value: me.idVerified ? l.verified : null, valueColor: me.idVerified ? C.primary : null),
             if (me.isLister) row(PhosphorIconsRegular.storefront, l.myShop, () => context.push('/my-shop')),

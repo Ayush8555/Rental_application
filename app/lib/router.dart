@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'data/models.dart';
 import 'screens/account.dart';
 import 'screens/browse.dart';
+import 'screens/chat.dart';
 import 'screens/gallery.dart';
 import 'screens/lister.dart';
 import 'screens/money.dart';
@@ -17,7 +18,7 @@ final _shortId = RegExp(r'^[A-Z0-9]{10}$');
 final _uuid = RegExp(r'^[0-9a-f-]{36}$');
 
 /// Paths that need a signed-in user; guests are sent to sign in and back.
-const _private = ['/add-item', '/edit-item', '/plans', '/pay', '/utr', '/payment', '/payments', '/boost', '/notifications', '/delete-account', '/refer', '/request', '/my-requests', '/id-verify', '/my-shop', '/edit-profile', '/my-items', '/saved'];
+const _private = ['/add-item', '/edit-item', '/plans', '/pay', '/utr', '/payment', '/payments', '/boost', '/notifications', '/delete-account', '/refer', '/request', '/my-requests', '/id-verify', '/my-shop', '/edit-profile', '/my-items', '/saved', '/chats', '/chat'];
 
 GoRouter buildRouter(WidgetRef ref) {
   final rootKey = GlobalKey<NavigatorState>();
@@ -80,6 +81,8 @@ GoRouter buildRouter(WidgetRef ref) {
       GoRoute(path: '/id-verify', builder: (_, _) => const IdVerifyScreen()),
       GoRoute(path: '/my-shop', builder: (_, _) => const MyShopScreen()),
       GoRoute(path: '/shop/:id', builder: (_, s) => ShopScreen(id: s.pathParameters['id']!)),
+      GoRoute(path: '/chats', builder: (_, _) => const ChatsScreen()),
+      GoRoute(path: '/chat/:id', redirect: (_, s) => _uuid.hasMatch(s.pathParameters['id'] ?? '') ? null : '/chats', builder: (_, s) => ChatScreen(chatId: s.pathParameters['id']!)),
       GoRoute(path: '/gallery', builder: (_, _) => const GalleryScreen()),
     ],
   );

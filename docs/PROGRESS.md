@@ -149,3 +149,30 @@ backup/restore/deploy are ready in `infra/scripts/`.
 - Not run here: Semgrep (registry blocked in this sandbox; runs in CI).
 - Load test commands: start the API with high RATE_LIMIT_* values, then
   `npx autocannon -c 100 -d 10 -H x-firebase-appcheck=<token> "<api>/listings?city=<id>"`.
+
+## Phase 8A: in-app chat (2 Dec 2026)
+
+Done, following docs/CHAT_PLAN.md with these decisions from the owner:
+WhatsApp button stays next to "Chat"; mobile numbers are blocked in chat;
+text only for now; any signed-in user can message an owner.
+
+- Backend: Chat + ChatMessage (encrypted with CHAT_DATA_KEY), REST for
+  start / inbox / messages / send / seen / typing, WebSocket `/ws` with
+  one-time tickets and Redis pub/sub. Numbers refused in every common
+  disguise, including split over two messages. Blocks, rate limits, push only
+  when away (no message text in the push), 180-day retention, deletion.
+- App: Chats inbox (home icon with unread count, Profile row), chat screen
+  with bubbles, sent / seen ticks (seen in gold), typing dots, day chips,
+  quick replies, safety note, scam warning, retry for failed sends, number
+  warning as you type, reconnect with catch-up.
+- Tested: 39 backend tests (163 total), 2 app tests (11 total), and a
+  two-browser run: seeker sends, owner sees it live with unread badge, seen
+  ticks reach the seeker, typing shows, reply arrives live, number refused.
+
+Open:
+- Push notifications for chat need Firebase set up (same as other pushes).
+  Tapping a chat push does not open the chat yet: the app has no push-tap
+  handler at all so far.
+- Admin "chat reports" page from the plan is not built; reporting a person
+  from chat goes into the existing Reports queue.
+- Photos in chat: Phase 8B.

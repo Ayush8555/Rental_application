@@ -99,4 +99,13 @@ class Repo {
   Future<Json> shop(String id) => api.get('/shops/$id');
   Future<Json> idStatus() => api.get('/id-verifications/mine');
   Future<void> submitId(String uploadId) => api.post('/id-verifications', {'uploadId': uploadId});
+
+  // ---------------------------------------------------------------- in-app chat
+  Future<Json> startChat(String listingId) => api.post('/chats', {'listingId': listingId}, true);
+  Future<Json> chats({String? cursor}) => api.get('/chats', query: {'cursor': ?cursor});
+  Future<Json> chat(String id) => api.get('/chats/$id');
+  Future<Json> chatMessages(String id, {String? before, String? after}) => api.get('/chats/$id/messages', query: {'before': ?before, 'after': ?after});
+  Future<Json> sendChatMessage(String id, String clientId, String text) => api.post('/chats/$id/messages', {'clientId': clientId, 'text': text}, true);
+  Future<void> chatSeen(String id) => api.post('/chats/$id/seen', {});
+  Future<String> chatTicket() async => (await api.post('/chat/ws-ticket', {}))['ticket'] as String;
 }
