@@ -11,6 +11,13 @@ class Repo {
   // ---------------------------------------------------------------- auth / me
   Future<Json> login(String idToken, {String? consentVersion, String? referralCode}) =>
       api.post('/auth/firebase', {'idToken': idToken, 'consentVersion': ?consentVersion, 'referralCode': ?referralCode}, true);
+  /// Our own SMS OTP. [phone] is the 10-digit number.
+  Future<void> otpSend(String phone) async => api.post('/auth/otp/send', {'phone': phone}, true);
+  /// Returns a one-time phone token for [login].
+  Future<String> otpVerify(String phone, String code) async => (await api.post('/auth/otp/verify', {'phone': phone, 'code': code}, true))['phoneToken'] as String;
+  /// Truecaller authorization code + PKCE verifier; the server checks them with Truecaller.
+  Future<String> truecaller(String code, String verifier) async =>
+      (await api.post('/auth/truecaller', {'authorizationCode': code, 'codeVerifier': verifier}, true))['phoneToken'] as String;
   Future<void> logout(String? fcmToken) => api.post('/auth/logout', {'fcmToken': ?fcmToken});
   Future<Me> me() async => Me.fromJson(await api.get('/me'));
   Future<Me> updateMe({String? name, String? cityId, String? language}) async =>

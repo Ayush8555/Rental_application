@@ -6,7 +6,7 @@ import '../data/models.dart';
 import '../data/repo.dart';
 
 final storeProvider = Provider<SecureStore>((_) => SecureStore());
-final phoneAuthProvider = Provider<PhoneAuth>((_) => PhoneAuth.create());
+final phoneAuthProvider = Provider<PhoneAuth>((ref) => PhoneAuth.create(ref.watch(repoProvider)));
 final apiProvider = Provider<Api>((ref) => Api(ref.watch(storeProvider)));
 final repoProvider = Provider<Repo>((ref) => Repo(ref.watch(apiProvider)));
 

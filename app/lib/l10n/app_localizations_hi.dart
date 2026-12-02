@@ -74,6 +74,29 @@ class LHi extends L {
   String get numberNeverShown => 'आपका नंबर कभी सबको नहीं दिखाया जाता';
 
   @override
+  String get loginTitle => 'Quickett में साइन इन करें';
+
+  @override
+  String get loginSub => 'Truecaller से एक टैप में, या SMS पर कोड लेकर।';
+
+  @override
+  String get truecallerContinue => 'Truecaller से आगे बढ़ें';
+
+  @override
+  String get truecallerNote =>
+      'OTP की ज़रूरत नहीं। आपके Truecaller वाला नंबर लगेगा।';
+
+  @override
+  String get orUseOtp => 'या SMS से OTP लें';
+
+  @override
+  String get truecallerFailed =>
+      'Truecaller आपका नंबर पक्का नहीं कर पाया। OTP से आगे बढ़ें।';
+
+  @override
+  String get consentNeeded => 'आगे बढ़ने के लिए यह बॉक्स टिक करें';
+
+  @override
   String get invalidMobile => 'सही 10 अंकों का मोबाइल नंबर डालें';
 
   @override

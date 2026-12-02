@@ -74,6 +74,29 @@ class LEn extends L {
   String get numberNeverShown => 'Your number is never shown publicly';
 
   @override
+  String get loginTitle => 'Sign in to Quickett';
+
+  @override
+  String get loginSub => 'One tap with Truecaller, or get a code by SMS.';
+
+  @override
+  String get truecallerContinue => 'Continue with Truecaller';
+
+  @override
+  String get truecallerNote =>
+      'No OTP needed. Uses the number in your Truecaller.';
+
+  @override
+  String get orUseOtp => 'or get an OTP by SMS';
+
+  @override
+  String get truecallerFailed =>
+      'Truecaller could not confirm your number. Please use OTP.';
+
+  @override
+  String get consentNeeded => 'Please tick this box to continue';
+
+  @override
   String get invalidMobile => 'Enter a valid 10-digit mobile number';
 
   @override

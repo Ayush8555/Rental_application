@@ -11,6 +11,7 @@ import '../core/api.dart';
 import '../core/config.dart';
 import '../core/format.dart';
 import '../core/phone_auth.dart';
+import '../core/truecaller.dart';
 import '../data/models.dart';
 import '../l10n/app_localizations.dart';
 import '../state/app_state.dart';
@@ -455,15 +456,78 @@ class PhoneScreen extends ConsumerStatefulWidget {
 
 class _PhoneState extends ConsumerState<PhoneScreen> {
   final _ctrl = TextEditingController();
+  final _focus = FocusNode();
   bool _consent = false;
+  bool _nudge = false;
   bool _sending = false;
+  bool _tcBusy = false;
+  bool _truecaller = false;
   String? _error;
 
   bool get _valid => RegExp(r'^[6-9]\d{9}$').hasMatch(_ctrl.text);
 
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_checkTruecaller());
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    _focus.dispose();
+    super.dispose();
+  }
+
+  /// Truecaller shows only when the server has it on and the phone can do it.
+  Future<void> _checkTruecaller() async {
+    final settings = await ref.read(settingsProvider.future).catchError((_) => ref.read(settingsProvider).requireValue);
+    if (!settings.truecallerLogin) return;
+    final ok = await TruecallerLogin.available();
+    if (mounted && ok) setState(() => _truecaller = true);
+  }
+
+  bool _consentOk() {
+    if (_consent) return true;
+    setState(() => _nudge = true);
+    unawaited(HapticFeedback.lightImpact());
+    return false;
+  }
+
+  Future<void> _withTruecaller() async {
+    if (!_consentOk() || _tcBusy) return;
+    final l = L.of(context);
+    setState(() {
+      _tcBusy = true;
+      _error = null;
+    });
+    try {
+      final got = await TruecallerLogin.authorize();
+      if (!mounted) return;
+      if (got == null) {
+        // Closed the sheet or picked "another method": straight to the number.
+        _focus.requestFocus();
+        return;
+      }
+      final token = await ref.read(repoProvider).truecaller(got.code, got.verifier);
+      if (!mounted) return;
+      await finishSignIn(context, ref, token, widget.next);
+    } on ApiException catch (e) {
+      setState(() => _error = e.code == 'ACCOUNT_BLOCKED'
+          ? l.accountBlocked
+          : e.kind == ApiErrorKind.offline
+              ? l.networkError
+              : l.truecallerFailed);
+      _focus.requestFocus();
+    } finally {
+      if (mounted) setState(() => _tcBusy = false);
+    }
+  }
+
   Future<void> _send() async {
     final l = L.of(context);
     if (!_valid) return setState(() => _error = l.invalidMobile);
+    if (!_consentOk()) return;
     setState(() {
       _sending = true;
       _error = null;
@@ -496,16 +560,33 @@ class _PhoneState extends ConsumerState<PhoneScreen> {
     final l = L.of(context);
     final settings = ref.watch(settingsProvider).value;
     TapGestureRecognizer link(String? url) => TapGestureRecognizer()..onTap = () => url == null ? null : launchUrl(Uri.parse(url));
+    final consentColor = _nudge && !_consent ? C.danger : C.ink;
     return Scaffold(
       appBar: AppBar(),
       backgroundColor: C.surface,
       body: SafeArea(
         child: ListView(padding: const EdgeInsets.all(S.screen), children: [
-          Text(l.enterMobileTitle, style: T.h1),
-          const SizedBox(height: S.s5),
+          Text(_truecaller ? l.loginTitle : l.enterMobileTitle, style: T.h1),
+          if (_truecaller) ...[
+            const SizedBox(height: S.s1),
+            Text(l.loginSub, style: T.body15.copyWith(color: C.ink2)),
+            const SizedBox(height: S.s5),
+            Btn(l.truecallerContinue, icon: PhosphorIconsRegular.phoneCall, loading: _tcBusy, onPressed: _sending ? null : _withTruecaller),
+            const SizedBox(height: S.s2),
+            Text(l.truecallerNote, style: T.secondary, textAlign: TextAlign.center),
+            const SizedBox(height: S.s5),
+            Row(children: [
+              const Expanded(child: Divider(color: C.line)),
+              Padding(padding: const EdgeInsets.symmetric(horizontal: S.s3), child: Text(l.orUseOtp, style: T.secondary)),
+              const Expanded(child: Divider(color: C.line)),
+            ]),
+            const SizedBox(height: S.s4),
+          ] else
+            const SizedBox(height: S.s5),
           TextField(
             controller: _ctrl,
-            autofocus: true,
+            focusNode: _focus,
+            autofocus: !_truecaller,
             keyboardType: TextInputType.phone,
             maxLength: 10,
             inputFormatters: [FilteringTextInputFormatter.digitsOnly],
@@ -516,29 +597,50 @@ class _PhoneState extends ConsumerState<PhoneScreen> {
               hintText: l.mobileHint,
               counterText: '',
               errorText: _error,
+              errorMaxLines: 2,
             ),
           ),
           const SizedBox(height: S.s3),
           InkWell(
-            onTap: () => setState(() => _consent = !_consent),
+            onTap: () => setState(() {
+              _consent = !_consent;
+              _nudge = false;
+            }),
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Checkbox(value: _consent, onChanged: (v) => setState(() => _consent = v ?? false)),
+              Checkbox(
+                value: _consent,
+                side: BorderSide(color: _nudge && !_consent ? C.danger : C.ink2, width: 1.5),
+                onChanged: (v) => setState(() {
+                  _consent = v ?? false;
+                  _nudge = false;
+                }),
+              ),
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.only(top: S.s3),
-                  child: Text.rich(TextSpan(style: T.secondary.copyWith(color: C.ink), children: [
-                    TextSpan(text: l.ageConsentPrefix),
-                    TextSpan(text: l.terms, style: const TextStyle(color: C.primary, decoration: TextDecoration.underline), recognizer: link(settings?.termsUrl)),
-                    TextSpan(text: l.and),
-                    TextSpan(text: l.privacyPolicy, style: const TextStyle(color: C.primary, decoration: TextDecoration.underline), recognizer: link(settings?.privacyUrl)),
-                    TextSpan(text: ' ${l.ageConsentSuffix}'),
-                  ])),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text.rich(TextSpan(style: T.secondary.copyWith(color: consentColor), children: [
+                      TextSpan(text: l.ageConsentPrefix),
+                      TextSpan(text: l.terms, style: const TextStyle(color: C.primary, decoration: TextDecoration.underline), recognizer: link(settings?.termsUrl)),
+                      TextSpan(text: l.and),
+                      TextSpan(text: l.privacyPolicy, style: const TextStyle(color: C.primary, decoration: TextDecoration.underline), recognizer: link(settings?.privacyUrl)),
+                      TextSpan(text: ' ${l.ageConsentSuffix}'),
+                    ])),
+                    if (_nudge && !_consent) ...[
+                      const SizedBox(height: S.s1),
+                      Text(l.consentNeeded, style: T.secondary.copyWith(color: C.danger)),
+                    ],
+                  ]),
                 ),
               ),
             ]),
           ),
           const SizedBox(height: S.s5),
-          Btn(l.sendOtp, loading: _sending, onPressed: _valid && _consent ? _send : null),
+          Btn(l.sendOtp,
+              kind: _truecaller ? BtnKind.secondary : BtnKind.primary,
+              icon: _truecaller ? PhosphorIconsRegular.chatText : null,
+              loading: _sending,
+              onPressed: _valid && !_tcBusy ? _send : null),
           const SizedBox(height: S.s3),
           Row(children: [
             const Icon(PhosphorIconsRegular.lockSimple, size: 16, color: C.ink2),
@@ -629,6 +731,7 @@ class _OtpState extends ConsumerState<OtpScreen> {
           : switch (e.error) {
               OtpError.wrongCode => l.wrongCode,
               OtpError.expired => l.codeExpired,
+              OtpError.tooMany => l.tooManyAttempts,
               OtpError.network => l.networkError,
               _ => l.somethingWrong,
             });

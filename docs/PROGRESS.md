@@ -223,3 +223,13 @@ camera may fall back to a file picker.
 - Boost prices: already set by the super admin in Settings → Boost prices.
 - My items icon in the bottom bar is Rama green.
 - Tested: backend 176 tests (1 timing-flaky search-log test passes on rerun), app 12 tests, analyze clean, screenshots of the full flow.
+
+## Truecaller 1-tap login + SMS OTP fallback
+- Truecaller (Android): `truecaller_sdk` 1.2.0 (OAuth + PKCE, only for people with Truecaller and a verified account). The app gets an authorization code; `POST /auth/truecaller` swaps it with Truecaller (client id + code verifier, no secret exists) and reads the number from `/userinfo`. Client id goes in the app build (`-PtruecallerClientId=`) and the backend env (`TRUECALLER_CLIENT_ID`); empty = button hidden.
+- SMS OTP is now made and checked by our server: `POST /auth/otp/send` and `/auth/otp/verify`. Provider `SMS_PROVIDER=msg91` live (needs `MSG91_AUTH_KEY` + DLT template), `dev` locally (nothing sent, code 123456; refused on staging/production), `off`. Code valid 5 min, resend after 30 s, 5 codes per number per hour, 5 wrong tries burn the code, IP and device limits. Redis keys use an HMAC of the number; the code is stored only as an HMAC.
+- Both give back a one-time "phone token" (`pp_…`, 5 min, single use with GETDEL) that goes through the existing `POST /auth/firebase` login and the delete-account re-check, so the session code did not change. Firebase phone auth still works with `OTP_VIA=firebase`.
+- Login screen: "Continue with Truecaller" on top when available, then "or get an OTP by SMS" with the number field. Tapping a button before ticking the consent box turns it red with a short note instead of a disabled button.
+- `GET /settings/public` now has `login: {truecaller, smsOtp}`.
+- New dependency: `truecaller_sdk` (official Truecaller plugin, Android only; MainActivity uses a transparent background and `singleTask` as its setup asks).
+- Tested: backend 189 tests (13 new: OTP happy path, replay, wrong code x5, expiry, cross-number, cooldown and hourly cap, strict input, delete re-auth with another number's token, Truecaller PKCE exchange with a fake Truecaller server, rejection, non-Indian number), env checks for live config, app analyze clean, 12 app tests, web screenshots of the login screens.
+- Open: Truecaller console registration (package + signing SHA-1) and the MSG91 DLT template are for the owner to do; Truecaller's own consent sheet can only be seen on a real Android phone.

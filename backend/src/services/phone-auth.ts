@@ -1,7 +1,10 @@
 import { getAuth } from 'firebase-admin/auth';
 import { getAppCheck } from 'firebase-admin/app-check';
 import type { Env } from '../config/env.ts';
+import { randomToken } from '../lib/ids.ts';
 import { isIndianMobile } from '../lib/phone.ts';
+import { sha256 } from '../lib/crypto.ts';
+import type { RedisClient } from './redis.ts';
 import { firebaseApp } from './firebase.ts';
 
 export interface VerifiedPhone {
@@ -64,8 +67,38 @@ class DevAppCheck implements AppCheck {
   }
 }
 
-export function createPhoneAuth(env: Env): PhoneAuth {
-  return env.AUTH_PROVIDER === 'firebase' ? new FirebasePhoneAuth(env) : new DevPhoneAuth();
+// A phone proof is what our own checks (SMS OTP, Truecaller) hand back: a
+// random, single-use token that stands for "this person showed they hold
+// this number" for five minutes. It goes through the same login and
+// re-auth paths as a Firebase ID token. Only its hash is stored.
+const PROOF_PREFIX = 'pp_';
+export const PHONE_PROOF_TTL_SEC = 300;
+const proofKey = (token: string) => `pp:${sha256(token)}`;
+
+export async function issuePhoneProof(redis: RedisClient, phone: string): Promise<string> {
+  const token = `${PROOF_PREFIX}${randomToken(32)}`;
+  await redis.set(proofKey(token), phone, 'EX', PHONE_PROOF_TTL_SEC);
+  return token;
+}
+
+class ProofOrInner implements PhoneAuth {
+  constructor(
+    private redis: RedisClient,
+    private inner: PhoneAuth,
+  ) {}
+  async verifyIdToken(idToken: string) {
+    if (!idToken.startsWith(PROOF_PREFIX)) return this.inner.verifyIdToken(idToken);
+    if (idToken.length > 100) return null;
+    // GETDEL: a proof works once, even if two requests race.
+    const phone = await this.redis.getdel(proofKey(idToken));
+    if (!phone || !isIndianMobile(phone)) return null;
+    return { uid: `proof-${sha256(phone).slice(0, 16)}`, phone };
+  }
+}
+
+export function createPhoneAuth(env: Env, redis: RedisClient): PhoneAuth {
+  const inner = env.AUTH_PROVIDER === 'firebase' ? new FirebasePhoneAuth(env) : new DevPhoneAuth();
+  return new ProofOrInner(redis, inner);
 }
 
 export function createAppCheck(env: Env): AppCheck {

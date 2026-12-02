@@ -38,6 +38,16 @@ const schema = z
     FIREBASE_SERVICE_ACCOUNT_JSON: z.string().optional(),
     APP_CHECK_ENFORCE: bool.default(false),
 
+    // Truecaller 1-tap login. Public OAuth client id from the Truecaller
+    // console (no secret exists for this flow). Empty turns the button off.
+    TRUECALLER_CLIENT_ID: z.string().max(100).default(''),
+    TRUECALLER_OAUTH_URL: z.url().default('https://oauth-account-noneu.truecaller.com'),
+    // SMS OTP checked by our own server. "dev" never sends and accepts 123456;
+    // refused on staging/production. "off" leaves only Firebase/Truecaller.
+    SMS_PROVIDER: z.enum(['msg91', 'dev', 'off']).default('dev'),
+    MSG91_AUTH_KEY: z.string().optional(),
+    MSG91_TEMPLATE_ID: z.string().optional(),
+
     STORAGE_DRIVER: z.enum(['s3', 'local']).default('local'),
     STORAGE_LOCAL_DIR: z.string().default('./.data/storage'),
     STORAGE_ENDPOINT: z.string().optional(),
@@ -82,6 +92,12 @@ const schema = z
     }
     if (env.AUTH_PROVIDER !== 'firebase') {
       ctx.addIssue({ code: 'custom', path: ['AUTH_PROVIDER'], message: 'must be firebase outside dev/test' });
+    }
+    if (env.SMS_PROVIDER === 'dev') {
+      ctx.addIssue({ code: 'custom', path: ['SMS_PROVIDER'], message: 'must be msg91 or off outside dev/test' });
+    }
+    if (env.SMS_PROVIDER === 'msg91' && (!env.MSG91_AUTH_KEY || !env.MSG91_TEMPLATE_ID)) {
+      ctx.addIssue({ code: 'custom', path: ['MSG91_AUTH_KEY'], message: 'MSG91_AUTH_KEY and MSG91_TEMPLATE_ID are required' });
     }
     if (env.STORAGE_DRIVER !== 's3') {
       ctx.addIssue({ code: 'custom', path: ['STORAGE_DRIVER'], message: 'must be s3 outside dev/test' });

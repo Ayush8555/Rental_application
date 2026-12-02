@@ -237,13 +237,15 @@ class PublicSettings {
         playStoreUrl = _s(j['playStoreUrl']),
         // Admin switch; missing on older servers means "show it".
         whatsappButton = ((j['features'] as Json?)?['whatsappButton'] as bool?) ?? true,
+        // Off unless the server has a Truecaller client id.
+        truecallerLogin = ((j['login'] as Json?)?['truecaller'] as bool?) ?? false,
         raw = j;
   final String minAppVersion, supportHours, grievanceName, grievanceEmail, privacyUrl, termsUrl, privacyVersion, playStoreUrl;
   final String? supportWhatsapp, supportEmail;
   final List<String> safetyTips, safetyTipsHi;
   final List<({String q, String a})> faqs, faqsHi;
   final List<({int days, int pricePaise})> boostOptions;
-  final bool whatsappButton;
+  final bool whatsappButton, truecallerLogin;
   final Json raw;
 }
 

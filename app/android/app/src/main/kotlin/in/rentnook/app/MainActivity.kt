@@ -3,6 +3,7 @@ package `in`.rentnook.app
 import android.annotation.SuppressLint
 import android.provider.Settings
 import android.view.WindowManager
+import io.flutter.embedding.android.FlutterActivityLaunchConfigs
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -22,6 +23,11 @@ class MainActivity : FlutterFragmentActivity() {
             }
         }
     }
+
+    // Truecaller's consent sheet opens over this activity; its SDK needs a
+    // transparent Flutter background mode for that.
+    override fun getBackgroundMode(): FlutterActivityLaunchConfigs.BackgroundMode =
+        FlutterActivityLaunchConfigs.BackgroundMode.transparent
 
     @SuppressLint("HardwareIds")
     private fun androidId(): String? = Settings.Secure.getString(contentResolver, Settings.Secure.ANDROID_ID)

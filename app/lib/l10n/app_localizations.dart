@@ -223,6 +223,48 @@ abstract class L {
   /// **'Your number is never shown publicly'**
   String get numberNeverShown;
 
+  /// No description provided for @loginTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to Quickett'**
+  String get loginTitle;
+
+  /// No description provided for @loginSub.
+  ///
+  /// In en, this message translates to:
+  /// **'One tap with Truecaller, or get a code by SMS.'**
+  String get loginSub;
+
+  /// No description provided for @truecallerContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with Truecaller'**
+  String get truecallerContinue;
+
+  /// No description provided for @truecallerNote.
+  ///
+  /// In en, this message translates to:
+  /// **'No OTP needed. Uses the number in your Truecaller.'**
+  String get truecallerNote;
+
+  /// No description provided for @orUseOtp.
+  ///
+  /// In en, this message translates to:
+  /// **'or get an OTP by SMS'**
+  String get orUseOtp;
+
+  /// No description provided for @truecallerFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Truecaller could not confirm your number. Please use OTP.'**
+  String get truecallerFailed;
+
+  /// No description provided for @consentNeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Please tick this box to continue'**
+  String get consentNeeded;
+
   /// No description provided for @invalidMobile.
   ///
   /// In en, this message translates to:

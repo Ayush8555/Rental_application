@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import '../data/repo.dart';
+import 'api.dart';
 import 'config.dart';
 
 enum OtpError { invalidNumber, tooMany, network, wrongCode, expired, unknown }
@@ -11,8 +13,9 @@ class OtpException implements Exception {
   final OtpError error;
 }
 
-/// Phone OTP. Firebase in staging/production; a local stand-in when the build
-/// has no Firebase config (dev only, the backend refuses it elsewhere).
+/// Phone OTP. By default our backend sends and checks the code (MSG91 live,
+/// a fixed dev code locally). Firebase phone auth when built with
+/// OTP_VIA=firebase and Firebase values.
 abstract class PhoneAuth {
   /// Starts verification; returns an opaque id for [confirm]. May complete
   /// on its own on Android (SMS auto-read), in which case [onAutoToken] fires.
@@ -20,7 +23,7 @@ abstract class PhoneAuth {
   Future<String> confirm(String verificationId, String code);
   Future<void> signOut();
 
-  static PhoneAuth create() => Config.hasFirebase ? FirebasePhoneAuth() : DevPhoneAuth();
+  static PhoneAuth create(Repo repo) => Config.otpVia == 'firebase' && Config.hasFirebase ? FirebasePhoneAuth() : ServerPhoneAuth(repo);
 }
 
 class FirebasePhoneAuth implements PhoneAuth {
@@ -79,15 +82,38 @@ class FirebasePhoneAuth implements PhoneAuth {
   Future<void> signOut() => _auth.signOut();
 }
 
-class DevPhoneAuth implements PhoneAuth {
+class ServerPhoneAuth implements PhoneAuth {
+  ServerPhoneAuth(this._repo);
+  final Repo _repo;
+
+  /// The "verification id" is just the 10-digit number.
   @override
-  Future<String> sendCode(String e164, {void Function(String idToken)? onAutoToken}) async => e164;
+  Future<String> sendCode(String e164, {void Function(String idToken)? onAutoToken}) async {
+    final number = e164.replaceFirst('+91', '');
+    try {
+      await _repo.otpSend(number);
+      return number;
+    } on ApiException catch (e) {
+      throw OtpException(_map(e));
+    }
+  }
 
   @override
   Future<String> confirm(String verificationId, String code) async {
-    if (!RegExp(r'^\d{6}$').hasMatch(code)) throw OtpException(OtpError.wrongCode);
-    return 'dev:$verificationId';
+    try {
+      return await _repo.otpVerify(verificationId, code);
+    } on ApiException catch (e) {
+      throw OtpException(_map(e));
+    }
   }
+
+  static OtpError _map(ApiException e) => switch (e.code) {
+        'WRONG_CODE' => OtpError.wrongCode,
+        'CODE_EXPIRED' => OtpError.expired,
+        'TOO_MANY_TRIES' || 'OTP_COOLDOWN' || 'RATE_LIMITED' => OtpError.tooMany,
+        'VALIDATION_FAILED' || 'BAD_REQUEST' => OtpError.invalidNumber,
+        _ => e.kind == ApiErrorKind.offline ? OtpError.network : (e.kind == ApiErrorKind.rateLimited ? OtpError.tooMany : OtpError.unknown),
+      };
 
   @override
   Future<void> signOut() async {}

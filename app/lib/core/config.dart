@@ -13,6 +13,11 @@ abstract final class Config {
   static const firebaseSenderId = String.fromEnvironment('FIREBASE_SENDER_ID');
   static const firebaseProjectId = String.fromEnvironment('FIREBASE_PROJECT_ID');
 
+  /// Who sends and checks the SMS OTP. "server" (default): our backend
+  /// (MSG91 live, fixed 123456 in dev). "firebase": Firebase phone auth,
+  /// needs Firebase values and the Blaze plan.
+  static const otpVia = String.fromEnvironment('OTP_VIA', defaultValue: 'server');
+
   /// Without Firebase values the app runs against a backend in AUTH_PROVIDER=dev
   /// mode, where any 6-digit code signs in. Release builds refuse this.
   static bool get hasFirebase => firebaseApiKey.isNotEmpty && firebaseAppId.isNotEmpty;

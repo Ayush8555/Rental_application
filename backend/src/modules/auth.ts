@@ -1,16 +1,18 @@
-import { randomUUID } from 'node:crypto';
+import { randomInt, randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import type { FastifyInstance } from 'fastify';
 import type { Deps } from '../deps.ts';
 import { ACCESS_TTL_SEC, currentUser, makeAppCheckGuard, requireUser, signAccessToken } from '../plugins/auth.ts';
 import { enforceLimit } from '../plugins/limits.ts';
-import { hmac } from '../lib/crypto.ts';
-import { badRequest, forbidden, unauthorized } from '../lib/errors.ts';
+import { hmac, safeEqual } from '../lib/crypto.ts';
+import { AppError, badRequest, forbidden, tooMany, unauthorized } from '../lib/errors.ts';
 import { newReferralCode, randomToken } from '../lib/ids.ts';
 import { isIndianMobile } from '../lib/phone.ts';
 import { DAY_MS } from '../lib/time.ts';
 import { parse } from '../lib/validate.ts';
 import { Prisma, type Db } from '../services/db.ts';
+import { hit } from '../services/redis.ts';
+import { issuePhoneProof, PHONE_PROOF_TTL_SEC } from '../services/phone-auth.ts';
 import { getSetting } from '../services/settings.ts';
 import { serializeMe } from './serializers.ts';
 
@@ -23,6 +25,22 @@ const loginBody = z
     referralCode: z.string().regex(/^[A-Z0-9]{5,10}$/).optional(),
   })
   .strict();
+
+const mobile = z.string().regex(/^[6-9]\d{9}$/, 'Enter a 10-digit mobile number');
+const otpSendBody = z.object({ phone: mobile }).strict();
+const otpVerifyBody = z.object({ phone: mobile, code: z.string().regex(/^\d{6}$/) }).strict();
+const truecallerBody = z
+  .object({
+    authorizationCode: z.string().min(4).max(512),
+    // RFC 7636: 43-128 unreserved characters.
+    codeVerifier: z.string().regex(/^[A-Za-z0-9\-._~]{43,128}$/),
+  })
+  .strict();
+
+const OTP_TTL_SEC = 300;
+const OTP_RESEND_SEC = 30;
+const OTP_MAX_TRIES = 5;
+const OTP_PER_PHONE_PER_HOUR = 5;
 
 const refreshBody = z.object({ refreshToken: z.string().min(20).max(200) }).strict();
 
@@ -115,6 +133,70 @@ export default async function authRoutes(app: FastifyInstance, deps: Deps) {
       needsProfile: !fresh.name || !fresh.cityId,
       user: serializeMe(fresh, await consentRequired(deps, fresh.id)),
     };
+  });
+
+  // ---------------------------------------------------------------- SMS OTP (our own)
+  // The code is made and checked here; the SMS provider only delivers it.
+  // Redis keys use an HMAC of the number, never the number itself.
+  const phoneKey = (e164: string) => hmac(deps.env.REFRESH_TOKEN_PEPPER, `otp:${e164}`);
+  const codeHash = (e164: string, code: string) => hmac(deps.env.REFRESH_TOKEN_PEPPER, `otp:${e164}:${code}`);
+
+  app.post('/auth/otp/send', { preHandler: appCheck }, async (req) => {
+    await enforceLimit(deps, 'auth-ip', req.ip, deps.env.RATE_LIMIT_AUTH_IP_PER_MIN, 60);
+    await enforceLimit(deps, 'auth-dev', req.deviceId, deps.env.RATE_LIMIT_AUTH_DEVICE_PER_MIN, 60);
+    const { phone } = parse(otpSendBody, req.body);
+    const sms = deps.sms;
+    if (!sms) throw badRequest('SMS sign-in is turned off right now', 'OTP_DISABLED');
+    const e164 = `+91${phone}`;
+    const k = phoneKey(e164);
+
+    const fresh = await deps.redis.set(`otp-cd:${k}`, '1', 'EX', OTP_RESEND_SEC, 'NX');
+    if (fresh !== 'OK') throw tooMany('Please wait a few seconds before asking for a new code', 'OTP_COOLDOWN');
+    await enforceLimit(deps, 'otp-phone', k, OTP_PER_PHONE_PER_HOUR, 3600, 'Too many codes for this number. Try again in an hour.');
+
+    const code = sms.fixedCode ?? String(randomInt(0, 1_000_000)).padStart(6, '0');
+    await deps.redis.set(`otp:${k}`, codeHash(e164, code), 'EX', OTP_TTL_SEC);
+    await deps.redis.del(`otp-n:${k}`);
+    if (!(await sms.send(e164, code))) {
+      await deps.redis.del(`otp:${k}`, `otp-cd:${k}`);
+      throw new AppError(503, 'SMS_FAILED', 'We could not send the SMS. Please try again.');
+    }
+    return { ok: true, resendInSec: OTP_RESEND_SEC, expiresInSec: OTP_TTL_SEC };
+  });
+
+  app.post('/auth/otp/verify', { preHandler: appCheck }, async (req) => {
+    await enforceLimit(deps, 'auth-ip', req.ip, deps.env.RATE_LIMIT_AUTH_IP_PER_MIN, 60);
+    await enforceLimit(deps, 'auth-dev', req.deviceId, deps.env.RATE_LIMIT_AUTH_DEVICE_PER_MIN, 60);
+    const { phone, code } = parse(otpVerifyBody, req.body);
+    const e164 = `+91${phone}`;
+    const k = phoneKey(e164);
+
+    const stored = await deps.redis.get(`otp:${k}`);
+    if (!stored) throw badRequest('This code has expired. Ask for a new one.', 'CODE_EXPIRED');
+    if (!safeEqual(stored, codeHash(e164, code))) {
+      const tries = await hit(deps.redis, `otp-n:${k}`, OTP_TTL_SEC);
+      if (tries >= OTP_MAX_TRIES) {
+        await deps.redis.del(`otp:${k}`);
+        throw tooMany('Too many wrong codes. Ask for a new one.', 'TOO_MANY_TRIES');
+      }
+      throw badRequest('That code is not right. Check the SMS and try again.', 'WRONG_CODE');
+    }
+    // Single use: only the request that deletes the key wins.
+    if ((await deps.redis.del(`otp:${k}`)) !== 1) throw badRequest('This code has expired. Ask for a new one.', 'CODE_EXPIRED');
+    await deps.redis.del(`otp-n:${k}`);
+    return { phoneToken: await issuePhoneProof(deps.redis, e164), expiresInSec: PHONE_PROOF_TTL_SEC };
+  });
+
+  // ---------------------------------------------------------------- Truecaller 1-tap
+  app.post('/auth/truecaller', { preHandler: appCheck }, async (req) => {
+    await enforceLimit(deps, 'auth-ip', req.ip, deps.env.RATE_LIMIT_AUTH_IP_PER_MIN, 60);
+    await enforceLimit(deps, 'auth-dev', req.deviceId, deps.env.RATE_LIMIT_AUTH_DEVICE_PER_MIN, 60);
+    const body = parse(truecallerBody, req.body);
+    if (!deps.truecaller.enabled) throw badRequest('Truecaller sign-in is turned off right now', 'TRUECALLER_DISABLED');
+    const phone = await deps.truecaller.verify(body.authorizationCode, body.codeVerifier);
+    if (!phone) throw unauthorized('Truecaller could not confirm your number. Use OTP instead.', 'TRUECALLER_FAILED');
+    if (!isIndianMobile(phone)) throw badRequest('Only Indian mobile numbers (+91) can sign in right now', 'PHONE_NOT_ALLOWED');
+    return { phoneToken: await issuePhoneProof(deps.redis, phone), expiresInSec: PHONE_PROOF_TTL_SEC };
   });
 
   app.post('/auth/refresh', async (req) => {

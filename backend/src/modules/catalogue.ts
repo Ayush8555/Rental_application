@@ -60,6 +60,8 @@ export default async function catalogueRoutes(app: FastifyInstance, deps: Deps) 
       features: s.features,
       limits: { contactsPerDay: s.limits.contactsPerDay, requestsPerDay: s.limits.requestsPerDay },
       playStoreUrl: deps.env.PLAY_STORE_URL,
+      // Which sign-in buttons the app may show.
+      login: { truecaller: deps.truecaller.enabled, smsOtp: deps.sms !== null },
     };
   });
 }

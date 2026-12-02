@@ -30,6 +30,11 @@ android {
         versionCode = flutter.versionCode
         versionName = flutter.versionName
         manifestPlaceholders["appLinkHost"] = "www.rentnook.in"
+        // Truecaller client id is public (bound to package + signing cert in
+        // the Truecaller console). Pass it with -PtruecallerClientId=... or the
+        // TRUECALLER_CLIENT_ID env var; empty means the button stays hidden.
+        manifestPlaceholders["truecallerClientId"] =
+            (project.findProperty("truecallerClientId") as String?) ?: System.getenv("TRUECALLER_CLIENT_ID") ?: ""
     }
 
     flavorDimensions += "env"

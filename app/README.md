@@ -9,9 +9,17 @@ flutter pub get
 flutter run --flavor dev --dart-define=API_URL=http://10.0.2.2:4000
 ```
 
-With no Firebase values the app signs in through the backend's dev mode:
-any 10-digit number, any 6-digit code. The backend must run with
-`AUTH_PROVIDER=dev`, which it refuses outside development.
+Sign-in: the backend sends and checks the SMS OTP itself. With
+`SMS_PROVIDER=dev` (development only) nothing is sent and the code is always
+`123456`. Build with `--dart-define=OTP_VIA=firebase` to use Firebase phone
+auth instead (needs the Firebase values and the Blaze plan).
+
+Truecaller 1-tap (Android): register the app at
+sdk-console-noneu.truecaller.com with the package name and signing SHA-1,
+then build with `-PtruecallerClientId=<id>` (or the `TRUECALLER_CLIENT_ID`
+env var) and set the same id as `TRUECALLER_CLIENT_ID` on the backend. The
+button only shows when both are set and the phone has Truecaller with a
+verified account; everyone else gets the SMS OTP.
 
 ## Staging / production builds
 

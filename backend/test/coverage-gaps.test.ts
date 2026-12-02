@@ -81,9 +81,13 @@ describe('config safety', () => {
     expect(() =>
       loadEnv({ ...good, JWT_ACCESS_SECRET: 'change-me'.repeat(8), NODE_ENV: 'staging', AUTH_PROVIDER: 'firebase', STORAGE_DRIVER: 's3', FIREBASE_PROJECT_ID: 'p' }),
     ).toThrow(/JWT_ACCESS_SECRET/);
-    const live = { ...good, NODE_ENV: 'production', AUTH_PROVIDER: 'firebase', STORAGE_DRIVER: 's3', FIREBASE_PROJECT_ID: 'p', PUSH_PROVIDER: 'fcm', CAPTCHA_PROVIDER: 'turnstile', APP_CHECK_ENFORCE: 'true' };
+    const live = { ...good, NODE_ENV: 'production', AUTH_PROVIDER: 'firebase', STORAGE_DRIVER: 's3', FIREBASE_PROJECT_ID: 'p', PUSH_PROVIDER: 'fcm', CAPTCHA_PROVIDER: 'turnstile', APP_CHECK_ENFORCE: 'true', SMS_PROVIDER: 'off' };
     // Chat messages are encrypted with their own key; production will not start without it.
     expect(() => loadEnv({ ...live, CHAT_DATA_KEY: undefined })).toThrow(/CHAT_DATA_KEY/);
+    // The dev SMS stand-in (fixed code) never runs live; MSG91 needs its key and template.
+    const key = Buffer.alloc(32, 3).toString('base64');
+    expect(() => loadEnv({ ...live, CHAT_DATA_KEY: key, SMS_PROVIDER: 'dev' })).toThrow(/SMS_PROVIDER/);
+    expect(() => loadEnv({ ...live, CHAT_DATA_KEY: key, SMS_PROVIDER: 'msg91' })).toThrow(/MSG91_AUTH_KEY/);
     const ok = loadEnv({ ...live, CHAT_DATA_KEY: Buffer.alloc(32, 3).toString('base64') });
     expect(ok.APP_CHECK_ENFORCE).toBe(true);
   });

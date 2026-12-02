@@ -41,6 +41,8 @@ abstract final class PhosphorIconsRegular {
   static const crosshair = IconData(0xe1d6, fontFamily: 'PhosphorRegular', matchTextDirection: true);
   static const currencyInr = IconData(0xe558, fontFamily: 'PhosphorRegular', matchTextDirection: true);
   static const deviceMobile = IconData(0xe1e0, fontFamily: 'PhosphorRegular', matchTextDirection: true);
+  static const phoneCall = IconData(0xe3ba, fontFamily: 'PhosphorRegular', matchTextDirection: true);
+  static const chatText = IconData(0xe17a, fontFamily: 'PhosphorRegular', matchTextDirection: true);
   static const fileText = IconData(0xe23a, fontFamily: 'PhosphorRegular', matchTextDirection: true);
   static const gameController = IconData(0xe26e, fontFamily: 'PhosphorRegular', matchTextDirection: true);
   static const gift = IconData(0xe276, fontFamily: 'PhosphorRegular', matchTextDirection: true);

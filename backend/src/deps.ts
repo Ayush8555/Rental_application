@@ -6,6 +6,8 @@ import { Notifier } from './services/notify.ts';
 import { createAppCheck, createPhoneAuth, type AppCheck, type PhoneAuth } from './services/phone-auth.ts';
 import { createPush, type Push } from './services/push.ts';
 import { createRedis, type RedisClient } from './services/redis.ts';
+import { createSmsOtp, type SmsOtp } from './services/sms.ts';
+import { createTruecaller, type Truecaller } from './services/truecaller.ts';
 import { createStorage, type Storage } from './services/storage.ts';
 import { ChatHub } from './services/chat-hub.ts';
 import type { Jobs } from './jobs/queue.ts';
@@ -19,6 +21,8 @@ export interface Deps {
   storage: Storage;
   phoneAuth: PhoneAuth;
   appCheck: AppCheck;
+  truecaller: Truecaller;
+  sms: SmsOtp | null;
   push: Push;
   captcha: Captcha;
   notifier: Notifier;
@@ -35,8 +39,10 @@ export function createDeps(env: Env, jobs: Jobs, log?: FastifyBaseLogger): Deps 
     db,
     redis,
     storage: createStorage(env),
-    phoneAuth: createPhoneAuth(env),
+    phoneAuth: createPhoneAuth(env, redis),
     appCheck: createAppCheck(env),
+    truecaller: createTruecaller(env),
+    sms: createSmsOtp(env),
     push,
     captcha: createCaptcha(env),
     notifier: new Notifier(db, push),
