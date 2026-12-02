@@ -4,6 +4,7 @@ import '../theme/icons.dart';
 import '../core/api.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/tokens.dart';
+import 'motion.dart';
 
 // ---------------------------------------------------------------- buttons
 
@@ -47,7 +48,8 @@ class Btn extends StatelessWidget {
             ),
             child: child,
           );
-    return full && kind != BtnKind.text ? SizedBox(width: double.infinity, child: btn) : btn;
+    final sized = full && kind != BtnKind.text ? SizedBox(width: double.infinity, child: btn) : btn;
+    return Pressable(onTap: loading ? null : onPressed, child: sized);
   }
 }
 
@@ -98,7 +100,7 @@ class Skeleton extends StatelessWidget {
   final double? width;
   final double radius;
   @override
-  Widget build(BuildContext context) => Container(height: height, width: width, decoration: BoxDecoration(color: C.placeholder, borderRadius: BorderRadius.circular(radius)));
+  Widget build(BuildContext context) => Shimmer(child: Container(height: height, width: width, decoration: BoxDecoration(color: C.placeholder, borderRadius: BorderRadius.circular(radius))));
 }
 
 /// Grey blocks in the shape of the list rows (no spinners on lists).
@@ -129,7 +131,7 @@ class EmptyState extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.all(S.s6),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Icon(icon, size: 40, color: C.primary),
+          Float(child: Icon(icon, size: 40, color: C.primary)),
           const SizedBox(height: S.s3),
           Text(text, style: T.body15),
           if (action != null) ...[const SizedBox(height: S.s4), Btn(action!, onPressed: onAction, full: false)],
@@ -208,11 +210,14 @@ class CardBox extends StatelessWidget {
   final EdgeInsets padding;
   final VoidCallback? onTap;
   @override
-  Widget build(BuildContext context) => Material(
-        color: C.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.card), side: const BorderSide(color: C.line)),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(onTap: onTap, child: Padding(padding: padding, child: child)),
+  Widget build(BuildContext context) => Pressable(
+        onTap: onTap,
+        child: Material(
+          color: C.surface,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.card), side: const BorderSide(color: C.line)),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(onTap: withTick(onTap), child: Padding(padding: padding, child: child)),
+        ),
       );
 }
 

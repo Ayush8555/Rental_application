@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../theme/icons.dart';
@@ -8,6 +11,7 @@ import '../l10n/app_localizations.dart';
 import '../state/app_state.dart';
 import '../theme/tokens.dart';
 import 'common.dart';
+import 'motion.dart';
 import 'sign_in_sheet.dart';
 
 String rentText(L l, ListingCard c) {
@@ -20,20 +24,25 @@ String rentText(L l, ListingCard c) {
 /// List card: photo left, title (2 lines), area · distance, price, verified,
 /// save. Same component on Home, Search, Saved and Shop.
 class ItemCard extends ConsumerWidget {
-  const ItemCard(this.item, {super.key, this.trailing});
+  const ItemCard(this.item, {super.key, this.trailing, this.index = 0});
   final ListingCard item;
   final Widget? trailing;
+
+  /// Position in the list, so cards arrive one after another.
+  final int index;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = L.of(context);
     final saved = ref.watch(savedIdsProvider).contains(item.id);
     final place = [item.areaName, if (item.distanceKm != null) l.kmAway(km(item.distanceKm!))].join(' · ');
-    return CardBox(
+    return FadeSlideIn(
+      index: index,
+      child: CardBox(
       padding: const EdgeInsets.all(S.s3),
       onTap: () => context.push('/item/${item.id}'),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        SizedBox(width: 84, child: Photo(item.thumbnail, icon: categoryIcon(item.categoryIcon), ratio: 1, radius: R.input)),
+        SizedBox(width: 84, child: Hero(tag: 'photo-${item.id}', child: Photo(item.thumbnail, icon: categoryIcon(item.categoryIcon), ratio: 1, radius: R.input))),
         const SizedBox(width: S.s3),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -54,6 +63,7 @@ class ItemCard extends ConsumerWidget {
         ),
         trailing ?? SaveButton(id: item.id, saved: saved),
       ]),
+      ),
     );
   }
 }
@@ -69,9 +79,10 @@ class SaveButton extends ConsumerWidget {
     return IconButton(
       tooltip: saved ? l.saved : l.save,
       constraints: const BoxConstraints(minWidth: S.touch, minHeight: S.touch),
-      icon: Icon(saved ? PhosphorIconsFill.heart : PhosphorIconsRegular.heart, color: saved ? C.accent : C.ink2),
+      icon: PopHeart(saved: saved, filled: PhosphorIconsFill.heart, empty: PhosphorIconsRegular.heart),
       onPressed: () async {
         if (!ref.read(sessionProvider).signedIn) return showSignInSheet(context);
+        unawaited(HapticFeedback.lightImpact());
         final ids = ref.read(savedIdsProvider.notifier);
         ids.set(id, !saved); // optimistic
         try {

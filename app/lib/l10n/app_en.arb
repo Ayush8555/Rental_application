@@ -455,5 +455,9 @@
       }
     }
   },
-  "noPaymentsYet": "No payments yet. When you buy a plan or a boost, it shows up here with its status."
+  "noPaymentsYet": "No payments yet. When you buy a plan or a boost, it shows up here with its status.",
+  "greetMorning": "Good morning",
+  "greetAfternoon": "Good afternoon",
+  "greetEvening": "Good evening",
+  "searchFor": "Search "
 }

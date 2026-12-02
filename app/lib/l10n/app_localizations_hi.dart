@@ -1143,4 +1143,16 @@ class LHi extends L {
   @override
   String get noPaymentsYet =>
       'अभी कोई भुगतान नहीं। प्लान या बूस्ट खरीदने पर वह यहाँ अपनी स्थिति के साथ दिखेगा।';
+
+  @override
+  String get greetMorning => 'सुप्रभात';
+
+  @override
+  String get greetAfternoon => 'नमस्ते';
+
+  @override
+  String get greetEvening => 'शुभ संध्या';
+
+  @override
+  String get searchFor => 'खोजें: ';
 }

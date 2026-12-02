@@ -1146,4 +1146,16 @@ class LEn extends L {
   @override
   String get noPaymentsYet =>
       'No payments yet. When you buy a plan or a boost, it shows up here with its status.';
+
+  @override
+  String get greetMorning => 'Good morning';
+
+  @override
+  String get greetAfternoon => 'Good afternoon';
+
+  @override
+  String get greetEvening => 'Good evening';
+
+  @override
+  String get searchFor => 'Search ';
 }

@@ -2184,6 +2184,30 @@ abstract class L {
   /// In en, this message translates to:
   /// **'No payments yet. When you buy a plan or a boost, it shows up here with its status.'**
   String get noPaymentsYet;
+
+  /// No description provided for @greetMorning.
+  ///
+  /// In en, this message translates to:
+  /// **'Good morning'**
+  String get greetMorning;
+
+  /// No description provided for @greetAfternoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Good afternoon'**
+  String get greetAfternoon;
+
+  /// No description provided for @greetEvening.
+  ///
+  /// In en, this message translates to:
+  /// **'Good evening'**
+  String get greetEvening;
+
+  /// No description provided for @searchFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Search '**
+  String get searchFor;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

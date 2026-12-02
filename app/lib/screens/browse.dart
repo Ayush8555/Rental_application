@@ -15,6 +15,7 @@ import '../l10n/app_localizations.dart';
 import '../state/app_state.dart';
 import '../theme/tokens.dart';
 import '../widgets/common.dart';
+import '../widgets/motion.dart';
 import '../widgets/item_card.dart';
 import '../widgets/sign_in_sheet.dart';
 
@@ -42,11 +43,11 @@ class AppShell extends ConsumerWidget {
           shell.goBranch(b, initialLocation: b == shell.currentIndex);
         },
         destinations: [
-          NavigationDestination(icon: const Icon(PhosphorIconsRegular.house), selectedIcon: const Icon(PhosphorIconsFill.house, color: C.primary), label: l.navHome),
-          NavigationDestination(icon: const Icon(PhosphorIconsRegular.magnifyingGlass), selectedIcon: const Icon(PhosphorIconsBold.magnifyingGlass, color: C.primary), label: l.navSearch),
-          if (lister) NavigationDestination(icon: const Icon(PhosphorIconsRegular.package), selectedIcon: const Icon(PhosphorIconsFill.package, color: C.primary), label: l.navMyItems),
-          NavigationDestination(icon: const Icon(PhosphorIconsRegular.heart), selectedIcon: const Icon(PhosphorIconsFill.heart, color: C.primary), label: l.navSaved),
-          NavigationDestination(icon: const Icon(PhosphorIconsRegular.user), selectedIcon: const Icon(PhosphorIconsFill.user, color: C.primary), label: l.navProfile),
+          NavigationDestination(icon: const Icon(PhosphorIconsRegular.house), selectedIcon: const _Bounce(Icon(PhosphorIconsFill.house, color: C.primary)), label: l.navHome),
+          NavigationDestination(icon: const Icon(PhosphorIconsRegular.magnifyingGlass), selectedIcon: const _Bounce(Icon(PhosphorIconsBold.magnifyingGlass, color: C.primary)), label: l.navSearch),
+          if (lister) NavigationDestination(icon: const Icon(PhosphorIconsRegular.package), selectedIcon: const _Bounce(Icon(PhosphorIconsFill.package, color: C.primary)), label: l.navMyItems),
+          NavigationDestination(icon: const Icon(PhosphorIconsRegular.heart), selectedIcon: const _Bounce(Icon(PhosphorIconsFill.heart, color: C.primary)), label: l.navSaved),
+          NavigationDestination(icon: const Icon(PhosphorIconsRegular.user), selectedIcon: const _Bounce(Icon(PhosphorIconsFill.user, color: C.primary)), label: l.navProfile),
         ],
       ),
     );
@@ -176,7 +177,11 @@ class _HomeState extends ConsumerState<HomeScreen> {
                 SliverToBoxAdapter(
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(S.screen, S.s2, S.screen, 0),
-                    child: Text(l.homeHeadline, style: T.h1),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      FadeSlideIn(child: Text(_greeting(l, ref.watch(sessionProvider).me?.name), style: T.secondary.copyWith(fontSize: 15))),
+                      const SizedBox(height: S.s1),
+                      FadeSlideIn(index: 1, child: Text(l.homeHeadline, style: T.h1)),
+                    ]),
                   ),
                 ),
                 SliverToBoxAdapter(
@@ -188,7 +193,14 @@ class _HomeState extends ConsumerState<HomeScreen> {
                       child: Row(children: [
                         const Icon(PhosphorIconsRegular.magnifyingGlass, color: C.ink2),
                         const SizedBox(width: S.s3),
-                        Expanded(child: Text(l.searchHint, style: T.body15.copyWith(color: C.ink2), overflow: TextOverflow.ellipsis)),
+                        Expanded(
+                          child: RotatingText(
+                            prefix: l.searchFor,
+                            // Category names from the server, so the hint always matches what is on offer.
+                            words: [for (final c in cats.value ?? const <Category>[]) hindi ? c.label(true) : c.label(false).toLowerCase()],
+                            style: T.body15.copyWith(color: C.ink2),
+                          ),
+                        ),
                       ]),
                     ),
                   ),
@@ -253,7 +265,7 @@ class _HomeState extends ConsumerState<HomeScreen> {
                     sliver: SliverList.separated(
                       itemCount: _items.length,
                       separatorBuilder: (_, _) => const SizedBox(height: S.s3),
-                      itemBuilder: (_, i) => ItemCard(_items[i]),
+                      itemBuilder: (_, i) => ItemCard(_items[i], index: i),
                     ),
                   ),
               ]),
@@ -550,7 +562,7 @@ class _SearchState extends ConsumerState<SearchScreen> {
                             padding: const EdgeInsets.fromLTRB(S.screen, 0, S.screen, S.s6),
                             itemCount: _items.length,
                             separatorBuilder: (_, _) => const SizedBox(height: S.s3),
-                            itemBuilder: (_, i) => ItemCard(_items[i]),
+                            itemBuilder: (_, i) => ItemCard(_items[i], index: i),
                           ),
                         ),
         ),
@@ -724,7 +736,7 @@ class _ItemBodyState extends ConsumerState<_ItemBody> {
       ]),
       body: ListView(padding: const EdgeInsets.only(bottom: 96), children: [
         if (d.images.isEmpty)
-          Photo(null, icon: categoryIcon(d.categoryIcon), radius: 0)
+          Hero(tag: 'photo-${d.id}', child: Photo(null, icon: categoryIcon(d.categoryIcon), radius: 0))
         else
           AspectRatio(
             aspectRatio: 4 / 3,
@@ -734,7 +746,7 @@ class _ItemBodyState extends ConsumerState<_ItemBody> {
                 onPageChanged: (i) => setState(() => _page = i),
                 itemBuilder: (_, i) => GestureDetector(
                   onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => _Zoom(d.images, i))),
-                  child: Photo(d.images[i], radius: 0),
+                  child: i == 0 ? Hero(tag: 'photo-${d.id}', child: Photo(d.images[i], radius: 0)) : Photo(d.images[i], radius: 0),
                 ),
               ),
               if (d.images.length > 1)
@@ -968,7 +980,7 @@ class SavedScreen extends ConsumerWidget {
               padding: const EdgeInsets.all(S.screen),
               itemCount: items.length,
               separatorBuilder: (_, _) => const SizedBox(height: S.s3),
-              itemBuilder: (_, i) => ItemCard(items[i]),
+              itemBuilder: (_, i) => ItemCard(items[i], index: i),
             ),
           );
         },
@@ -979,3 +991,24 @@ class SavedScreen extends ConsumerWidget {
 
 // Shared helper for share links (used by share card too).
 Future<void> shareText(String text) => SharePlus.instance.share(ShareParams(text: text));
+
+String _greeting(L l, String? name) {
+  final h = DateTime.now().hour;
+  final g = h < 12 ? l.greetMorning : h < 17 ? l.greetAfternoon : l.greetEvening;
+  final first = name?.trim().split(RegExp(r'\s+')).first;
+  return first == null || first.isEmpty ? g : '$g, $first';
+}
+
+/// Selected tab icon pops once when it gets selected.
+class _Bounce extends StatelessWidget {
+  const _Bounce(this.child);
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+        tween: Tween(begin: reduceMotion(context) ? 1 : 0.6, end: 1),
+        duration: const Duration(milliseconds: 520),
+        curve: Curves.elasticOut,
+        builder: (_, v, child) => Transform.scale(scale: v, child: child),
+        child: child,
+      );
+}
