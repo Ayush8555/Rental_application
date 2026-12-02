@@ -30,6 +30,7 @@
     "@fastify/formbody": "9.0.2",
     "@fastify/helmet": "13.2.0",
     "@fastify/rate-limit": "11.3.0",
+    "@fastify/websocket": "11.3.7",
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",
     "@sentry/node": "11.19.0",

@@ -70,6 +70,8 @@ model User {
   deletion        DeletionRequest?
   contactsMade    ContactEvent[]   @relation("ContactSeeker")
   contactsGot     ContactEvent[]   @relation("ContactOwner")
+  chatsAsSeeker   Chat[]           @relation("ChatSeeker")
+  chatsAsOwner    Chat[]           @relation("ChatOwner")
 
   @@index([cityId])
   @@index([status])
@@ -480,6 +482,7 @@ model Listing {
   images    ListingImage[]
   favorites Favorite[]
   reports   Report[]
+  chats     Chat[]
   boosts    Boost[]
   contacts  ContactEvent[]
 
@@ -811,4 +814,44 @@ model Broadcast {
   status      String    @default("QUEUED")
   createdAt   DateTime  @default(now())
   finishedAt  DateTime?
+}
+
+// ---------------------------------------------------------------- in-app chat
+
+// One chat per seeker per listing. Message text is AES-GCM encrypted with
+// CHAT_DATA_KEY, so a database dump alone does not show conversations.
+model Chat {
+  id            String        @id @default(uuid()) @db.Uuid
+  listingId     String        @db.Uuid
+  listing       Listing       @relation(fields: [listingId], references: [id])
+  seekerId      String        @db.Uuid
+  seeker        User          @relation("ChatSeeker", fields: [seekerId], references: [id])
+  ownerId       String        @db.Uuid
+  owner         User          @relation("ChatOwner", fields: [ownerId], references: [id])
+  seekerUnread  Int           @default(0)
+  ownerUnread   Int           @default(0)
+  lastMessageAt DateTime?
+  createdAt     DateTime      @default(now())
+  messages      ChatMessage[]
+
+  @@unique([listingId, seekerId])
+  @@index([seekerId, lastMessageAt])
+  @@index([ownerId, lastMessageAt])
+}
+
+model ChatMessage {
+  id        String    @id @default(uuid()) @db.Uuid
+  chatId    String    @db.Uuid
+  chat      Chat      @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  senderId  String    @db.Uuid
+  // Made by the phone; a retry with the same id does not send twice.
+  clientId  String    @db.Uuid
+  bodyEnc   String
+  // Scam words were found; the other person sees a warning under it.
+  warn      Boolean   @default(false)
+  createdAt DateTime  @default(now())
+  seenAt    DateTime?
+
+  @@unique([senderId, clientId])
+  @@index([chatId, createdAt])
 }

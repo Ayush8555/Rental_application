@@ -81,7 +81,10 @@ describe('config safety', () => {
     expect(() =>
       loadEnv({ ...good, JWT_ACCESS_SECRET: 'change-me'.repeat(8), NODE_ENV: 'staging', AUTH_PROVIDER: 'firebase', STORAGE_DRIVER: 's3', FIREBASE_PROJECT_ID: 'p' }),
     ).toThrow(/JWT_ACCESS_SECRET/);
-    const ok = loadEnv({ ...good, NODE_ENV: 'production', AUTH_PROVIDER: 'firebase', STORAGE_DRIVER: 's3', FIREBASE_PROJECT_ID: 'p', PUSH_PROVIDER: 'fcm', CAPTCHA_PROVIDER: 'turnstile', APP_CHECK_ENFORCE: 'true' });
+    const live = { ...good, NODE_ENV: 'production', AUTH_PROVIDER: 'firebase', STORAGE_DRIVER: 's3', FIREBASE_PROJECT_ID: 'p', PUSH_PROVIDER: 'fcm', CAPTCHA_PROVIDER: 'turnstile', APP_CHECK_ENFORCE: 'true' };
+    // Chat messages are encrypted with their own key; production will not start without it.
+    expect(() => loadEnv({ ...live, CHAT_DATA_KEY: undefined })).toThrow(/CHAT_DATA_KEY/);
+    const ok = loadEnv({ ...live, CHAT_DATA_KEY: Buffer.alloc(32, 3).toString('base64') });
     expect(ok.APP_CHECK_ENFORCE).toBe(true);
   });
   it('error messages name variables but never print their values', () => {

@@ -7,6 +7,7 @@ import { createAppCheck, createPhoneAuth, type AppCheck, type PhoneAuth } from '
 import { createPush, type Push } from './services/push.ts';
 import { createRedis, type RedisClient } from './services/redis.ts';
 import { createStorage, type Storage } from './services/storage.ts';
+import { ChatHub } from './services/chat-hub.ts';
 import type { Jobs } from './jobs/queue.ts';
 
 // Everything a route or job needs, built once at start-up. Tests build their
@@ -22,15 +23,17 @@ export interface Deps {
   captcha: Captcha;
   notifier: Notifier;
   jobs: Jobs;
+  chatHub: ChatHub;
 }
 
 export function createDeps(env: Env, jobs: Jobs, log?: FastifyBaseLogger): Deps {
   const db = createDb(env.DATABASE_URL, env.DB_POOL_MAX);
   const push = createPush(env, log);
+  const redis = createRedis(env.REDIS_URL);
   return {
     env,
     db,
-    redis: createRedis(env.REDIS_URL),
+    redis,
     storage: createStorage(env),
     phoneAuth: createPhoneAuth(env),
     appCheck: createAppCheck(env),
@@ -38,5 +41,6 @@ export function createDeps(env: Env, jobs: Jobs, log?: FastifyBaseLogger): Deps 
     captcha: createCaptcha(env),
     notifier: new Notifier(db, push),
     jobs,
+    chatHub: new ChatHub(redis),
   };
 }

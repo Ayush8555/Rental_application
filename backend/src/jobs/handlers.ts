@@ -186,6 +186,8 @@ export async function runAccountDeletion(deps: Deps, now = new Date()) {
       await tx.idVerification.deleteMany({ where: { userId } });
       await tx.upload.deleteMany({ where: { userId } });
       await tx.contactEvent.deleteMany({ where: { OR: [{ seekerId: userId }, { ownerId: userId }] } });
+      // Their chats go too, for both sides: the other person cannot reply to a deleted account anyway.
+      await tx.chat.deleteMany({ where: { OR: [{ seekerId: userId }, { ownerId: userId }] } });
       await tx.report.updateMany({ where: { reporterId: userId }, data: { note: null } });
       // Payments stay for tax records, without the screenshot.
       await tx.payment.updateMany({ where: { userId }, data: { screenshotKey: null, anonymised: true } });
@@ -235,7 +237,9 @@ export async function runRetention(deps: Deps, now = new Date()) {
   await db.adminSession.deleteMany({ where: { expiresAt: { lte: addDays(now, -30) } } });
   await db.notification.deleteMany({ where: { createdAt: { lte: addDays(now, -180) } } });
   await db.contactEvent.deleteMany({ where: { createdAt: { lte: addDays(now, -400) } } });
-  return { proofs: proofs.length, idDocs: docs.length, uploads: orphans.length, searchLogs: searches.count };
+  // Chats with no message for 180 days (Privacy Policy). Messages go with them (cascade).
+  const chats = await db.chat.deleteMany({ where: { OR: [{ lastMessageAt: { lte: addDays(now, -180) } }, { lastMessageAt: null, createdAt: { lte: addDays(now, -7) } }] } });
+  return { proofs: proofs.length, idDocs: docs.length, uploads: orphans.length, searchLogs: searches.count, chats: chats.count };
 }
 
 export async function runRequestsAutoclose(deps: Deps) {

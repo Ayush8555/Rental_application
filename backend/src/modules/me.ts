@@ -47,6 +47,7 @@ export async function startDeletion(deps: Deps, userId: string, source: 'app' | 
     await tx.deviceToken.deleteMany({ where: { userId } });
     return created;
   });
+  await deps.chatHub.kickEverywhere(userId);
   // The deletion job itself runs daily and picks this up (jobs/account-deletion.ts).
   return req;
 }

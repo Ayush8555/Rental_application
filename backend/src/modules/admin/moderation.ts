@@ -36,6 +36,7 @@ export async function blockUser(deps: Deps, userId: string, why: string, actor: 
     await tx.deviceToken.deleteMany({ where: { userId } });
     await audit(tx, actor, 'user.block', 'User', userId, { status: before.status }, { status: 'BLOCKED', reason: why });
   });
+  await deps.chatHub.kickEverywhere(userId);
 }
 
 export default async function adminModerationRoutes(app: FastifyInstance, deps: Deps) {

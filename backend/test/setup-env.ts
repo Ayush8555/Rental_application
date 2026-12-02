@@ -10,6 +10,7 @@ process.env.REFRESH_TOKEN_PEPPER = 'test-pepper-test-pepper-test-pepper-test-pep
 process.env.ADMIN_SESSION_SECRET = 'test-admin-session-test-admin-session-test-admin';
 process.env.CSRF_SECRET = 'test-csrf-secret-test-csrf-secret-test-csrf-secret';
 process.env.TOTP_ENC_KEY = Buffer.alloc(32, 7).toString('base64');
+process.env.CHAT_DATA_KEY = Buffer.alloc(32, 9).toString('base64');
 process.env.URL_SIGNING_SECRET = 'test-url-signing-test-url-signing-test-url-sign';
 process.env.ADMIN_ORIGIN = 'http://admin.test';
 process.env.APP_BASE_URL = 'http://api.test';

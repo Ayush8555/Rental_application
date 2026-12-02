@@ -27,6 +27,8 @@ const schema = z
     CSRF_SECRET: z.string().min(32),
     // 32 bytes, base64. Encrypts admin TOTP secrets at rest.
     TOTP_ENC_KEY: z.string().min(40),
+    // 32 random bytes, base64. Encrypts chat messages at rest. Required on staging/production.
+    CHAT_DATA_KEY: z.string().min(40).optional(),
     // Signs local-storage URLs (dev only) and share-card links.
     URL_SIGNING_SECRET: z.string().min(32),
 
@@ -83,6 +85,9 @@ const schema = z
     }
     if (env.STORAGE_DRIVER !== 's3') {
       ctx.addIssue({ code: 'custom', path: ['STORAGE_DRIVER'], message: 'must be s3 outside dev/test' });
+    }
+    if (!env.CHAT_DATA_KEY) {
+      ctx.addIssue({ code: 'custom', path: ['CHAT_DATA_KEY'], message: 'required' });
     }
     if (!env.FIREBASE_PROJECT_ID) {
       ctx.addIssue({ code: 'custom', path: ['FIREBASE_PROJECT_ID'], message: 'required' });
