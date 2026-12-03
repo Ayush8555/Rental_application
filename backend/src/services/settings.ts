@@ -84,7 +84,7 @@ export const defaults: { [K in SettingKey]: SettingValue<K> } = {
     newAccountListingsFirstDay: 3,
     broadcastsPerDay: 3,
   },
-  moderation: { reviewNewItems: false },
+  moderation: { reviewNewItems: true },
   features: { whatsappButton: true },
   app: { minVersion: '1.0.0', latestVersion: '1.0.0' },
   boostOptions: [

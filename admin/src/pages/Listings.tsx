@@ -138,7 +138,7 @@ export function ListingsPage() {
           title={acting.action === 'reject' ? 'Send back to the lister' : acting.action === 'hide' ? 'Hide this item' : 'Remove this item'}
           body={<p>“{acting.l.title}” — the lister sees this reason.</p>}
           reasonLabel="Reason"
-          reasons={acting.action === 'reject' ? ['Photos are not of the real item', 'Price looks wrong', 'Not allowed on RentNook', 'Please add more details'] : ['Reported as a scam', 'Banned item', 'Fake or copied photos']}
+          reasons={acting.action === 'reject' ? ['Photos are not of the real item', 'Price looks wrong', 'Not allowed on Quickett Rentals', 'Please add more details'] : ['Reported as a scam', 'Banned item', 'Fake or copied photos']}
           confirmLabel={acting.action === 'reject' ? 'Send back' : humanize(acting.action)}
           danger={acting.action === 'remove'}
           onClose={() => setActing(null)}

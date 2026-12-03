@@ -16,6 +16,7 @@ import { Prisma, type Chat, type ChatMessage, type User } from '../services/db.t
 import { imageUrl, ratingOf } from './serializers.ts';
 import { asDate, BOOK_AHEAD_DAYS, MAX_DAYS, OPEN, rentalDays, suggestRent, todayIst, ymd } from './rentals.ts';
 import { DAY_MS } from '../lib/time.ts';
+import { track } from '../services/activity.ts';
 
 // In-app chat between a seeker and the owner of a listing (docs/CHAT_PLAN.md).
 // Every route checks that the caller is one of the two people in the chat;
@@ -33,7 +34,7 @@ const firstName = (u: Pick<User, 'name'>) => u.name?.trim().split(/\s+/)[0] ?? '
 const rupeesText = (paise: number) => `₹${(paise / 100).toLocaleString('en-IN')}`;
 const prettyDay = (d: Date) => d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
 
-function chatKey(deps: Deps) {
+export function chatKey(deps: Deps) {
   // Live servers must set CHAT_DATA_KEY (config refuses to start without it).
   // Locally a key is derived so nobody has to set one up to try chat.
   if (deps.env.CHAT_DATA_KEY) return deps.env.CHAT_DATA_KEY;
@@ -138,6 +139,7 @@ export default async function chatRoutes(app: FastifyInstance, deps: Deps) {
       await enforceLimit(deps, 'chat-new', user.id, NEW_CHATS_PER_DAY, 24 * 3600, 'You have started a lot of chats today. Please try again tomorrow.');
       try {
         chat = await deps.db.chat.create({ data: { listingId, seekerId: user.id, ownerId: l.userId } });
+        track(deps, user.id, 'CHAT_START', { listingId, otherUserId: l.userId, chatId: chat.id });
       } catch (e) {
         // Two taps at once: the unique index lets only one through; use it.
         if (!(e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002')) throw e;
@@ -301,6 +303,7 @@ export default async function chatRoutes(app: FastifyInstance, deps: Deps) {
       'Is it free on these dates?',
     ];
     const msg = await postMessage({ chat, me, otherId, sender: user, clientId: body.clientId, text: lines.join('\n'), extra: { requestStart: start, requestEnd: end } });
+    track(deps, user.id, 'BOOKING_REQUEST', { listingId: chat.listingId, otherUserId: otherId, chatId: chat.id });
     return serializeMessage(msg, user.id);
   });
 

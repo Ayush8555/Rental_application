@@ -1,9 +1,10 @@
+import { BRAND, LogoMark } from './Logo';
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import {
   ChartBar, Gift, CurrencyInr, ClipboardText, Tag, Ticket, Package, Flag, Users, MapPin, SquaresFour, Megaphone, Image,
-  ChartLineUp, Gear, IdentificationCard, UserGear, ListChecks, SignOut, Key, MagnifyingGlass, House, Moon, Sun, SidebarSimple, Keyboard,
+  ChartLineUp, Gear, IdentificationCard, UserGear, ListChecks, SignOut, Key, MagnifyingGlass, Moon, Sun, SidebarSimple, Keyboard,
 } from '@phosphor-icons/react';
 import { api } from '../lib/api';
 import { SkeletonRows } from './ui';
@@ -188,8 +189,8 @@ export function Layout() {
     <div className={`shell ${narrow ? 'narrow' : ''}`}>
       <nav className="side" aria-label="Main">
         <div className="brand">
-          <span className="mark"><House size={14} weight="bold" color="#281818" /></span>
-          <span className="txt">RentNook</span>
+          <span className="mark"><LogoMark size={18} /></span>
+          <span className="txt">{BRAND}</span>
           <small>admin</small>
         </div>
         {items.map((i, n) => {

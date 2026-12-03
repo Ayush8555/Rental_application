@@ -10,6 +10,7 @@ import { activeSubscription } from '../modules/subscription-state.ts';
 import { audienceWhere } from '../modules/admin/ops.ts';
 import { notifyWaitlist } from './city.ts';
 import type { JobName } from './queue.ts';
+import { ACTIVITY_KEEP_DAYS } from '../services/activity.ts';
 
 const REMINDER_DAYS = [7, 3, 1];
 const SYSTEM = { id: null, type: 'system' as const };
@@ -171,6 +172,7 @@ export async function runAccountDeletion(deps: Deps, now = new Date()) {
     }
 
     await db.$transaction(async (tx) => {
+      await tx.userActivity.deleteMany({ where: { userId } });
       await tx.listingImage.deleteMany({ where: { listing: { userId } } });
       await tx.listing.updateMany({
         where: { userId },
@@ -237,6 +239,7 @@ export async function runRetention(deps: Deps, now = new Date()) {
   await db.session.deleteMany({ where: { OR: [{ expiresAt: { lte: addDays(now, -7) } }, { revokedAt: { lte: addDays(now, -30) } }] } });
   await db.adminSession.deleteMany({ where: { expiresAt: { lte: addDays(now, -30) } } });
   await db.notification.deleteMany({ where: { createdAt: { lte: addDays(now, -180) } } });
+  await db.userActivity.deleteMany({ where: { createdAt: { lte: addDays(now, -ACTIVITY_KEEP_DAYS) } } });
   await db.contactEvent.deleteMany({ where: { createdAt: { lte: addDays(now, -400) } } });
   // Chats with no message for 180 days (Privacy Policy). Messages go with them (cascade).
   const chats = await db.chat.deleteMany({ where: { OR: [{ lastMessageAt: { lte: addDays(now, -180) } }, { lastMessageAt: null, createdAt: { lte: addDays(now, -7) } }] } });

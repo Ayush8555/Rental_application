@@ -149,7 +149,7 @@ export default async function adminOpsRoutes(app: FastifyInstance, deps: Deps) {
         ...data.planRevenue.map((p) => ['plan_revenue', p.plan, p.count, p.paise / 100].map(csvCell).join(',')),
       ];
       await audit(deps.db, actorOf(req), 'insights.export', 'Insights', null, null, { days: q.days });
-      reply.header('Content-Type', 'text/csv; charset=utf-8').header('Content-Disposition', 'attachment; filename="rentnook-insights.csv"');
+      reply.header('Content-Type', 'text/csv; charset=utf-8').header('Content-Disposition', 'attachment; filename="quickett-insights.csv"');
       return lines.join('\n');
     }
     return data;

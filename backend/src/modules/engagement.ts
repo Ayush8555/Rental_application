@@ -10,6 +10,7 @@ import { parse } from '../lib/validate.ts';
 import { Prisma } from '../services/db.ts';
 import { getSetting } from '../services/settings.ts';
 import { cardInclude, serializeCard } from './serializers.ts';
+import { track } from '../services/activity.ts';
 
 const idParam = z.object({ listingId: z.uuid() }).strict();
 const userParam = z.object({ userId: z.uuid() }).strict();
@@ -60,6 +61,7 @@ export default async function engagementRoutes(app: FastifyInstance, deps: Deps)
     if (count >= 500) throw badRequest('Your saved list is full. Remove a few items first.', 'FAVORITES_FULL');
     try {
       await deps.db.favorite.create({ data: { userId: user.id, listingId } });
+      track(deps, user.id, 'SAVE_ITEM', { listingId, otherUserId: l.userId });
     } catch (err) {
       if (!isDup(err)) throw err;
     }
@@ -120,6 +122,7 @@ export default async function engagementRoutes(app: FastifyInstance, deps: Deps)
         await deps.notifier.toUser(updated.userId, 'LISTING_HIDDEN', { title: updated.title }, { listingId: updated.id });
       }
     }
+    track(deps, user.id, 'REPORT', { listingId: body.listingId ?? null, otherUserId: ownerId });
     return { ok: true, message: 'Thanks for telling us. We will check it.' };
   });
 

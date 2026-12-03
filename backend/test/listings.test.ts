@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { closeCtx, giveActivePlan, login, loginWithProfile, makeListing, makeUserDirect, resetDb, seedBasics, setupCtx, type Ctx } from './helpers.ts';
+import { closeCtx, giveActivePlan, login, loginWithProfile, makeListing, makeUserDirect, resetDb, seedBasics, setupCtx, type Ctx, setReview } from './helpers.ts';
 
 let ctx: Ctx;
 let base: Awaited<ReturnType<typeof seedBasics>>;
@@ -68,6 +68,7 @@ describe('create and edit', () => {
   });
 
   it('goes live with a plan and respects the limit', async () => {
+    await setReview(ctx.deps, false);
     const s = await loginWithProfile(ctx, base.city.id);
     await giveActivePlan(ctx.deps, s.userId, 1);
     await ctx.deps.db.user.update({ where: { id: s.userId }, data: { createdAt: new Date(Date.now() - 3 * 86_400_000) } });
@@ -101,6 +102,7 @@ describe('create and edit', () => {
   });
 
   it('owner can mark rented out, available, pause and delete', async () => {
+    await setReview(ctx.deps, false);
     const s = await loginWithProfile(ctx, base.city.id);
     await giveActivePlan(ctx.deps, s.userId, 5);
     const l = await makeListing(ctx.deps, s.userId, { cityId: base.city.id, areaId: base.area.id, categoryId: base.cameras.id });

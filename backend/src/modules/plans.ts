@@ -12,6 +12,7 @@ import type { Payment, Plan, Subscription, User } from '../services/db.ts';
 import { getSetting, getSettings } from '../services/settings.ts';
 import { assertEligible, checkCoupon, isFreePlan, planOnSale, snapshot, startBoost, startSubscription, timesTaken } from './billing.ts';
 import { activeSubscription, listingCapacity } from './subscription-state.ts';
+import { track } from '../services/activity.ts';
 
 const subscribeBody = z
   .object({
@@ -177,6 +178,7 @@ export default async function planRoutes(app: FastifyInstance, deps: Deps) {
       } else {
         await deps.notifier.toUser(user.id, 'PLAN_ACTIVATED', { plan: sub.planName, date: sub.endsAt!.toISOString().slice(0, 10) });
       }
+      track(deps, user.id, 'PLAN_BUY');
       return { subscription: serializeSubscription(sub), payment: null };
     }
 
@@ -195,6 +197,7 @@ export default async function planRoutes(app: FastifyInstance, deps: Deps) {
       couponId: coupon?.coupon.id ?? null,
       subscriptionId: sub.id,
     });
+    track(deps, user.id, 'PLAN_BUY');
     return { subscription: serializeSubscription(sub), payment: { ...serializePayment({ ...payment, subscription: sub }), upi: await upiDetails(deps, payment) } };
   });
 
@@ -249,12 +252,14 @@ export default async function planRoutes(app: FastifyInstance, deps: Deps) {
         const boost = await tx.boost.create({ data: { listingId: id, cityId: listing.cityId, userId: user.id, days: body.days, viaCredit: true } });
         return { boostId: boost.id, ...(await startBoost(tx, boost.id)) };
       });
+      track(deps, user.id, 'BOOST_BUY', { listingId: id });
       return { boost: { id: result.boostId, status: result.status, endsAt: result.endsAt?.toISOString() ?? null }, payment: null };
     }
 
     await assertPendingRoom(deps, user.id);
     const boost = await deps.db.boost.create({ data: { listingId: id, cityId: listing.cityId, userId: user.id, days: body.days } });
     const payment = await createPayment(deps, user, { purpose: 'BOOST', listPricePaise: option.pricePaise, discountPaise: 0, couponId: null, boostId: boost.id });
+    track(deps, user.id, 'BOOST_BUY', { listingId: id });
     return { boost: { id: boost.id, status: boost.status, endsAt: null }, payment: { ...serializePayment(payment), upi: await upiDetails(deps, payment) } };
   });
 }

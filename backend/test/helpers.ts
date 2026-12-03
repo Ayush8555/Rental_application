@@ -178,3 +178,9 @@ export async function stepUp(ctx: Ctx, a: AdminSessionInfo) {
   const r = await ctx.http().post('/admin/auth/step-up').set(a.headers).send({ code: await totp(ctx, a.secret) });
   if (r.status !== 200) throw new Error(`step-up ${r.status} ${JSON.stringify(r.body)}`);
 }
+
+// New items wait for review by default. Tests of the "goes live at once" mode switch it off.
+export async function setReview(deps: Deps, reviewNewItems: boolean) {
+  await deps.db.setting.upsert({ where: { key: 'moderation' }, create: { key: 'moderation', value: { reviewNewItems } }, update: { value: { reviewNewItems } } });
+  clearSettingsCache();
+}

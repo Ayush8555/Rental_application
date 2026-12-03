@@ -15,6 +15,7 @@ import { hit } from '../services/redis.ts';
 import { issuePhoneProof, PHONE_PROOF_TTL_SEC } from '../services/phone-auth.ts';
 import { getSetting } from '../services/settings.ts';
 import { serializeMe } from './serializers.ts';
+import { track } from '../services/activity.ts';
 
 const REFRESH_TTL_MS = 60 * DAY_MS;
 
@@ -128,6 +129,7 @@ export default async function authRoutes(app: FastifyInstance, deps: Deps) {
 
     await deps.db.user.update({ where: { id: user.id }, data: { lastSeenAt: new Date() } });
     const tokens = await issueSession(deps, user.id, req.deviceId, req.appVersion);
+    track(deps, user.id, 'LOGIN', { deviceId: req.deviceId });
     const fresh = await deps.db.user.findUniqueOrThrow({ where: { id: user.id }, include: { city: true } });
     return {
       accessToken: tokens.accessToken,
@@ -253,6 +255,7 @@ export default async function authRoutes(app: FastifyInstance, deps: Deps) {
       await deps.db.session.updateMany({ where: { familyId: session.familyId, revokedAt: null }, data: { revokedAt: new Date() } });
     }
     if (body.fcmToken) await deps.db.deviceToken.deleteMany({ where: { userId: user.id, fcmToken: body.fcmToken } });
+    track(deps, user.id, 'LOGOUT', { deviceId: req.deviceId });
     return { ok: true };
   });
 }

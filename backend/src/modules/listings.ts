@@ -12,13 +12,14 @@ import { cleanListingText } from '../lib/text-filter.ts';
 import { DAY_MS, istDay } from '../lib/time.ts';
 import { parse } from '../lib/validate.ts';
 import { suggestRent } from './rentals.ts';
-import { Prisma, type Category, type City, type ListingStatus } from '../services/db.ts';
+import { Prisma, type Category, type City, type Listing, type ListingStatus } from '../services/db.ts';
 import { getSetting, getSettings } from '../services/settings.ts';
 import { claimUploads } from './uploads.ts';
 import { listingCapacity } from './subscription-state.ts';
 import { moderationFlags } from './moderation.ts';
 import { searchGen, shared } from '../lib/cache.ts';
 import { cardInclude, serializeCard, serializeDetail, serializeOwnListing, type Origin } from './serializers.ts';
+import { track } from '../services/activity.ts';
 
 // ---------------------------------------------------------------- input rules (section 14)
 
@@ -105,6 +106,15 @@ const minRent = (d?: number | null, w?: number | null, m?: number | null) => {
   const values = [d, w, m].filter((v): v is number => typeof v === 'number');
   return values.length ? Math.min(...values) : null;
 };
+
+// True when an edit changes what people judge the item by.
+function bigChange(existing: Listing, data: Prisma.ListingUpdateInput, categoryId: string | undefined, imagesChanged: boolean) {
+  if (imagesChanged) return true;
+  if (data.title !== undefined && data.title !== existing.title) return true;
+  if (data.description !== undefined && data.description !== existing.description) return true;
+  if (categoryId !== undefined && categoryId !== existing.categoryId) return true;
+  return (['rentDayPaise', 'rentWeekPaise', 'rentMonthPaise'] as const).some((k) => data[k] !== undefined && data[k] !== existing[k]);
+}
 
 // Decides where a submitted item goes: LIVE, REVIEW, or back to DRAFT with a reason.
 async function decideStatus(deps: Deps, userId: string, flags: string[], excludeListingId?: string) {
@@ -255,6 +265,7 @@ export default async function listingRoutes(app: FastifyInstance, deps: Deps) {
       return created;
     });
 
+    track(deps, user.id, 'LISTING_CREATE', { listingId: listing.id, categoryId: listing.categoryId });
     return {
       listing: await serializeOwnListing(deps.storage, listing),
       warnings: title.removed || description.removed ? ['CONTACT_REMOVED'] : [],
@@ -317,12 +328,14 @@ export default async function listingRoutes(app: FastifyInstance, deps: Deps) {
       }
     }
 
+    let imagesChanged = false;
     let newUploads: Awaited<ReturnType<typeof claimUploads>> | null = null;
     if (body.imageIds) {
       const current = await deps.db.listingImage.findMany({ where: { listingId: id } });
       const keep = new Set(current.map((c) => c.id));
       // imageIds may mix existing image ids and new upload ids.
       const fresh = body.imageIds.filter((x) => !keep.has(x));
+      imagesChanged = fresh.length > 0 || current.length !== body.imageIds.length;
       newUploads = await claimUploads(deps, user.id, fresh, 'listing');
       if (newUploads.some((u) => u.status === 'ATTACHED')) throw badRequest('A photo is already used on another item', 'UPLOAD_USED');
       if (body.imageIds.length === 0 && existing.status !== 'DRAFT') throw badRequest('Add at least one photo', 'NO_PHOTOS');
@@ -349,7 +362,9 @@ export default async function listingRoutes(app: FastifyInstance, deps: Deps) {
         data.status = 'DRAFT';
         data.hiddenReason = 'NEEDS_PLAN';
         message = DRAFT_MESSAGES.NEEDS_PLAN!;
-      } else if (flags.length && existing.status === 'LIVE') {
+      } else if (existing.status === 'LIVE' && (flags.length || ((await getSetting(deps.db, 'moderation')).reviewNewItems && bigChange(existing, data, body.categoryId, imagesChanged)))) {
+        // With review on, what people judge an item by (title, text, photos,
+        // category, price) is checked again before it is shown.
         data.status = 'REVIEW';
         message = 'Saved. We will check the changes shortly.';
       }
@@ -382,6 +397,7 @@ export default async function listingRoutes(app: FastifyInstance, deps: Deps) {
         include: { ...cardInclude, images: { orderBy: { sortOrder: 'asc' } }, city: true },
       });
     });
+    track(deps, user.id, 'LISTING_EDIT', { listingId: id, categoryId: updated.categoryId });
     return { listing: await serializeOwnListing(deps.storage, updated), warnings: removed ? ['CONTACT_REMOVED'] : [], message };
   });
 
@@ -558,6 +574,8 @@ export default async function listingRoutes(app: FastifyInstance, deps: Deps) {
 
     // Insights log (no user id, ever). First page only so paging does not inflate numbers.
     if (offset === 0 && (text || q.category)) {
+      // Separate per-person history for staff (Activity tab); kept 180 days.
+      track(deps, req.user?.id, 'SEARCH', { query: text, categoryId: q.category ?? null, cityId: city.id, resultCount: total });
       void deps.db.searchLog
         // Digit runs are dropped so a number typed into search never lands in insights.
         .create({ data: { cityId: city.id, query: text?.toLowerCase().replace(/\d{5,}/g, '#').slice(0, 60) ?? null, categoryId: q.category ?? null, resultCount: total } })
@@ -618,7 +636,10 @@ export default async function listingRoutes(app: FastifyInstance, deps: Deps) {
     // One view per viewer per day.
     if (!isOwner) {
       const fresh = await deps.redis.set(`view:${id}:${viewerKey(req)}:${istDay()}`, '1', 'EX', 26 * 3600, 'NX');
-      if (fresh === 'OK') await deps.db.listing.update({ where: { id }, data: { viewCount: { increment: 1 } } });
+      if (fresh === 'OK') {
+        await deps.db.listing.update({ where: { id }, data: { viewCount: { increment: 1 } } });
+        track(deps, req.user?.id, 'VIEW_ITEM', { listingId: id, otherUserId: l.userId, categoryId: l.categoryId });
+      }
     }
     const saved = req.user ? !!(await deps.db.favorite.findUnique({ where: { userId_listingId: { userId: req.user.id, listingId: id } } })) : false;
     const origin = q.lat !== undefined && q.lng !== undefined ? { lat: roundCoord(q.lat), lng: roundCoord(q.lng) } : null;
@@ -666,6 +687,7 @@ export default async function listingRoutes(app: FastifyInstance, deps: Deps) {
       }
     }
 
+    track(deps, user.id, 'WHATSAPP_TAP', { listingId: l.id, otherUserId: l.userId });
     const phone = (l.whatsappPhone ?? l.user.phone).replace('+', '');
     const link = `${deps.env.PUBLIC_WEB_URL}/i/${l.shortId}`;
     const text = `Hi, I saw your "${l.title}" on Quickett Rentals (${link}). Is it available?`;

@@ -67,7 +67,7 @@ export function PushPage() {
         <div className="card stack">
           <span className="muted">Preview</span>
           <div className="card stack" style={{ background: 'var(--background)' }}>
-            <strong className="small">RentNook · now</strong>
+            <strong className="small">Quickett Rentals · now</strong>
             <strong>{title || 'Title'}</strong>
             <span className="small">{body || 'Message text'}</span>
           </div>

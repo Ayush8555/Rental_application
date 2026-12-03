@@ -79,6 +79,7 @@ model User {
   reviewsWritten  Review[]         @relation("ReviewAuthor")
   reviewsGot      Review[]         @relation("ReviewSubject")
   chatsAsOwner    Chat[]           @relation("ChatOwner")
+  activities      UserActivity[]
 
   @@index([cityId])
   @@index([status])
@@ -980,4 +981,45 @@ model Banner {
   updatedAt   DateTime   @updatedAt
 
   @@index([isActive, startsAt, endsAt])
+}
+
+// ---------------------------------------------------------------- user activity (admin "Activity" tab)
+
+enum ActivityType {
+  LOGIN
+  LOGOUT
+  SEARCH
+  VIEW_ITEM
+  SAVE_ITEM
+  CHAT_START
+  BOOKING_REQUEST
+  WHATSAPP_TAP
+  LISTING_CREATE
+  LISTING_EDIT
+  REPORT
+  PLAN_BUY
+  BOOST_BUY
+  ITEM_REQUEST
+}
+
+// What a person did in the app, for staff. Never holds phone numbers or message
+// text; search words have digit runs removed. Deleted after 180 days.
+model UserActivity {
+  id          String       @id @default(uuid()) @db.Uuid
+  userId      String       @db.Uuid
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type        ActivityType
+  listingId   String?      @db.Uuid
+  otherUserId String?      @db.Uuid
+  chatId      String?      @db.Uuid
+  query       String?
+  categoryId  String?      @db.Uuid
+  cityId      String?      @db.Uuid
+  resultCount Int?
+  deviceId    String?
+  createdAt   DateTime     @default(now())
+
+  @@index([userId, createdAt])
+  @@index([userId, type, createdAt])
+  @@index([createdAt])
 }

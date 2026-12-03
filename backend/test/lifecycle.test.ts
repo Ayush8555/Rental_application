@@ -2,7 +2,7 @@ import sharp from 'sharp';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { runAccountDeletion, runRetention, runRequestsAutoclose } from '../src/jobs/handlers.ts';
 import { addDays } from '../src/lib/time.ts';
-import { adminLogin, APP_CHECK, closeCtx, giveActivePlan, login, loginWithProfile, makeListing, makeUserDirect, newDevice, resetDb, seedBasics, setupCtx, type Ctx } from './helpers.ts';
+import { adminLogin, APP_CHECK, closeCtx, giveActivePlan, login, loginWithProfile, makeListing, makeUserDirect, newDevice, resetDb, seedBasics, setupCtx, type Ctx, setReview } from './helpers.ts';
 
 let ctx: Ctx;
 let base: Awaited<ReturnType<typeof seedBasics>>;
@@ -33,6 +33,7 @@ describe('account deletion (P4-01, P4-02)', () => {
   });
 
   it('hides items at once, logs out, and the job really removes the data', async () => {
+    await setReview(ctx.deps, false);
     const s = await loginWithProfile(ctx, base.city.id, 'Kavita Rao');
     await giveActivePlan(ctx.deps, s.userId);
     await ctx.deps.db.user.update({ where: { id: s.userId }, data: { createdAt: addDays(new Date(), -5) } });

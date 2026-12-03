@@ -6,6 +6,7 @@ import { badRequest, forbidden, notFound } from '../../lib/errors.ts';
 import { maskPhone } from '../../lib/phone.ts';
 import { parse } from '../../lib/validate.ts';
 import { audit } from '../../services/audit.ts';
+import { enforceLimit } from '../../plugins/limits.ts';
 import type { Prisma } from '../../services/db.ts';
 import { snapshot, startSubscription } from '../billing.ts';
 import { blockUser } from './moderation.ts';
@@ -79,6 +80,7 @@ export default async function adminUserRoutes(app: FastifyInstance, deps: Deps) 
   app.post('/admin/users/:id/reveal-phone', { preHandler: requireAdmin }, async (req) => {
     const { id } = parse(idParams, req.params);
     const { why } = parse(z.object({ why: reason }).strict(), req.body);
+    await enforceLimit(deps, 'adm-reveal', req.admin!.id, 40, 3600, 'You have looked up many numbers. Try again in a while.');
     const u = await deps.db.user.findUnique({ where: { id }, select: { phone: true, status: true } });
     if (!u || u.status === 'DELETED') throw notFound();
     await audit(deps.db, actorOf(req), 'user.reveal_phone', 'User', id, null, { why });

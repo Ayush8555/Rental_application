@@ -38,9 +38,11 @@ why we need it, how long we keep it and how you can control it. We follow the Di
 <tr><td>ID photo (optional)</td><td>Only if you ask for the verified badge</td><td>Our Super admin only</td></tr>
 <tr><td>Device data (push token, an app-specific device id)</td><td>To send notifications and to stop misuse of free offers</td><td>No one</td></tr>
 <tr><td>Crash reports and usage counts</td><td>To fix bugs and to see which searches find nothing</td><td>Our team, in aggregate</td></tr>
+<tr><td>What you do in the app: sign-ins, searches, items you open or save, who you start a chat with and about which item, booking requests, reports</td><td>To help you when you contact support, to stop scams and misuse, and to understand what people look for</td><td>Our admin team. Numbers typed into search are removed before saving.</td></tr>
+<tr><td>Chat messages</td><td>So the two of you can talk about an item</td><td>Only the two people in the chat. If one of you reports the other, our Super admin may read that chat to check the report; each time is recorded with the reason.</td></tr>
 </table>
 <p>We do <strong>not</strong> collect Aadhaar or PAN numbers, date of birth, bank details, contacts, SMS or call logs.
-Searches are logged without your user id.</p>
+Search counts for insights are kept without your user id; your own search history is kept with your account for 180 days (section 5).</p>
 
 <h2>2. Consent</h2>
 <p>When you sign up you tick a box agreeing to this policy. We store the version and time of that consent. You can
@@ -66,6 +68,7 @@ private storage area and are opened only through short-lived links. Every admin 
 <tr><td>ID photos</td><td>30 days after the badge decision</td></tr>
 <tr><td>Security and access logs</td><td>1 year</td></tr>
 <tr><td>Search logs (no user id)</td><td>12 months</td></tr>
+<tr><td>Your app activity (sign-ins, searches, items opened, chats started)</td><td>180 days, or until you delete your account</td></tr>
 <tr><td>Backups</td><td>30 days rolling</td></tr>
 </table>
 

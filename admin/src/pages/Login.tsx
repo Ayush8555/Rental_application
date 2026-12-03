@@ -1,6 +1,6 @@
+import { BRAND, LogoMark } from '../components/Logo';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router';
-import { ShieldCheck, House } from '@phosphor-icons/react';
 import { api, ApiError, setCsrf } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { Button, Field, Input } from '../components/ui';
@@ -14,7 +14,7 @@ export function safeNext(raw: string | null) {
 function Brand() {
   return (
     <div className="brand">
-      <ShieldCheck size={26} weight="duotone" color="var(--primary)" /> RentNook Admin
+      <LogoMark size={26} /> {BRAND} Admin
     </div>
   );
 }
@@ -115,7 +115,7 @@ function TwoFactor({ onDone }: { onDone: () => Promise<void> }) {
       <div className="card login-card stack-lg">
         <Brand />
         <h1>Enter your code</h1>
-        <p className="muted">Open your authenticator app and type the 6-digit code for RentNook Admin. Lost your phone? Use one of your backup codes.</p>
+        <p className="muted">Open your authenticator app and type the 6-digit code for Quickett Rentals Admin. Lost your phone? Use one of your backup codes.</p>
         <CodeBox value={code} onChange={setCode} onEnter={submit} />
         {error && <div className="notice notice-error" role="alert">{error}</div>}
         <Button full loading={busy} disabled={!ok} onClick={submit}>
@@ -265,7 +265,7 @@ export function AcceptInvitePage() {
 function LoginSide() {
   return (
     <aside className="login-side" aria-hidden="true">
-      <div className="brand-line"><span className="mark"><House size={14} weight="bold" color="#281818" /></span> RentNook</div>
+      <div className="brand-line"><span className="mark"><LogoMark size={18} /></span> {BRAND}</div>
       <div className="pitch">
         <h2>Staff panel</h2>
         <p>Check UPI payments, review new items and handle reports for every city we run in.</p>

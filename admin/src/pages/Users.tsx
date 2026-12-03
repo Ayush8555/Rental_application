@@ -6,7 +6,9 @@ import { confetti } from '../lib/confetti';
 import { useAuth } from '../lib/auth';
 import { ago, date, dateTime, humanize, rupees } from '../lib/format';
 import { PageHead } from '../components/Layout';
-import { Button, ConfirmDialog, Dialog, Empty, ErrorNote, Field, Input, Pager, Pill, Select, SkeletonRows, Textarea, useToast } from '../components/ui';
+import { Phone } from '@phosphor-icons/react';
+import { Button, ConfirmDialog, Dialog, Empty, ErrorNote, Field, Input, Pager, Pill, Select, SkeletonRows, Tabs, Textarea, useToast } from '../components/ui';
+import { ActivityTab, ChatsTab, InterestsTab } from './UserActivity';
 import { useCities } from './Dashboard';
 
 const initials = (n: string | null) => (n ?? '?').trim().split(/\s+/).slice(0, 2).map((p) => p[0]?.toUpperCase() ?? '').join('') || '?';
@@ -125,6 +127,7 @@ export function UserDetailPage() {
   const [dialog, setDialog] = useState<'block' | 'unblock' | 'give' | 'reveal' | null>(null);
   const [cancelSub, setCancelSub] = useState<string | null>(null);
   const [revealed, setRevealed] = useState<string | null>(null);
+  const [tab, setTab] = useState<'overview' | 'activity' | 'interests' | 'chats'>('overview');
   const refresh = () => qc.invalidateQueries({ queryKey: ['user', id] });
 
   if (q.isError) return <ErrorNote error={q.error} onRetry={() => q.refetch()} />;
@@ -138,13 +141,27 @@ export function UserDetailPage() {
         {u.status === 'ACTIVE' && <Button variant="danger-outline" onClick={() => setDialog('block')}>Block</Button>}
         {u.status === 'BLOCKED' && <Button variant="secondary" onClick={() => setDialog('unblock')}>Unblock</Button>}
       </PageHead>
-      <div className="split">
+      <Tabs
+        value={tab}
+        onChange={setTab}
+        items={[
+          { value: 'overview', label: 'Overview' },
+          { value: 'activity', label: 'Activity' },
+          { value: 'interests', label: 'Interested in' },
+          { value: 'chats', label: 'Chats' },
+        ]}
+      />
+      <div className="split" style={{ marginTop: 'var(--s4)' }}>
         <div className="stack-lg">
+          {tab === 'activity' && <ActivityTab userId={u.id} />}
+          {tab === 'interests' && <InterestsTab userId={u.id} />}
+          {tab === 'chats' && <ChatsTab userId={u.id} />}
+          {tab === 'overview' && (<>
           <div className="card stack">
             <h3>Items</h3>
             {u.listings.length ? (
               <table className="table">
-                <thead><tr><th>Title</th><th>Status</th><th className="right">Views</th><th className="right">Chats</th><th className="right">Reports</th></tr></thead>
+                <thead><tr><th>Title</th><th>Status</th><th className="right">Views</th><th className="right">WhatsApp taps</th><th className="right">Reports</th></tr></thead>
                 <tbody>
                   {u.listings.map((l) => (
                     <tr key={l.id}><td>{l.title}</td><td><Pill status={l.status} /></td><td className="right num">{l.viewCount}</td><td className="right num">{l.waClickCount}</td><td className="right num">{l.reportCount}</td></tr>
@@ -186,6 +203,7 @@ export function UserDetailPage() {
               </table>
             ) : <p className="muted">No payments.</p>}
           </div>
+          </>)}
         </div>
         <div className="card stack">
           <h3>Profile</h3>
@@ -195,7 +213,12 @@ export function UserDetailPage() {
             <dt>Number</dt>
             <dd className="num">
               {revealed ?? u.phoneMasked}{' '}
-              {!revealed && u.status !== 'DELETED' && <Button size="sm" variant="text" onClick={() => setDialog('reveal')}>Show</Button>}
+              {!revealed && u.status !== 'DELETED' && <Button size="sm" variant="text" onClick={() => setDialog('reveal')}>Show &amp; call</Button>}
+              {revealed && (
+                <a className="btn btn-secondary btn-sm call-btn" href={`tel:${revealed}`}>
+                  <Phone size={14} weight="bold" /> Call
+                </a>
+              )}
             </dd>
             <dt>Language</dt><dd>{u.language === 'hi' ? 'Hindi' : 'English'}</dd>
             <dt>Type</dt><dd>{u.isLister ? 'Lister' : 'Seeker'}</dd>
@@ -217,7 +240,7 @@ export function UserDetailPage() {
           onConfirm={async (reason) => { await api(`/admin/users/${u.id}/unblock`, { body: { reason } }); toast('Account unblocked'); void refresh(); }} />
       )}
       {dialog === 'reveal' && (
-        <ConfirmDialog title="Show full number" body={<p>This is recorded in the audit log with your name.</p>} reasonLabel="Why do you need it?" confirmLabel="Show number" onClose={() => setDialog(null)}
+        <ConfirmDialog title="Show full number" body={<p>This is recorded in the audit log with your name.</p>} reasonLabel="Why do you need it?" reasons={['Calling the lister about an item', 'Checking a report', 'Payment issue']} confirmLabel="Show number" onClose={() => setDialog(null)}
           onConfirm={async (why) => { const r = await api<{ phone: string }>(`/admin/users/${u.id}/reveal-phone`, { body: { why } }); setRevealed(r.phone); }} />
       )}
       {cancelSub && (

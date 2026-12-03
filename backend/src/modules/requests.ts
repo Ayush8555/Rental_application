@@ -10,6 +10,7 @@ import { cleanListingText } from '../lib/text-filter.ts';
 import { startOfIstDay, istDay } from '../lib/time.ts';
 import { parse } from '../lib/validate.ts';
 import { getSetting } from '../services/settings.ts';
+import { track } from '../services/activity.ts';
 
 const body = z
   .object({
@@ -60,6 +61,7 @@ export default async function requestRoutes(app: FastifyInstance, deps: Deps) {
       await deps.notifier.toUser(l.id, 'ITEM_REQUEST', { text: text.slice(0, 40), category: category.name }, { requestId: request.id });
     }
     await deps.db.itemRequest.update({ where: { id: request.id }, data: { notifiedCount: listers.length } });
+    track(deps, user.id, 'ITEM_REQUEST', { categoryId: category.id, cityId: user.cityId, query: text });
     return { id: request.id, notified: listers.length };
   });
 
