@@ -96,6 +96,7 @@ final citiesProvider = FutureProvider<List<City>>((ref) => ref.watch(repoProvide
 final categoriesProvider = FutureProvider<List<Category>>((ref) => ref.watch(repoProvider).categories());
 final settingsProvider = FutureProvider<PublicSettings>((ref) => ref.watch(repoProvider).settings());
 final areasProvider = FutureProvider.family<List<Area>, String>((ref, cityId) => ref.watch(repoProvider).areas(cityId));
+final bannersProvider = FutureProvider.family<({List<AppBanner> items, AppBanner? poster}), String>((ref, cityId) => ref.watch(repoProvider).banners(cityId));
 final featuredProvider = FutureProvider.family<List<ListingCard>, String>((ref, cityId) => ref.watch(repoProvider).featured(cityId));
 final listingProvider = FutureProvider.family<ListingDetail, String>((ref, id) => ref.watch(repoProvider).listing(id));
 final favoritesProvider = FutureProvider<Page<ListingCard>>((ref) => ref.watch(repoProvider).favorites());

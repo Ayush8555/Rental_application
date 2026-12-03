@@ -16,6 +16,7 @@ import '../l10n/app_localizations.dart';
 import '../state/app_state.dart';
 import '../theme/tokens.dart';
 import '../chat/chat_data.dart';
+import '../widgets/banners.dart';
 import '../widgets/common.dart';
 import 'rentals.dart' show BookedDates, RatingLine;
 import '../widgets/motion.dart';
@@ -73,6 +74,7 @@ class _HomeState extends ConsumerState<HomeScreen> {
   bool _loading = true, _more = false, _offline = false;
   Object? _error;
   String? _cityId;
+  String? _posterShown;
   final _scroll = ScrollController();
 
   @override
@@ -94,6 +96,7 @@ class _HomeState extends ConsumerState<HomeScreen> {
       final p = await ref.read(repoProvider).search({'city': city, 'sort': 'newest', 'limit': 20});
       ref.read(savedIdsProvider.notifier).seed(p.items);
       ref.invalidate(featuredProvider(city));
+      ref.invalidate(bannersProvider(city));
       setState(() {
         _items
           ..clear()
@@ -109,6 +112,13 @@ class _HomeState extends ConsumerState<HomeScreen> {
     } finally {
       if (mounted) setState(() => _loading = false);
     }
+  }
+
+  /// A moment after the screen settles, and only once per phone.
+  Future<void> _showPoster(AppBanner poster) async {
+    await Future<void>.delayed(const Duration(milliseconds: 900));
+    if (!mounted || !(ModalRoute.of(context)?.isCurrent ?? false)) return;
+    await showPosterOnce(context, ref, poster);
   }
 
   Future<void> _loadMore() async {
@@ -141,6 +151,12 @@ class _HomeState extends ConsumerState<HomeScreen> {
     final city = ref.watch(citiesProvider).value?.where((c) => c.id == cityId).firstOrNull;
     final cats = ref.watch(categoriesProvider);
     final featured = cityId == null ? null : ref.watch(featuredProvider(cityId));
+    final banners = cityId == null ? null : ref.watch(bannersProvider(cityId)).value;
+    final poster = banners?.poster;
+    if (poster != null && _posterShown != poster.id) {
+      _posterShown = poster.id;
+      unawaited(_showPoster(poster));
+    }
     final unread = ref.watch(sessionProvider).signedIn ? ref.watch(notificationsProvider).value?.unread ?? 0 : 0;
 
     return Scaffold(
@@ -225,6 +241,13 @@ class _HomeState extends ConsumerState<HomeScreen> {
                     ),
                   ),
                 ),
+                if ((banners?.items ?? const []).isNotEmpty)
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: S.s4),
+                      child: FadeSlideIn(index: 2, child: BannerCarousel(banners!.items, key: ValueKey(banners.items.map((b) => b.id).join()))),
+                    ),
+                  ),
                 SliverToBoxAdapter(child: SectionTitle(l.categories)),
                 SliverToBoxAdapter(
                   child: cats.when(

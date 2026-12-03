@@ -41,8 +41,8 @@ model User {
   referees       User[]     @relation("Referrals")
   idVerified     Boolean    @default(false)
   // Running total of ratings received, so profiles do not count reviews on every view.
-  ratingSum       Int              @default(0)
-  ratingCount     Int              @default(0)
+  ratingSum      Int        @default(0)
+  ratingCount    Int        @default(0)
   // Referral reward days earned while the user had no active plan; added
   // to the next plan that starts.
   rewardDaysBank Int        @default(0)
@@ -939,4 +939,45 @@ model Review {
 
   @@unique([rentalId, authorId])
   @@index([subjectId, createdAt])
+}
+
+// ---------------------------------------------------------------- banners and posters
+
+enum BannerKind {
+  BANNER // strip on the home screen, several rotate
+  POSTER // full-screen card shown once per phone when the app opens
+}
+
+enum BannerLink {
+  NONE
+  URL // https only
+  CATEGORY
+  LISTING
+}
+
+// Ads and announcements set by admins. The image goes through the same
+// checks as listing photos and is re-encoded to WebP.
+model Banner {
+  id          String     @id @default(uuid()) @db.Uuid
+  kind        BannerKind @default(BANNER)
+  title       String
+  message     String?
+  ctaLabel    String?
+  imageKey    String
+  imageWidth  Int
+  imageHeight Int
+  linkType    BannerLink @default(NONE)
+  linkValue   String?
+  cityId      String?    @db.Uuid // null = every city
+  startsAt    DateTime
+  endsAt      DateTime
+  isActive    Boolean    @default(true)
+  sortOrder   Int        @default(0)
+  views       Int        @default(0)
+  clicks      Int        @default(0)
+  createdById String     @db.Uuid
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  @@index([isActive, startsAt, endsAt])
 }

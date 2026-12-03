@@ -249,6 +249,26 @@ class PublicSettings {
   final Json raw;
 }
 
+/// Home banner or one-time poster, set by admins.
+class AppBanner {
+  AppBanner.fromJson(Json j)
+      : id = j['id'] as String,
+        poster = j['kind'] == 'POSTER',
+        title = _s(j['title']),
+        message = j['message'] as String?,
+        ctaLabel = j['ctaLabel'] as String?,
+        imageUrl = _s(j['imageUrl']),
+        width = _int(j['width']) ?? 1200,
+        height = _int(j['height']) ?? 600,
+        linkType = _s((j['link'] as Json?)?['type']),
+        linkValue = (j['link'] as Json?)?['value'] as String?;
+  final String id, title, imageUrl, linkType;
+  final String? message, ctaLabel, linkValue;
+  final bool poster;
+  final int width, height;
+  bool get hasLink => linkType != 'NONE' && linkValue != null;
+}
+
 class Page<T> {
   Page(this.items, this.next, [this.total]);
   final List<T> items;

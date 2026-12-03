@@ -2,7 +2,7 @@ import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import {
-  ChartBar, Gift, CurrencyInr, ClipboardText, Tag, Ticket, Package, Flag, Users, MapPin, SquaresFour, Megaphone,
+  ChartBar, Gift, CurrencyInr, ClipboardText, Tag, Ticket, Package, Flag, Users, MapPin, SquaresFour, Megaphone, Image,
   ChartLineUp, Gear, IdentificationCard, UserGear, ListChecks, SignOut, Key, MagnifyingGlass, House, Moon, Sun, SidebarSimple, Keyboard,
 } from '@phosphor-icons/react';
 import { api } from '../lib/api';
@@ -31,6 +31,7 @@ const NAV: NavEntry[] = [
   { to: '/cities', label: 'Cities', Icon: MapPin, group: 'Marketplace', words: 'areas state' },
   { to: '/categories', label: 'Categories', Icon: SquaresFour, group: 'Marketplace' },
   { to: '/referrals', label: 'Invite listers', Icon: Gift, group: 'Grow', words: 'referral invite code', key: 'i' },
+  { to: '/banners', label: 'Banners & posters', Icon: Image, group: 'Grow', words: 'ads poster banner promotion' },
   { to: '/push', label: 'Push messages', Icon: Megaphone, group: 'Grow', words: 'notification broadcast' },
   { to: '/insights', label: 'Insights', Icon: ChartLineUp, group: 'Grow', words: 'searches stats' },
   { to: '/settings', label: 'Settings', Icon: Gear, group: 'Settings', words: 'upi support', key: 's' },

@@ -22,7 +22,6 @@ abstract final class C {
   static const peach = Color(0xFFF3EDF8);
   static const whatsapp = primary; // WhatsApp button is a purple outline in this theme
   static const success = Color(0xFF1E9E5A);
-  static const successSoft = Color(0xFFE3F3EA);
   static const danger = Color(0xFFC0392B); // error
   static const dangerSoft = Color(0xFFF8E5E2);
   static const warningBright = Color(0xFFE0A100); // fills and dots
@@ -37,6 +36,9 @@ abstract final class C {
   static const accentLine = Color(0xFFD9C8E8);
   static const shadow = Color(0x1A2B2118);
   static const overlay = Color(0x732B2118); // rgba(43,33,24,0.45)
+  // Bottom fade under text that sits on a banner photo.
+  static const scrim = Color(0xC22B2118);
+  static const scrimClear = Color(0x002B2118);
   static const onPrimarySoft = Color(0x26FFFFFF); // white 15% on purple
   static const onPrimaryMuted = Color(0xD9FFFFFF); // white 85% on purple
   static const onPhotoBg = Color(0xFFFFFFFF); // round buttons sitting on a photo
@@ -99,5 +101,6 @@ abstract final class T {
 abstract final class M {
   static const fast = Duration(milliseconds: 150);
   static const normal = Duration(milliseconds: 220);
+  static const slide = Duration(milliseconds: 450);
   static const curve = Curves.easeOut;
 }

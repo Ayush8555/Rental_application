@@ -27,6 +27,10 @@ class SecureStore {
   Future<bool> get pushAsked => flag(_pushAsked);
   Future<void> markPushAsked() => setFlag(_pushAsked);
 
+  /// Posters show once per phone.
+  Future<bool> posterSeen(String id) => flag('poster_$id');
+  Future<void> markPosterSeen(String id) => setFlag('poster_$id');
+
   Future<bool> get introSeen => flag(_introSeen);
   Future<void> markIntroSeen() => setFlag(_introSeen);
 

@@ -17,6 +17,7 @@ const PaymentsPage = page(() => import('./pages/Payments'), 'PaymentsPage');
 const PlanRequestsPage = page(() => import('./pages/Plans'), 'PlanRequestsPage');
 const PlansPage = page(() => import('./pages/Plans'), 'PlansPage');
 const CouponsPage = page(() => import('./pages/Coupons'), 'CouponsPage');
+const BannersPage = page(() => import('./pages/Banners'), 'BannersPage');
 const ReferralsPage = page(() => import('./pages/Referrals'), 'ReferralsPage');
 const ListingsPage = page(() => import('./pages/Listings'), 'ListingsPage');
 const ReportsPage = page(() => import('./pages/Reports'), 'ReportsPage');
@@ -74,6 +75,7 @@ const router = createBrowserRouter([
       { path: 'users/:id', element: <UserDetailPage /> },
       { path: 'cities', element: <CitiesPage /> },
       { path: 'categories', element: <CategoriesPage /> },
+      { path: 'banners', element: <BannersPage /> },
       { path: 'push', element: <PushPage /> },
       { path: 'insights', element: <InsightsPage /> },
       { path: 'settings', element: <SettingsPage /> },

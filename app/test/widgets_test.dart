@@ -9,6 +9,7 @@ import 'package:rentnook/screens/onboarding.dart';
 import 'package:rentnook/theme/theme.dart';
 import 'package:rentnook/chat/chat_data.dart';
 import 'package:rentnook/screens/rentals.dart';
+import 'package:rentnook/widgets/banners.dart';
 import 'package:rentnook/widgets/celebrate.dart';
 import 'package:rentnook/widgets/common.dart';
 import 'package:rentnook/widgets/item_card.dart';
@@ -33,7 +34,36 @@ ListingCard sample() => ListingCard.fromJson({
       'verified': true,
     });
 
+AppBanner banner(String title, {String type = 'CATEGORY', String? value = 'c1', String? cta = 'See cameras'}) => AppBanner.fromJson({
+      'id': title,
+      'kind': 'BANNER',
+      'title': title,
+      'message': 'Rent any camera this week',
+      'ctaLabel': cta,
+      'imageUrl': 'http://localhost/none.webp',
+      'width': 1200,
+      'height': 600,
+      'link': {'type': type, 'value': value},
+    });
+
 void main() {
+  group('banners', () {
+    test('a banner without a link is not tappable', () {
+      expect(banner('a').hasLink, isTrue);
+      expect(banner('b', type: 'NONE', value: null).hasLink, isFalse);
+      expect(AppBanner.fromJson({'id': 'p', 'kind': 'POSTER', 'title': 'x', 'imageUrl': '', 'link': {'type': 'NONE', 'value': null}}).poster, isTrue);
+    });
+    testWidgets('carousel shows the title, message, button and one dot per banner', (t) async {
+      await t.pumpWidget(wrap(Scaffold(body: BannerCarousel([banner('Diwali offer'), banner('Second one')], countViews: false))));
+      await t.pump();
+      expect(find.text('Diwali offer'), findsOneWidget);
+      expect(find.text('Rent any camera this week'), findsOneWidget);
+      expect(find.text('See cameras'), findsOneWidget);
+      expect(find.byType(AnimatedContainer), findsNWidgets(2));
+      await t.pumpWidget(const SizedBox());
+    });
+  });
+
   group('format', () {
     test('Indian rupee grouping', () {
       expect(rupees(12000000), '₹1,20,000');

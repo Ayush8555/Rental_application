@@ -107,25 +107,6 @@ class LHi extends L {
   String get checkingNumber => 'आपका नंबर जांच रहे हैं';
 
   @override
-  String get missedCallTitle => 'आपको एक मिस्ड कॉल आएगी';
-
-  @override
-  String missedCallBody(String number) {
-    return 'Truecaller +91 $number पर एक बार रिंग करके काट देगा। फ़ोन उठाने की ज़रूरत नहीं। ये फ़्री है।';
-  }
-
-  @override
-  String waitingFor(String time) {
-    return 'इंतज़ार $time';
-  }
-
-  @override
-  String get numberConfirmed => 'नंबर पक्का हो गया';
-
-  @override
-  String get lastStepName => 'बस आख़िरी बात: आपका नाम क्या है?';
-
-  @override
   String codeBySms(String number) {
     return 'Truecaller ने +91 $number पर SMS से भेजा';
   }

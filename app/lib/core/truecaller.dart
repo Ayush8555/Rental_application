@@ -13,23 +13,14 @@ enum TcMode {
   /// Truecaller app with a verified account: 1-tap consent sheet.
   oneTap,
 
-  /// No Truecaller app: Truecaller checks the number with a missed call or
-  /// its own SMS code. Free; India and Android only.
+  /// No Truecaller app: Truecaller sends its own SMS code to the number and
+  /// the person types it in. Free; India and Android only.
   numberCheck,
 }
 
 /// What Truecaller's number check is doing, for the verify screen.
 sealed class TcEvent {
   const TcEvent();
-}
-
-class TcMissedCallComing extends TcEvent {
-  const TcMissedCallComing(this.seconds);
-  final int seconds;
-}
-
-class TcMissedCallReceived extends TcEvent {
-  const TcMissedCallReceived();
 }
 
 class TcCodeSent extends TcEvent {
@@ -112,8 +103,9 @@ abstract final class TruecallerLogin {
   static Stream<TcEvent> get events => TcSdk.streamCallbackData.map<TcEvent?>((cb) {
         int secs(String? ttl) => (double.tryParse(ttl ?? '') ?? 60).round();
         return switch (cb.result) {
-          TcSdkCallbackResult.missedCallInitiated => TcMissedCallComing(secs(cb.ttl)),
-          TcSdkCallbackResult.missedCallReceived => const TcMissedCallReceived(),
+          // A missed call needs call-log permission, which the app never
+          // asks for, so it should not happen. If it does, stop cleanly.
+          TcSdkCallbackResult.missedCallInitiated || TcSdkCallbackResult.missedCallReceived => const TcFailed(),
           TcSdkCallbackResult.otpInitiated || TcSdkCallbackResult.imOtpInitiated => TcCodeSent(secs(cb.ttl)),
           TcSdkCallbackResult.otpReceived || TcSdkCallbackResult.imOtpReceived => cb.otp == null ? null : TcCodeRead(cb.otp!),
           TcSdkCallbackResult.verificationComplete => cb.accessToken == null ? const TcFailed() : TcDone(cb.accessToken!),
@@ -124,10 +116,8 @@ abstract final class TruecallerLogin {
         };
       }).where((e) => e != null).cast<TcEvent>().handleError((_) {});
 
-  /// Starts the check. The missed-call way needs call-log permissions, which
-  /// this app does not take (Play policy and P4-05), so Truecaller sends its
-  /// own free SMS code. If those permissions are ever added, the missed-call
-  /// events below already work.
+  /// Starts the check. The app takes no phone or call-log permissions
+  /// (Play policy, P4-05), so Truecaller sends its own free SMS code.
   static Future<bool> startNumberCheck(String tenDigits) async {
     try {
       await TcSdk.requestVerification(phoneNumber: tenDigits);
@@ -140,16 +130,6 @@ abstract final class TruecallerLogin {
   static (String, String) _split(String name) {
     final parts = name.trim().split(RegExp(r'\s+'));
     return (parts.first, parts.skip(1).join(' '));
-  }
-
-  static Future<bool> finishMissedCall(String name) async {
-    final (first, last) = _split(name);
-    try {
-      await TcSdk.verifyMissedCall(firstName: first, lastName: last);
-      return true;
-    } catch (_) {
-      return false;
-    }
   }
 
   static Future<bool> finishCode(String name, String code) async {

@@ -107,25 +107,6 @@ class LEn extends L {
   String get checkingNumber => 'Checking your number';
 
   @override
-  String get missedCallTitle => 'You\'ll get a missed call';
-
-  @override
-  String missedCallBody(String number) {
-    return 'Truecaller will ring +91 $number once and cut it. No need to pick up. It\'s free.';
-  }
-
-  @override
-  String waitingFor(String time) {
-    return 'Waiting $time';
-  }
-
-  @override
-  String get numberConfirmed => 'Number confirmed';
-
-  @override
-  String get lastStepName => 'One last thing: what should we call you?';
-
-  @override
   String codeBySms(String number) {
     return 'Truecaller sent it by SMS to +91 $number';
   }

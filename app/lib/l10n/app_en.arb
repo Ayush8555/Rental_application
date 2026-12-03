@@ -31,25 +31,6 @@
   "orUseNumber": "or use your mobile number",
   "numberCheckNote": "Truecaller sends a free SMS code to confirm your number.",
   "checkingNumber": "Checking your number",
-  "missedCallTitle": "You'll get a missed call",
-  "missedCallBody": "Truecaller will ring +91 {number} once and cut it. No need to pick up. It's free.",
-  "@missedCallBody": {
-    "placeholders": {
-      "number": {
-        "type": "String"
-      }
-    }
-  },
-  "waitingFor": "Waiting {time}",
-  "@waitingFor": {
-    "placeholders": {
-      "time": {
-        "type": "String"
-      }
-    }
-  },
-  "numberConfirmed": "Number confirmed",
-  "lastStepName": "One last thing: what should we call you?",
   "codeBySms": "Truecaller sent it by SMS to +91 {number}",
   "@codeBySms": {
     "placeholders": {

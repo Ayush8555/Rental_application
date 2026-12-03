@@ -535,7 +535,7 @@ class _PhoneState extends ConsumerState<PhoneScreen> {
     });
     final number = _ctrl.text;
     if (_mode != TcMode.none) {
-      // Free check by Truecaller (missed call or its SMS code).
+      // Free check by Truecaller: it sends its own SMS code.
       unawaited(context.push('/verify-number', extra: OtpArgs(number, '', widget.next)));
       return;
     }
@@ -667,7 +667,7 @@ class _PhoneState extends ConsumerState<PhoneScreen> {
 /// Name typed during the Truecaller number check, so profile setup does not ask again.
 String? signupName;
 
-enum _Check { starting, missedCall, nameAfterCall, code, failed }
+enum _Check { starting, code, failed }
 
 class NumberCheckScreen extends ConsumerStatefulWidget {
   const NumberCheckScreen({super.key, required this.args});
@@ -722,7 +722,6 @@ class _NumberCheckState extends ConsumerState<NumberCheckScreen> {
       setState(() => _seconds--);
       if (_seconds <= 0) {
         t.cancel();
-        if (_step == _Check.missedCall) _on(const TcFailed());
       }
     });
   }
@@ -730,12 +729,6 @@ class _NumberCheckState extends ConsumerState<NumberCheckScreen> {
   void _on(TcEvent e) {
     if (!mounted) return;
     switch (e) {
-      case TcMissedCallComing(:final seconds):
-        setState(() => _step = _Check.missedCall);
-        _countdown(seconds);
-      case TcMissedCallReceived():
-        _timer?.cancel();
-        setState(() => _step = _Check.nameAfterCall);
       case TcCodeSent(:final seconds):
         setState(() => _step = _Check.code);
         _countdown(seconds);
@@ -760,13 +753,13 @@ class _NumberCheckState extends ConsumerState<NumberCheckScreen> {
 
   Future<void> _confirm() async {
     if (_busy || !_nameOk()) return;
-    if (_step == _Check.code && _code.text.length != 6) return;
+    if (_code.text.length != 6) return;
     setState(() {
       _busy = true;
       _error = null;
     });
     final name = _name.text.trim();
-    final ok = _step == _Check.code ? await TruecallerLogin.finishCode(name, _code.text) : await TruecallerLogin.finishMissedCall(name);
+    final ok = await TruecallerLogin.finishCode(name, _code.text);
     if (!ok) _on(const TcFailed());
     // Success arrives as TcDone.
   }
@@ -795,7 +788,6 @@ class _NumberCheckState extends ConsumerState<NumberCheckScreen> {
     final l = L.of(context);
     final n = widget.args.number;
     final masked = '${n.substring(0, 2)}XXXXXX${n.substring(8)}';
-    final clock = '${_seconds ~/ 60}:${(_seconds % 60).toString().padLeft(2, '0')}';
 
     Widget badge(IconData icon, Color bg, Color fg) => Container(
           width: 72,
@@ -818,34 +810,6 @@ class _NumberCheckState extends ConsumerState<NumberCheckScreen> {
           Text('+91 $masked', style: T.body15.copyWith(color: C.ink2)),
           const SizedBox(height: S.s6),
           const LinearProgressIndicator(color: C.primary, backgroundColor: C.primarySoft),
-        ],
-      _Check.missedCall => <Widget>[
-          const SizedBox(height: S.s4),
-          Center(child: badge(PhosphorIconsRegular.phoneCall, C.primarySoft, C.primary)),
-          const SizedBox(height: S.s5),
-          Text(l.missedCallTitle, style: T.h1, textAlign: TextAlign.center),
-          const SizedBox(height: S.s2),
-          Text(l.missedCallBody(masked), style: T.body15.copyWith(color: C.ink2), textAlign: TextAlign.center),
-          const SizedBox(height: S.s6),
-          const LinearProgressIndicator(color: C.primary, backgroundColor: C.primarySoft),
-          const SizedBox(height: S.s2),
-          Text(l.waitingFor(clock), style: T.secondary, textAlign: TextAlign.center),
-          const SizedBox(height: S.s4),
-          Center(child: TextButton(onPressed: () => context.pop(), child: Text(l.changeNumber))),
-        ],
-      _Check.nameAfterCall => <Widget>[
-          const SizedBox(height: S.s4),
-          Center(child: badge(PhosphorIconsRegular.checkCircle, C.successSoft, C.success)),
-          const SizedBox(height: S.s5),
-          Text(l.numberConfirmed, style: T.h1, textAlign: TextAlign.center),
-          const SizedBox(height: S.s1),
-          Text('+91 $masked', style: T.body15.copyWith(color: C.ink2), textAlign: TextAlign.center),
-          const SizedBox(height: S.s6),
-          Text(l.lastStepName, style: T.strong),
-          const SizedBox(height: S.s3),
-          nameField(),
-          const SizedBox(height: S.s5),
-          Btn(l.continueLabel, loading: _busy, onPressed: _confirm),
         ],
       _Check.code => <Widget>[
           Text(l.otpTitle, style: T.h1),

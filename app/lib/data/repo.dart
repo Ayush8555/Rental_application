@@ -33,6 +33,15 @@ class Repo {
   Future<List<Area>> areas(String cityId) async => ((await api.get('/cities/$cityId/areas'))['items'] as List).map((e) => Area.fromJson(e as Json)).toList();
   Future<void> joinWaitlist(String cityId) => api.post('/cities/$cityId/waitlist');
   Future<List<Category>> categories() async => ((await api.get('/categories'))['items'] as List).map((e) => Category.fromJson(e as Json)).toList();
+  Future<({List<AppBanner> items, AppBanner? poster})> banners(String cityId) async {
+    final r = await api.get('/banners', query: {'city': cityId});
+    return (
+      items: ((r['items'] as List?) ?? const []).map((e) => AppBanner.fromJson(e as Json)).toList(),
+      poster: r['poster'] == null ? null : AppBanner.fromJson(r['poster'] as Json),
+    );
+  }
+
+  Future<void> bannerEvent(String id, String type) async => api.post('/banners/$id/events', {'type': type});
   Future<PublicSettings> settings() async => PublicSettings.fromJson(await api.get('/settings/public'));
 
   // ---------------------------------------------------------------- listings

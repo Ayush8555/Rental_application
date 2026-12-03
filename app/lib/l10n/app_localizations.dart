@@ -283,36 +283,6 @@ abstract class L {
   /// **'Checking your number'**
   String get checkingNumber;
 
-  /// No description provided for @missedCallTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'You\'ll get a missed call'**
-  String get missedCallTitle;
-
-  /// No description provided for @missedCallBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Truecaller will ring +91 {number} once and cut it. No need to pick up. It\'s free.'**
-  String missedCallBody(String number);
-
-  /// No description provided for @waitingFor.
-  ///
-  /// In en, this message translates to:
-  /// **'Waiting {time}'**
-  String waitingFor(String time);
-
-  /// No description provided for @numberConfirmed.
-  ///
-  /// In en, this message translates to:
-  /// **'Number confirmed'**
-  String get numberConfirmed;
-
-  /// No description provided for @lastStepName.
-  ///
-  /// In en, this message translates to:
-  /// **'One last thing: what should we call you?'**
-  String get lastStepName;
-
   /// No description provided for @codeBySms.
   ///
   /// In en, this message translates to:
