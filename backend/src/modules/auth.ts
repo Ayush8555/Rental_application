@@ -37,6 +37,9 @@ const truecallerBody = z
   })
   .strict();
 
+// Token from Truecaller's missed-call / SMS check (people without the app).
+const truecallerNumberBody = z.object({ accessToken: z.string().min(8).max(2048) }).strict();
+
 const OTP_TTL_SEC = 300;
 const OTP_RESEND_SEC = 30;
 const OTP_MAX_TRIES = 5;
@@ -195,6 +198,17 @@ export default async function authRoutes(app: FastifyInstance, deps: Deps) {
     if (!deps.truecaller.enabled) throw badRequest('Truecaller sign-in is turned off right now', 'TRUECALLER_DISABLED');
     const phone = await deps.truecaller.verify(body.authorizationCode, body.codeVerifier);
     if (!phone) throw unauthorized('Truecaller could not confirm your number. Use OTP instead.', 'TRUECALLER_FAILED');
+    if (!isIndianMobile(phone)) throw badRequest('Only Indian mobile numbers (+91) can sign in right now', 'PHONE_NOT_ALLOWED');
+    return { phoneToken: await issuePhoneProof(deps.redis, phone), expiresInSec: PHONE_PROOF_TTL_SEC };
+  });
+
+  app.post('/auth/truecaller/number', { preHandler: appCheck }, async (req) => {
+    await enforceLimit(deps, 'auth-ip', req.ip, deps.env.RATE_LIMIT_AUTH_IP_PER_MIN, 60);
+    await enforceLimit(deps, 'auth-dev', req.deviceId, deps.env.RATE_LIMIT_AUTH_DEVICE_PER_MIN, 60);
+    const body = parse(truecallerNumberBody, req.body);
+    if (!deps.truecaller.enabled) throw badRequest('Truecaller sign-in is turned off right now', 'TRUECALLER_DISABLED');
+    const phone = await deps.truecaller.verifyNumberToken(body.accessToken);
+    if (!phone) throw unauthorized('We could not confirm your number. Please try again.', 'TRUECALLER_FAILED');
     if (!isIndianMobile(phone)) throw badRequest('Only Indian mobile numbers (+91) can sign in right now', 'PHONE_NOT_ALLOWED');
     return { phoneToken: await issuePhoneProof(deps.redis, phone), expiresInSec: PHONE_PROOF_TTL_SEC };
   });

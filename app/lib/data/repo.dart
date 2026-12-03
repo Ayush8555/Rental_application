@@ -18,6 +18,9 @@ class Repo {
   /// Truecaller authorization code + PKCE verifier; the server checks them with Truecaller.
   Future<String> truecaller(String code, String verifier) async =>
       (await api.post('/auth/truecaller', {'authorizationCode': code, 'codeVerifier': verifier}, true))['phoneToken'] as String;
+  /// Token from Truecaller's missed-call / SMS check (no Truecaller app).
+  Future<String> truecallerNumber(String accessToken) async =>
+      (await api.post('/auth/truecaller/number', {'accessToken': accessToken}, true))['phoneToken'] as String;
   Future<void> logout(String? fcmToken) => api.post('/auth/logout', {'fcmToken': ?fcmToken});
   Future<Me> me() async => Me.fromJson(await api.get('/me'));
   Future<Me> updateMe({String? name, String? cityId, String? language}) async =>

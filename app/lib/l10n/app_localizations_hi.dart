@@ -97,6 +97,44 @@ class LHi extends L {
   String get consentNeeded => 'आगे बढ़ने के लिए यह बॉक्स टिक करें';
 
   @override
+  String get orUseNumber => 'या अपना मोबाइल नंबर डालें';
+
+  @override
+  String get numberCheckNote =>
+      'Truecaller आपका नंबर पक्का करने के लिए फ़्री SMS कोड भेजेगा।';
+
+  @override
+  String get checkingNumber => 'आपका नंबर जांच रहे हैं';
+
+  @override
+  String get missedCallTitle => 'आपको एक मिस्ड कॉल आएगी';
+
+  @override
+  String missedCallBody(String number) {
+    return 'Truecaller +91 $number पर एक बार रिंग करके काट देगा। फ़ोन उठाने की ज़रूरत नहीं। ये फ़्री है।';
+  }
+
+  @override
+  String waitingFor(String time) {
+    return 'इंतज़ार $time';
+  }
+
+  @override
+  String get numberConfirmed => 'नंबर पक्का हो गया';
+
+  @override
+  String get lastStepName => 'बस आख़िरी बात: आपका नाम क्या है?';
+
+  @override
+  String codeBySms(String number) {
+    return 'Truecaller ने +91 $number पर SMS से भेजा';
+  }
+
+  @override
+  String get numberCheckFailed =>
+      'इस तरह नंबर पक्का नहीं हो पाया। दोबारा कोशिश करें।';
+
+  @override
   String get invalidMobile => 'सही 10 अंकों का मोबाइल नंबर डालें';
 
   @override

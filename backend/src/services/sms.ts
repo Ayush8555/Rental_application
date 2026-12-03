@@ -1,4 +1,4 @@
-import type { Env } from "../config/env.ts";
+import type { Env } from '../config/env.ts';
 
 // Sends the login OTP by SMS. The code is generated and checked by our
 // server (see modules/auth.ts); a provider only delivers it.
@@ -21,17 +21,17 @@ class Msg91 implements SmsOtp {
   ) {}
   async send(e164: string, code: string) {
     try {
-      const res = await this.fetchFn("https://control.msg91.com/api/v5/flow", {
-        method: "POST",
+      const res = await this.fetchFn('https://control.msg91.com/api/v5/flow', {
+        method: 'POST',
         headers: {
-          authkey: this.env.MSG91_AUTH_KEY ?? "",
-          "content-type": "application/json",
-          accept: "application/json",
+          authkey: this.env.MSG91_AUTH_KEY ?? '',
+          'content-type': 'application/json',
+          accept: 'application/json',
         },
         body: JSON.stringify({
           template_id: this.env.MSG91_TEMPLATE_ID,
-          short_url: "0",
-          recipients: [{ mobiles: e164.replace(/^\+/, ""), otp: code }],
+          short_url: '0',
+          recipients: [{ mobiles: e164.replace(/^\+/, ''), otp: code }],
         }),
         signal: AbortSignal.timeout(8000),
       });
@@ -44,17 +44,14 @@ class Msg91 implements SmsOtp {
 
 // Development stand-in. Config refuses SMS_PROVIDER=dev on staging/production.
 class DevSms implements SmsOtp {
-  readonly fixedCode = "123456";
+  readonly fixedCode = '123456';
   async send() {
     return true;
   }
 }
 
-export function createSmsOtp(
-  env: Env,
-  fetchFn: FetchFn = fetch,
-): SmsOtp | null {
-  if (env.SMS_PROVIDER === "msg91") return new Msg91(env, fetchFn);
-  if (env.SMS_PROVIDER === "dev") return new DevSms();
+export function createSmsOtp(env: Env, fetchFn: FetchFn = fetch): SmsOtp | null {
+  if (env.SMS_PROVIDER === 'msg91') return new Msg91(env, fetchFn);
+  if (env.SMS_PROVIDER === 'dev') return new DevSms();
   return null;
 }

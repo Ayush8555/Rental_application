@@ -28,6 +28,37 @@
   "orUseOtp": "or get an OTP by SMS",
   "truecallerFailed": "Truecaller could not confirm your number. Please use OTP.",
   "consentNeeded": "Please tick this box to continue",
+  "orUseNumber": "or use your mobile number",
+  "numberCheckNote": "Truecaller sends a free SMS code to confirm your number.",
+  "checkingNumber": "Checking your number",
+  "missedCallTitle": "You'll get a missed call",
+  "missedCallBody": "Truecaller will ring +91 {number} once and cut it. No need to pick up. It's free.",
+  "@missedCallBody": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "waitingFor": "Waiting {time}",
+  "@waitingFor": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "numberConfirmed": "Number confirmed",
+  "lastStepName": "One last thing: what should we call you?",
+  "codeBySms": "Truecaller sent it by SMS to +91 {number}",
+  "@codeBySms": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "numberCheckFailed": "We could not confirm your number this way. Please try again.",
   "invalidMobile": "Enter a valid 10-digit mobile number",
   "tooManyAttempts": "Please try again after 10 minutes",
   "networkError": "Could not connect. Check your internet and try again.",

@@ -233,3 +233,11 @@ camera may fall back to a file picker.
 - New dependency: `truecaller_sdk` (official Truecaller plugin, Android only; MainActivity uses a transparent background and `singleTask` as its setup asks).
 - Tested: backend 189 tests (13 new: OTP happy path, replay, wrong code x5, expiry, cross-number, cooldown and hourly cap, strict input, delete re-auth with another number's token, Truecaller PKCE exchange with a fake Truecaller server, rejection, non-Indian number), env checks for live config, app analyze clean, 12 app tests, web screenshots of the login screens.
 - Open: Truecaller console registration (package + signing SHA-1) and the MSG91 DLT template are for the owner to do; Truecaller's own consent sheet can only be seen on a real Android phone.
+
+## Truecaller number check for people without the Truecaller app (free)
+- Android without Truecaller (or Truecaller users who pick "use another number"): the number field's Continue asks Truecaller to confirm the number. Truecaller sends its own SMS code, free. New screen `/verify-number`: code (auto-filled when Truecaller reads the SMS) + name → server.
+- `POST /auth/truecaller/number` {accessToken}: the server asks Truecaller (`TRUECALLER_VERIFY_URL`, `/v1/otp/client/installation/phoneNumberDetail/{token}`, `clientId` header) whose number it is, then gives the same one-time phone token. Endpoint and response shape (`phoneNumber`, `countryCode`) were taken from public descriptions because Truecaller's docs site could not be reached from here; confirm on the first real-phone test.
+- Missed call: the screens and events are built, but Truecaller can only use a missed call if the app has call-log permissions. P4-05 says "no call logs" and Play Store restricts that permission, so it is not added; Truecaller falls back to its SMS code. Adding READ_PHONE_STATE, READ_CALL_LOG and ANSWER_PHONE_CALLS turns the missed call on (needs a Play permissions declaration).
+- The name typed there is reused on profile setup.
+- iPhone and web: our own SMS OTP (`SMS_PROVIDER`), which stays off until money is there.
+- Tested: backend 191 tests (2 new), app analyze clean, 12 app tests, web screenshots of every state with a scripted Truecaller.

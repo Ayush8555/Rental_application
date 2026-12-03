@@ -1,24 +1,34 @@
-import type { Env } from "../config/env.ts";
-import { normalisePhone } from "../lib/phone.ts";
+import type { Env } from '../config/env.ts';
+import { normalisePhone } from '../lib/phone.ts';
 
-// Truecaller 1-tap login (OAuth 2.0 + PKCE, Android SDK 3.x).
-// The app gets an authorization code from Truecaller's consent sheet; the
-// server swaps it for an access token and reads the verified number from
-// /userinfo. Nothing from the app is trusted except the code and verifier.
-// There is no client secret: PKCE plus the public client id is the design.
+// Truecaller sign-in. Nothing from the app is trusted except a code or token
+// that the server itself checks with Truecaller.
+//
+// 1. Truecaller users (OAuth 2.0 + PKCE, Android SDK 3.x): the app gets an
+//    authorization code from the consent sheet; we swap it for an access
+//    token and read the verified number from /userinfo. No client secret
+//    exists for this flow: PKCE plus the public client id is the design.
+// 2. Everyone else on Android: Truecaller checks the number with a missed
+//    call or its own SMS code (free) and the SDK gives the app an access
+//    token; we ask Truecaller which number that token belongs to.
 
 export interface Truecaller {
   readonly enabled: boolean;
-  // Returns the verified +91 number, or null for anything that did not work.
-  verify(
-    authorizationCode: string,
-    codeVerifier: string,
-  ): Promise<string | null>;
+  // Both return the verified +91 number, or null for anything that did not work.
+  verify(authorizationCode: string, codeVerifier: string): Promise<string | null>;
+  verifyNumberToken(accessToken: string): Promise<string | null>;
 }
 
 type FetchFn = typeof fetch;
 
-class TruecallerOAuth implements Truecaller {
+function toE164(value: unknown): string | null {
+  const raw = typeof value === 'number' ? String(value) : value;
+  if (typeof raw !== 'string') return null;
+  const digits = raw.replace(/^\+/, '');
+  return normalisePhone(digits.startsWith('91') ? `+${digits}` : digits);
+}
+
+class TruecallerApi implements Truecaller {
   readonly enabled: boolean;
   constructor(
     private env: Env,
@@ -27,18 +37,15 @@ class TruecallerOAuth implements Truecaller {
     this.enabled = env.TRUECALLER_CLIENT_ID.length > 0;
   }
 
-  async verify(
-    authorizationCode: string,
-    codeVerifier: string,
-  ): Promise<string | null> {
+  async verify(authorizationCode: string, codeVerifier: string): Promise<string | null> {
     if (!this.enabled) return null;
-    const base = this.env.TRUECALLER_OAUTH_URL.replace(/\/$/, "");
+    const base = this.env.TRUECALLER_OAUTH_URL.replace(/\/$/, '');
     try {
       const tokenRes = await this.fetchFn(`${base}/v1/token`, {
-        method: "POST",
-        headers: { "content-type": "application/x-www-form-urlencoded" },
+        method: 'POST',
+        headers: { 'content-type': 'application/x-www-form-urlencoded' },
         body: new URLSearchParams({
-          grant_type: "authorization_code",
+          grant_type: 'authorization_code',
           client_id: this.env.TRUECALLER_CLIENT_ID,
           code: authorizationCode,
           code_verifier: codeVerifier,
@@ -47,8 +54,7 @@ class TruecallerOAuth implements Truecaller {
       });
       if (!tokenRes.ok) return null;
       const token = (await tokenRes.json()) as { access_token?: unknown };
-      if (typeof token.access_token !== "string" || !token.access_token)
-        return null;
+      if (typeof token.access_token !== 'string' || !token.access_token) return null;
 
       const infoRes = await this.fetchFn(`${base}/v1/userinfo`, {
         headers: { authorization: `Bearer ${token.access_token}` },
@@ -56,26 +62,31 @@ class TruecallerOAuth implements Truecaller {
       });
       if (!infoRes.ok) return null;
       const info = (await infoRes.json()) as { phone_number?: unknown };
-      const raw =
-        typeof info.phone_number === "number"
-          ? String(info.phone_number)
-          : info.phone_number;
-      if (typeof raw !== "string") return null;
-      return normalisePhone(
-        raw.replace(/^\+/, "").startsWith("91")
-          ? `+${raw.replace(/^\+/, "")}`
-          : raw,
-      );
+      return toE164(info.phone_number);
     } catch {
-      // Timeouts, bad JSON, network: the app falls back to SMS OTP.
+      // Timeouts, bad JSON, network: the app offers the other way in.
+      return null;
+    }
+  }
+
+  async verifyNumberToken(accessToken: string): Promise<string | null> {
+    if (!this.enabled) return null;
+    const base = this.env.TRUECALLER_VERIFY_URL.replace(/\/$/, '');
+    try {
+      const res = await this.fetchFn(`${base}/v1/otp/client/installation/phoneNumberDetail/${encodeURIComponent(accessToken)}`, {
+        headers: { clientId: this.env.TRUECALLER_CLIENT_ID, accept: 'application/json' },
+        signal: AbortSignal.timeout(8000),
+      });
+      if (!res.ok) return null;
+      const body = (await res.json()) as { phoneNumber?: unknown; countryCode?: unknown };
+      if (body.countryCode !== undefined && body.countryCode !== 'IN') return null;
+      return toE164(body.phoneNumber);
+    } catch {
       return null;
     }
   }
 }
 
-export function createTruecaller(
-  env: Env,
-  fetchFn: FetchFn = fetch,
-): Truecaller {
-  return new TruecallerOAuth(env, fetchFn);
+export function createTruecaller(env: Env, fetchFn: FetchFn = fetch): Truecaller {
+  return new TruecallerApi(env, fetchFn);
 }

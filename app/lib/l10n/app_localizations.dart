@@ -265,6 +265,66 @@ abstract class L {
   /// **'Please tick this box to continue'**
   String get consentNeeded;
 
+  /// No description provided for @orUseNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'or use your mobile number'**
+  String get orUseNumber;
+
+  /// No description provided for @numberCheckNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Truecaller sends a free SMS code to confirm your number.'**
+  String get numberCheckNote;
+
+  /// No description provided for @checkingNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking your number'**
+  String get checkingNumber;
+
+  /// No description provided for @missedCallTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ll get a missed call'**
+  String get missedCallTitle;
+
+  /// No description provided for @missedCallBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Truecaller will ring +91 {number} once and cut it. No need to pick up. It\'s free.'**
+  String missedCallBody(String number);
+
+  /// No description provided for @waitingFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting {time}'**
+  String waitingFor(String time);
+
+  /// No description provided for @numberConfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Number confirmed'**
+  String get numberConfirmed;
+
+  /// No description provided for @lastStepName.
+  ///
+  /// In en, this message translates to:
+  /// **'One last thing: what should we call you?'**
+  String get lastStepName;
+
+  /// No description provided for @codeBySms.
+  ///
+  /// In en, this message translates to:
+  /// **'Truecaller sent it by SMS to +91 {number}'**
+  String codeBySms(String number);
+
+  /// No description provided for @numberCheckFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'We could not confirm your number this way. Please try again.'**
+  String get numberCheckFailed;
+
   /// No description provided for @invalidMobile.
   ///
   /// In en, this message translates to:

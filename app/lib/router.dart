@@ -47,6 +47,7 @@ GoRouter buildRouter(WidgetRef ref) {
       GoRoute(path: '/update', builder: (_, _) => const ForceUpdateScreen()),
       GoRoute(path: '/login', builder: (_, s) => PhoneScreen(next: _safeNext(s.uri.queryParameters['next']))),
       GoRoute(path: '/otp', builder: (_, s) => OtpScreen(args: s.extra! as OtpArgs)),
+      GoRoute(path: '/verify-number', builder: (_, s) => NumberCheckScreen(args: s.extra! as OtpArgs)),
       GoRoute(path: '/profile-setup', builder: (_, s) => ProfileSetupScreen(next: _safeNext(s.uri.queryParameters['next']))),
       GoRoute(path: '/edit-profile', builder: (_, _) => const ProfileSetupScreen(editing: true)),
       GoRoute(path: '/choose-city', builder: (_, s) => CityPickerScreen(pickOnly: s.uri.queryParameters['pick'] == '1', guest: s.uri.queryParameters['guest'] == '1')),

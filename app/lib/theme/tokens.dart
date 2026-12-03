@@ -22,6 +22,7 @@ abstract final class C {
   static const peach = Color(0xFFF3EDF8);
   static const whatsapp = primary; // WhatsApp button is a purple outline in this theme
   static const success = Color(0xFF1E9E5A);
+  static const successSoft = Color(0xFFE3F3EA);
   static const danger = Color(0xFFC0392B); // error
   static const dangerSoft = Color(0xFFF8E5E2);
   static const warningBright = Color(0xFFE0A100); // fills and dots

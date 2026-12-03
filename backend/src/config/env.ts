@@ -42,6 +42,8 @@ const schema = z
     // console (no secret exists for this flow). Empty turns the button off.
     TRUECALLER_CLIENT_ID: z.string().max(100).default(''),
     TRUECALLER_OAUTH_URL: z.url().default('https://oauth-account-noneu.truecaller.com'),
+    // Checks the token from Truecaller's missed-call / SMS check for people without the app.
+    TRUECALLER_VERIFY_URL: z.url().default('https://sdk-otp-verification-noneu.truecaller.com'),
     // SMS OTP checked by our own server. "dev" never sends and accepts 123456;
     // refused on staging/production. "off" leaves only Firebase/Truecaller.
     SMS_PROVIDER: z.enum(['msg91', 'dev', 'off']).default('dev'),

@@ -461,7 +461,8 @@ class _PhoneState extends ConsumerState<PhoneScreen> {
   bool _nudge = false;
   bool _sending = false;
   bool _tcBusy = false;
-  bool _truecaller = false;
+  TcMode _mode = TcMode.none;
+  bool get _truecaller => _mode == TcMode.oneTap;
   String? _error;
 
   bool get _valid => RegExp(r'^[6-9]\d{9}$').hasMatch(_ctrl.text);
@@ -479,12 +480,12 @@ class _PhoneState extends ConsumerState<PhoneScreen> {
     super.dispose();
   }
 
-  /// Truecaller shows only when the server has it on and the phone can do it.
+  /// Truecaller is used only when the server has it on and the phone can do it.
   Future<void> _checkTruecaller() async {
     final settings = await ref.read(settingsProvider.future).catchError((_) => ref.read(settingsProvider).requireValue);
     if (!settings.truecallerLogin) return;
-    final ok = await TruecallerLogin.available();
-    if (mounted && ok) setState(() => _truecaller = true);
+    final mode = await TruecallerLogin.mode();
+    if (mounted) setState(() => _mode = mode);
   }
 
   bool _consentOk() {
@@ -533,6 +534,11 @@ class _PhoneState extends ConsumerState<PhoneScreen> {
       _error = null;
     });
     final number = _ctrl.text;
+    if (_mode != TcMode.none) {
+      // Free check by Truecaller (missed call or its SMS code).
+      unawaited(context.push('/verify-number', extra: OtpArgs(number, '', widget.next)));
+      return;
+    }
     try {
       final auth = ref.read(phoneAuthProvider);
       final id = await auth.sendCode('+91$number', onAutoToken: (token) => _autoSignIn(token));
@@ -577,7 +583,7 @@ class _PhoneState extends ConsumerState<PhoneScreen> {
             const SizedBox(height: S.s5),
             Row(children: [
               const Expanded(child: Divider(color: C.line)),
-              Padding(padding: const EdgeInsets.symmetric(horizontal: S.s3), child: Text(l.orUseOtp, style: T.secondary)),
+              Padding(padding: const EdgeInsets.symmetric(horizontal: S.s3), child: Text(l.orUseNumber, style: T.secondary)),
               const Expanded(child: Divider(color: C.line)),
             ]),
             const SizedBox(height: S.s4),
@@ -636,11 +642,14 @@ class _PhoneState extends ConsumerState<PhoneScreen> {
             ]),
           ),
           const SizedBox(height: S.s5),
-          Btn(l.sendOtp,
+          Btn(_mode == TcMode.none ? l.sendOtp : l.continueLabel,
               kind: _truecaller ? BtnKind.secondary : BtnKind.primary,
-              icon: _truecaller ? PhosphorIconsRegular.chatText : null,
               loading: _sending,
               onPressed: _valid && !_tcBusy ? _send : null),
+          if (_mode != TcMode.none) ...[
+            const SizedBox(height: S.s2),
+            Text(l.numberCheckNote, style: T.secondary, textAlign: TextAlign.center),
+          ],
           const SizedBox(height: S.s3),
           Row(children: [
             const Icon(PhosphorIconsRegular.lockSimple, size: 16, color: C.ink2),
@@ -649,6 +658,239 @@ class _PhoneState extends ConsumerState<PhoneScreen> {
           ]),
         ]),
       ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------- A-02b Number check by Truecaller (no Truecaller app)
+
+/// Name typed during the Truecaller number check, so profile setup does not ask again.
+String? signupName;
+
+enum _Check { starting, missedCall, nameAfterCall, code, failed }
+
+class NumberCheckScreen extends ConsumerStatefulWidget {
+  const NumberCheckScreen({super.key, required this.args});
+  final OtpArgs args;
+  @override
+  ConsumerState<NumberCheckScreen> createState() => _NumberCheckState();
+}
+
+class _NumberCheckState extends ConsumerState<NumberCheckScreen> {
+  final _name = TextEditingController();
+  final _code = TextEditingController();
+  StreamSubscription<TcEvent>? _sub;
+  Timer? _timer;
+  _Check _step = _Check.starting;
+  int _seconds = 0;
+  bool _busy = false;
+  String? _nameError, _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _start();
+  }
+
+  @override
+  void dispose() {
+    unawaited(_sub?.cancel());
+    _timer?.cancel();
+    _name.dispose();
+    _code.dispose();
+    super.dispose();
+  }
+
+  void _start() {
+    setState(() {
+      _step = _Check.starting;
+      _error = null;
+      _busy = false;
+    });
+    unawaited(_sub?.cancel());
+    _sub = TruecallerLogin.events.listen(_on);
+    unawaited(TruecallerLogin.startNumberCheck(widget.args.number).then((ok) {
+      if (!ok) _on(const TcFailed());
+    }));
+  }
+
+  void _countdown(int seconds) {
+    _timer?.cancel();
+    _seconds = seconds;
+    _timer = Timer.periodic(const Duration(seconds: 1), (t) {
+      if (!mounted) return t.cancel();
+      setState(() => _seconds--);
+      if (_seconds <= 0) {
+        t.cancel();
+        if (_step == _Check.missedCall) _on(const TcFailed());
+      }
+    });
+  }
+
+  void _on(TcEvent e) {
+    if (!mounted) return;
+    switch (e) {
+      case TcMissedCallComing(:final seconds):
+        setState(() => _step = _Check.missedCall);
+        _countdown(seconds);
+      case TcMissedCallReceived():
+        _timer?.cancel();
+        setState(() => _step = _Check.nameAfterCall);
+      case TcCodeSent(:final seconds):
+        setState(() => _step = _Check.code);
+        _countdown(seconds);
+      case TcCodeRead(:final code):
+        setState(() => _code.text = code);
+      case TcDone(:final accessToken):
+        unawaited(_signIn(accessToken));
+      case TcFailed():
+        _timer?.cancel();
+        setState(() {
+          _step = _Check.failed;
+          _busy = false;
+        });
+    }
+  }
+
+  bool _nameOk() {
+    final ok = _nameRe.hasMatch(_name.text.trim());
+    setState(() => _nameError = ok ? null : L.of(context).nameInvalid);
+    return ok;
+  }
+
+  Future<void> _confirm() async {
+    if (_busy || !_nameOk()) return;
+    if (_step == _Check.code && _code.text.length != 6) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    final name = _name.text.trim();
+    final ok = _step == _Check.code ? await TruecallerLogin.finishCode(name, _code.text) : await TruecallerLogin.finishMissedCall(name);
+    if (!ok) _on(const TcFailed());
+    // Success arrives as TcDone.
+  }
+
+  Future<void> _signIn(String accessToken) async {
+    final l = L.of(context);
+    setState(() => _busy = true);
+    try {
+      final token = await ref.read(repoProvider).truecallerNumber(accessToken);
+      final name = _name.text.trim();
+      if (name.isNotEmpty) signupName = name;
+      if (!mounted) return;
+      await finishSignIn(context, ref, token, widget.args.next);
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _step = _Check.failed;
+        _error = e.code == 'ACCOUNT_BLOCKED' ? l.accountBlocked : (e.kind == ApiErrorKind.offline ? l.networkError : null);
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    final n = widget.args.number;
+    final masked = '${n.substring(0, 2)}XXXXXX${n.substring(8)}';
+    final clock = '${_seconds ~/ 60}:${(_seconds % 60).toString().padLeft(2, '0')}';
+
+    Widget badge(IconData icon, Color bg, Color fg) => Container(
+          width: 72,
+          height: 72,
+          decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
+          child: Icon(icon, size: 34, color: fg),
+        );
+    Widget nameField() => TextField(
+          controller: _name,
+          textCapitalization: TextCapitalization.words,
+          maxLength: 40,
+          onChanged: (_) => setState(() => _nameError = null),
+          decoration: InputDecoration(labelText: l.yourName, counterText: '', errorText: _nameError),
+        );
+
+    final children = switch (_step) {
+      _Check.starting => <Widget>[
+          Text(l.checkingNumber, style: T.h1),
+          const SizedBox(height: S.s1),
+          Text('+91 $masked', style: T.body15.copyWith(color: C.ink2)),
+          const SizedBox(height: S.s6),
+          const LinearProgressIndicator(color: C.primary, backgroundColor: C.primarySoft),
+        ],
+      _Check.missedCall => <Widget>[
+          const SizedBox(height: S.s4),
+          Center(child: badge(PhosphorIconsRegular.phoneCall, C.primarySoft, C.primary)),
+          const SizedBox(height: S.s5),
+          Text(l.missedCallTitle, style: T.h1, textAlign: TextAlign.center),
+          const SizedBox(height: S.s2),
+          Text(l.missedCallBody(masked), style: T.body15.copyWith(color: C.ink2), textAlign: TextAlign.center),
+          const SizedBox(height: S.s6),
+          const LinearProgressIndicator(color: C.primary, backgroundColor: C.primarySoft),
+          const SizedBox(height: S.s2),
+          Text(l.waitingFor(clock), style: T.secondary, textAlign: TextAlign.center),
+          const SizedBox(height: S.s4),
+          Center(child: TextButton(onPressed: () => context.pop(), child: Text(l.changeNumber))),
+        ],
+      _Check.nameAfterCall => <Widget>[
+          const SizedBox(height: S.s4),
+          Center(child: badge(PhosphorIconsRegular.checkCircle, C.successSoft, C.success)),
+          const SizedBox(height: S.s5),
+          Text(l.numberConfirmed, style: T.h1, textAlign: TextAlign.center),
+          const SizedBox(height: S.s1),
+          Text('+91 $masked', style: T.body15.copyWith(color: C.ink2), textAlign: TextAlign.center),
+          const SizedBox(height: S.s6),
+          Text(l.lastStepName, style: T.strong),
+          const SizedBox(height: S.s3),
+          nameField(),
+          const SizedBox(height: S.s5),
+          Btn(l.continueLabel, loading: _busy, onPressed: _confirm),
+        ],
+      _Check.code => <Widget>[
+          Text(l.otpTitle, style: T.h1),
+          const SizedBox(height: S.s1),
+          Text(l.codeBySms(masked), style: T.body15.copyWith(color: C.ink2)),
+          const SizedBox(height: S.s5),
+          TextField(
+            controller: _code,
+            autofocus: true,
+            keyboardType: TextInputType.number,
+            autofillHints: const [AutofillHints.oneTimeCode],
+            maxLength: 6,
+            textAlign: TextAlign.center,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            style: T.digits.copyWith(fontSize: 26, letterSpacing: 12),
+            decoration: const InputDecoration(counterText: '', hintText: '······'),
+            onChanged: (_) => setState(() {}),
+          ),
+          const SizedBox(height: S.s4),
+          nameField(),
+          const SizedBox(height: S.s3),
+          Row(children: [
+            Text(_seconds > 0 ? l.resendIn(_seconds) : '', style: T.secondary),
+            const Spacer(),
+            TextButton(onPressed: () => context.pop(), child: Text(l.changeNumber)),
+          ]),
+          const SizedBox(height: S.s3),
+          Btn(l.verify, loading: _busy, onPressed: _code.text.length == 6 ? _confirm : null),
+        ],
+      _Check.failed => <Widget>[
+          const SizedBox(height: S.s4),
+          Center(child: badge(PhosphorIconsRegular.warningCircle, C.dangerSoft, C.danger)),
+          const SizedBox(height: S.s5),
+          Text(_error ?? l.numberCheckFailed, style: T.body15, textAlign: TextAlign.center),
+          const SizedBox(height: S.s6),
+          Btn(l.retry, onPressed: _start),
+          const SizedBox(height: S.s2),
+          Center(child: TextButton(onPressed: () => context.pop(), child: Text(l.changeNumber))),
+        ],
+    };
+
+    return Scaffold(
+      appBar: AppBar(),
+      backgroundColor: C.surface,
+      body: SafeArea(child: ListView(padding: const EdgeInsets.all(S.screen), children: children)),
     );
   }
 }
@@ -810,7 +1052,7 @@ class ProfileSetupScreen extends ConsumerStatefulWidget {
 final _nameRe = RegExp(r"^[\p{L}\p{M}][\p{L}\p{M} .']{1,39}$", unicode: true);
 
 class _ProfileSetupState extends ConsumerState<ProfileSetupScreen> {
-  late final _name = TextEditingController(text: ref.read(sessionProvider).me?.name ?? '');
+  late final _name = TextEditingController(text: ref.read(sessionProvider).me?.name ?? signupName ?? '');
   City? _city;
   bool _busy = false;
   String? _nameError, _error;

@@ -97,6 +97,44 @@ class LEn extends L {
   String get consentNeeded => 'Please tick this box to continue';
 
   @override
+  String get orUseNumber => 'or use your mobile number';
+
+  @override
+  String get numberCheckNote =>
+      'Truecaller sends a free SMS code to confirm your number.';
+
+  @override
+  String get checkingNumber => 'Checking your number';
+
+  @override
+  String get missedCallTitle => 'You\'ll get a missed call';
+
+  @override
+  String missedCallBody(String number) {
+    return 'Truecaller will ring +91 $number once and cut it. No need to pick up. It\'s free.';
+  }
+
+  @override
+  String waitingFor(String time) {
+    return 'Waiting $time';
+  }
+
+  @override
+  String get numberConfirmed => 'Number confirmed';
+
+  @override
+  String get lastStepName => 'One last thing: what should we call you?';
+
+  @override
+  String codeBySms(String number) {
+    return 'Truecaller sent it by SMS to +91 $number';
+  }
+
+  @override
+  String get numberCheckFailed =>
+      'We could not confirm your number this way. Please try again.';
+
+  @override
   String get invalidMobile => 'Enter a valid 10-digit mobile number';
 
   @override
