@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { FastifyInstance } from 'fastify';
 import type { Deps } from '../../deps.ts';
-import { actorOf, requireAdmin } from '../../plugins/admin-session.ts';
+import { actorOf, requireAdmin, requireStepUp, requireSuper } from '../../plugins/admin-session.ts';
 import { badRequest, conflict, notFound } from '../../lib/errors.ts';
 import { parse } from '../../lib/validate.ts';
 import { audit } from '../../services/audit.ts';
@@ -65,7 +65,9 @@ export default async function adminPlanRoutes(app: FastifyInstance, deps: Deps) 
     return { items: plans.map((p) => ({ ...p, activeSubscribers: a.get(p.id) ?? 0, everBought: e.get(p.id) ?? 0 })) };
   });
 
-  app.post('/admin/plans', { preHandler: requireAdmin }, async (req) => {
+  // Plans decide what people get for what price (a ₹0 plan is a free plan), so
+  // making or changing one is for a Super admin with a fresh 2-step code.
+  app.post('/admin/plans', { preHandler: [requireSuper, requireStepUp] }, async (req) => {
     const body = parse(planBody, req.body);
     checkPlan(body);
     const plan = await deps.db.plan.create({ data: toData(body) });
@@ -74,7 +76,7 @@ export default async function adminPlanRoutes(app: FastifyInstance, deps: Deps) 
   });
 
   // Editing changes only future purchases: subscriptions hold a snapshot.
-  app.put('/admin/plans/:id', { preHandler: requireAdmin }, async (req) => {
+  app.put('/admin/plans/:id', { preHandler: [requireSuper, requireStepUp] }, async (req) => {
     const { id } = parse(idParams, req.params);
     const body = parse(planBody, req.body);
     checkPlan(body);
@@ -85,7 +87,7 @@ export default async function adminPlanRoutes(app: FastifyInstance, deps: Deps) 
     return after;
   });
 
-  app.delete('/admin/plans/:id', { preHandler: requireAdmin }, async (req) => {
+  app.delete('/admin/plans/:id', { preHandler: [requireSuper, requireStepUp] }, async (req) => {
     const { id } = parse(idParams, req.params);
     const used = await deps.db.subscription.count({ where: { planId: id } });
     if (used) throw conflict('People have bought this plan, so it can only be archived', 'PLAN_IN_USE');

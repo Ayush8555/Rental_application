@@ -209,7 +209,10 @@ describe('plan rules (12.4)', () => {
     await pay(s, b.body.payment.id, newUtr());
     await approve(b.body.payment.id);
     const body = { name: 'Monthly', nameHi: 'मासिक', type: 'PAID', pricePaise: 49900, durationDays: 10, listingLimit: 1, maxPerUser: null };
-    expect((await ctx.http().put(`/admin/plans/${plan.id}`).set(admin.headers).send(body)).status).toBe(200);
+    // Plan changes need a Super admin with a fresh 2-step code (F-02).
+    const boss = await adminLogin(ctx, 'SUPER_ADMIN');
+    await stepUp(ctx, boss);
+    expect((await ctx.http().put(`/admin/plans/${plan.id}`).set(boss.headers).send(body)).status).toBe(200);
     const sub = await ctx.deps.db.subscription.findFirstOrThrow({ where: { userId: s.userId } });
     expect(sub.listingLimit).toBe(5);
     expect(sub.pricePaise).toBe(29900);
@@ -220,7 +223,9 @@ describe('plan rules (12.4)', () => {
     const plan = await makePlan(ctx.deps, { pricePaise: 29900 });
     const s = await loginWithProfile(ctx, base.city.id);
     const b = await buy(s, plan.id);
-    await ctx.http().put(`/admin/plans/${plan.id}`).set(admin.headers).send({ name: 'Monthly', nameHi: 'मासिक', type: 'PAID', pricePaise: 39900, durationDays: 30, listingLimit: 5, maxPerUser: null, visibility: 'ARCHIVED' });
+    const boss = await adminLogin(ctx, 'SUPER_ADMIN');
+    await stepUp(ctx, boss);
+    await ctx.http().put(`/admin/plans/${plan.id}`).set(boss.headers).send({ name: 'Monthly', nameHi: 'मासिक', type: 'PAID', pricePaise: 39900, durationDays: 30, listingLimit: 5, maxPerUser: null, visibility: 'ARCHIVED' });
     expect((await pay(s, b.body.payment.id, newUtr())).status).toBe(200);
     expect((await approve(b.body.payment.id)).status).toBe(200);
     const p = await ctx.deps.db.payment.findUniqueOrThrow({ where: { id: b.body.payment.id } });
@@ -231,7 +236,9 @@ describe('plan rules (12.4)', () => {
     const plan = await makePlan(ctx.deps);
     const s = await loginWithProfile(ctx, base.city.id);
     await buy(s, plan.id);
-    expect((await ctx.http().delete(`/admin/plans/${plan.id}`).set(admin.headers)).status).toBe(409);
+    const boss = await adminLogin(ctx, 'SUPER_ADMIN');
+    await stepUp(ctx, boss);
+    expect((await ctx.http().delete(`/admin/plans/${plan.id}`).set(boss.headers)).status).toBe(409);
   });
 
   it('stacking: same plan queues, bigger plan starts now with leftover days added', async () => {

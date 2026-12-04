@@ -4,6 +4,25 @@ const bool = z
   .enum(['true', 'false', '1', '0'])
   .transform((v) => v === 'true' || v === '1');
 
+// How many proxies in front of the API may set X-Forwarded-For.
+//   false / 0      : none, req.ip is the socket address (default)
+//   1, 2, ...      : that many hops (Caddy alone = 1)
+//   a,b/24,...     : only these proxy addresses or CIDRs
+//   true           : trust anything; development and test only
+const trustProxy = z
+  .string()
+  .trim()
+  .default('false')
+  .transform((v): boolean | number | string[] => {
+    if (v === 'false' || v === '0' || v === '') return false;
+    if (v === 'true') return true;
+    if (/^\d{1,2}$/.test(v)) return Number(v);
+    return v.split(',').map((s) => s.trim()).filter(Boolean);
+  });
+
+/** Allow-list entries that let the whole internet in. */
+export const OPEN_TO_ALL = new Set(['0.0.0.0/0', '::/0', '0.0.0.0', '::', '*']);
+
 const schema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'staging', 'production']).default('development'),
@@ -14,7 +33,7 @@ const schema = z
     ADMIN_ORIGIN: z.url().default('http://localhost:5173'),
     // Development only: lets the Flutter app run in a browser (flutter run -d chrome).
     DEV_APP_ORIGIN: z.string().default(''),
-    TRUST_PROXY: bool.default(false),
+    TRUST_PROXY: trustProxy,
 
     DATABASE_URL: z.string().min(1),
     REDIS_URL: z.string().default('redis://localhost:6379'),
@@ -77,6 +96,7 @@ const schema = z
     ANDROID_CERT_SHA256: z.string().default(''),
     PLAY_STORE_URL: z.string().default('https://play.google.com/store/apps/details?id=in.rentnook.app'),
 
+    // Comma separated IPs or CIDRs allowed to call /admin/*. Required in production.
     ADMIN_IP_ALLOWLIST: z.string().default(''),
     SENTRY_DSN_BACKEND: z.string().optional(),
     // Scaling: API processes per container, and database connections per process.
@@ -92,6 +112,17 @@ const schema = z
     // "Is this number registered?" checks. Per IP is loose because many phones share a mobile carrier's IP.
     RATE_LIMIT_PHONE_CHECK_DEVICE_PER_HOUR: z.coerce.number().int().positive().default(20),
     RATE_LIMIT_PHONE_CHECK_IP_PER_HOUR: z.coerce.number().int().positive().default(100),
+    // Wrong passwords at /auth/login, counted per phone (device id) and per IP +
+    // number in 15 minutes. Both trip before the 5-try account lock, so one
+    // stranger cannot lock someone else's account. Per IP overall is looser
+    // (many phones share a mobile carrier's IP).
+    LOGIN_FAILS_PER_DEVICE: z.coerce.number().int().positive().default(4),
+    LOGIN_FAILS_PER_IP_PHONE: z.coerce.number().int().positive().default(4),
+    LOGIN_FAILS_PER_IP_PER_HOUR: z.coerce.number().int().positive().default(30),
+    // Backstop on every write (POST/PUT/PATCH/DELETE) per signed-in person and per
+    // admin, on top of each route's own tighter limit.
+    RATE_LIMIT_USER_WRITES_PER_HOUR: z.coerce.number().int().positive().default(1000),
+    RATE_LIMIT_ADMIN_WRITES_PER_HOUR: z.coerce.number().int().positive().default(1000),
   })
   .superRefine((env, ctx) => {
     if (!!env.REVIEW_LOGIN_PHONE !== !!env.REVIEW_LOGIN_CODE) {
@@ -123,7 +154,14 @@ const schema = z
     if (!env.FIREBASE_PROJECT_ID) {
       ctx.addIssue({ code: 'custom', path: ['FIREBASE_PROJECT_ID'], message: 'required' });
     }
+    if (env.TRUST_PROXY === true) {
+      ctx.addIssue({ code: 'custom', path: ['TRUST_PROXY'], message: 'true trusts any X-Forwarded-For; use the hop count (1 behind Caddy) or the proxy address' });
+    }
     if (env.NODE_ENV === 'production') {
+      const allow = env.ADMIN_IP_ALLOWLIST.split(',').map((x) => x.trim()).filter(Boolean);
+      if (!allow.length || allow.some((x) => OPEN_TO_ALL.has(x))) {
+        ctx.addIssue({ code: 'custom', path: ['ADMIN_IP_ALLOWLIST'], message: 'list the office/VPN addresses that may use the admin panel' });
+      }
       if (!env.APP_CHECK_ENFORCE) {
         ctx.addIssue({ code: 'custom', path: ['APP_CHECK_ENFORCE'], message: 'must be true in production' });
       }

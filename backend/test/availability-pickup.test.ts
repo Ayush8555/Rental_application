@@ -1,7 +1,10 @@
 import { randomUUID } from 'node:crypto';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AGREEMENT_VERSION } from '../src/modules/rental-agreement.ts';
 import { runAccountDeletion } from '../src/jobs/handlers.ts';
+import { startDeletion } from '../src/modules/me.ts';
+import { runRentalPhotoPurge, runRentalReminders } from '../src/modules/rentals.ts';
+import { bucketFor } from '../src/modules/uploads.ts';
 import { DAY_MS, istDay } from '../src/lib/time.ts';
 import { closeCtx, expectNoPhones, login, makeListing, resetDb, seedBasics, setupCtx, type Ctx, type Session } from './helpers.ts';
 
@@ -223,5 +226,85 @@ describe('pickup point', () => {
     const { owner } = await confirmed();
     expect((await put(owner, `/rentals/${randomUUID()}/pickup`, { text: 'Gate 2' })).status).toBe(404);
     expect((await put(owner, `/rentals/abc/pickup`, { text: 'Gate 2' })).status).toBe(400);
+  });
+});
+
+describe('pentest fixes: rentals', () => {
+  it('F-09: a confirmed rental cancelled as stale loses its pickup point', async () => {
+    const { owner, id } = await confirmed(2, 3);
+    await put(owner, `/rentals/${id}/pickup`, { text: 'Gate 2, Sector 14', lat: 26.84, lng: 80.94 });
+    // Pretend the dates passed long ago without a handover.
+    await ctx.deps.db.rental.update({ where: { id }, data: { startDate: new Date(Date.now() - 10 * DAY_MS), endDate: new Date(Date.now() - 9 * DAY_MS) } });
+    const out = await runRentalReminders(ctx.deps);
+    expect(out.stale).toBe(1);
+    expect(await ctx.deps.db.rental.findUniqueOrThrow({ where: { id } })).toMatchObject({ status: 'CANCELLED', pickupText: null, pickupLat: null, pickupLng: null, pickupSetAt: null });
+  });
+
+  it('F-14: asking to delete an account cancels its open rentals, frees the dates and tells the other person', async () => {
+    const { owner, seeker, listing, id } = await confirmed(5, 6);
+    await put(owner, `/rentals/${id}/pickup`, { text: 'Gate 2, Sector 14' });
+    await startDeletion(ctx.deps, seeker.userId, 'app');
+    const r = await ctx.deps.db.rental.findUniqueOrThrow({ where: { id } });
+    expect(r).toMatchObject({ status: 'CANCELLED', closedBy: seeker.userId, pickupText: null });
+    // The dates are free again on the public calendar.
+    const booked = await ctx.http().get(`/listings/${listing.id}/booked`);
+    expect(booked.status).toBe(200);
+    expect(JSON.stringify(booked.body)).not.toContain(d(5));
+    const note = await ctx.deps.db.notification.findFirstOrThrow({ where: { userId: owner.userId, type: 'RENTAL_CANCELLED' } });
+    expect(JSON.stringify(note)).not.toContain('Sneha');
+    expectNoPhones(note, seeker);
+  });
+
+  it('F-13: the booked calendar refuses extra query fields and hides items the public cannot see', async () => {
+    const { owner, stranger, listing } = await setup();
+    expect((await ctx.http().get(`/listings/${listing.id}/booked?debug=1`)).status).toBe(400);
+    expect((await ctx.http().get(`/listings/${listing.id}/booked`)).status).toBe(200);
+    for (const status of ['DRAFT', 'REVIEW', 'HIDDEN'] as const) {
+      await ctx.deps.db.listing.update({ where: { id: listing.id }, data: { status } });
+      expect((await get(stranger, `/listings/${listing.id}/booked`)).status, status).toBe(404);
+      expect((await ctx.http().get(`/listings/${listing.id}/booked`)).status, status).toBe(404);
+      // The owner still sees their own calendar.
+      expect((await get(owner, `/listings/${listing.id}/booked`)).status, status).toBe(200);
+    }
+    // A live item of a blocked owner is not public either.
+    await ctx.deps.db.listing.update({ where: { id: listing.id }, data: { status: 'LIVE' } });
+    await ctx.deps.db.user.update({ where: { id: owner.userId }, data: { status: 'BLOCKED' } });
+    expect((await get(stranger, `/listings/${listing.id}/booked`)).status).toBe(404);
+  });
+});
+
+describe('pentest fixes: rental photo clean-up (F-15)', () => {
+  it('deletes handover photos from the private bucket and keeps going when one delete fails', async () => {
+    const { id } = await confirmed(2, 3);
+    const keys = [`handover/${randomUUID()}.webp`, `handover/${randomUUID()}.webp`];
+    for (const k of keys) await ctx.deps.storage.put('private', k, Buffer.from('photo'), 'image/webp');
+    await ctx.deps.db.rental.update({ where: { id }, data: { status: 'RETURNED', closedAt: new Date(Date.now() - 400 * DAY_MS), handoverPhotos: keys } });
+
+    const realRemove = ctx.deps.storage.remove.bind(ctx.deps.storage);
+    const seen: string[] = [];
+    let logged = '';
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const spy = vi.spyOn(ctx.deps.storage, 'remove').mockImplementation(async (bucket, key) => {
+      seen.push(bucket);
+      if (key === keys[0]) throw new Error('storage is down');
+      return realRemove(bucket, key);
+    });
+    try {
+      const out = await runRentalPhotoPurge(ctx.deps, new Date());
+      expect(out.purged).toBe(1);
+    } finally {
+      logged = warn.mock.calls.map((c) => String(c[0])).join('\n');
+      spy.mockRestore();
+      warn.mockRestore();
+    }
+    // Only the private bucket, where handover photos live.
+    expect(new Set(seen)).toEqual(new Set(['private']));
+    expect(await ctx.deps.storage.get('private', keys[1]!)).toBeNull();
+    // The failure was logged, without the file key.
+    expect(logged).toContain('storage remove failed');
+    expect(logged).not.toContain(keys[0]);
+    expect(bucketFor('handover')).toBe('private');
+    expect(bucketFor('id')).toBe('private');
+    expect(bucketFor('listing')).toBe('photos');
   });
 });

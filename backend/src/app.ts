@@ -66,6 +66,19 @@ const REDACT = [
   '*.code',
 ];
 
+// Path parts that are secrets by themselves: signed document links and push
+// tokens. Query strings are dropped entirely (ws ?ticket=, signed URLs).
+const SECRET_PATHS: RegExp[] = [/^(\/docs\/)[^/]+/, /^(\/devices\/)[^/]+/];
+
+/** The URL as it may appear in logs: no query string, no secret path parts. */
+export function logUrl(url: string): string {
+  let path = url.split(/[?#]/)[0] ?? '';
+  for (const re of SECRET_PATHS) path = path.replace(re, '$1[redacted]');
+  return path;
+}
+
+const hopCount = (n: number) => (_addr: string, hop: number) => hop < n;
+
 export async function buildApp(deps: Deps, opts: { logger?: boolean } = {}): Promise<FastifyInstance> {
   const { env } = deps;
   const app = Fastify({
@@ -80,14 +93,15 @@ export async function buildApp(deps: Deps, opts: { logger?: boolean } = {}): Pro
               req: (r: FastifyRequest) => ({
                 id: r.id,
                 method: r.method,
-                url: r.url.split('?')[0],
+                url: logUrl(r.url),
                 ip: r.ip,
                 appVersion: r.headers['x-app-version'],
               }),
               res: (r: { statusCode: number }) => ({ statusCode: r.statusCode }),
             },
           },
-    trustProxy: env.TRUST_PROXY,
+    // A hop count trusts only the nearest N proxies (Caddy alone = 1).
+    trustProxy: typeof env.TRUST_PROXY === 'number' ? hopCount(env.TRUST_PROXY) : env.TRUST_PROXY,
     bodyLimit: 1024 * 1024,
     requestIdHeader: false,
     genReqId: () => crypto.randomUUID(),

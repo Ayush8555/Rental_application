@@ -7,6 +7,7 @@ import { PageHead } from '../components/Layout';
 import { PaidPlansNotice } from '../components/PaidPlansNotice';
 import { Button, Checkbox, ConfirmDialog, Dialog, Empty, ErrorNote, Field, Input, Pill, Select, SkeletonRows, useToast } from '../components/ui';
 import { useCities } from './Dashboard';
+import { useAuth } from '../lib/auth';
 
 type PlanType = 'PAID' | 'FREE' | 'TRIAL' | 'BUSINESS';
 interface Plan {
@@ -147,6 +148,7 @@ function PlanEditor({ plan, onClose }: { plan: Plan | null; onClose: () => void 
   const [busy, setBusy] = useState(false);
   const cities = useCities();
   const qc = useQueryClient();
+  const { withStepUp } = useAuth();
   const toast = useToast();
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setF((x) => ({ ...x, [k]: v }));
   const free = f.type === 'FREE' || f.type === 'TRIAL';
@@ -156,7 +158,8 @@ function PlanEditor({ plan, onClose }: { plan: Plan | null; onClose: () => void 
     setError(null);
     setErrors({});
     try {
-      await api(plan ? `/admin/plans/${plan.id}` : '/admin/plans', { method: plan ? 'PUT' : 'POST', body: toBody(f) });
+      // Making or changing a plan needs a Super admin with a fresh 2-step code.
+      await withStepUp(() => api(plan ? `/admin/plans/${plan.id}` : '/admin/plans', { method: plan ? 'PUT' : 'POST', body: toBody(f) }));
       toast(plan ? 'Plan saved. Existing buyers keep their old terms.' : 'Plan created. It shows in the app now.');
       if (!plan) confetti();
       void qc.invalidateQueries({ queryKey: ['plans'] });
@@ -269,11 +272,12 @@ export function PlansPage() {
   const [archiving, setArchiving] = useState<Plan | null>(null);
   const qc = useQueryClient();
   const toast = useToast();
+  const { isSuper, withStepUp } = useAuth();
 
   return (
     <>
       <PageHead title="Plans" sub="Every plan in the app comes from here. Edits never change what people already bought.">
-        <Button onClick={() => setEditing('new')}>New plan</Button>
+        {isSuper && <Button onClick={() => setEditing('new')}>New plan</Button>}
       </PageHead>
       <PaidPlansNotice what="paid plans here are not sold" />
       {q.isError && <ErrorNote error={q.error} onRetry={() => q.refetch()} />}
@@ -281,7 +285,7 @@ export function PlansPage() {
         {q.isLoading ? (
           <div style={{ padding: 16 }}><SkeletonRows /></div>
         ) : !q.data?.items.length ? (
-          <Empty title="No plans yet" action={<Button onClick={() => setEditing('new')}>Create the first plan</Button>}>Listers cannot go live until there is at least one plan.</Empty>
+          <Empty title="No plans yet" action={isSuper ? <Button onClick={() => setEditing('new')}>Create the first plan</Button> : undefined}>Listers cannot go live until there is at least one plan.</Empty>
         ) : (
           <table className="table">
             <thead>
@@ -313,8 +317,8 @@ export function PlansPage() {
                   <td className="small">{p.validFrom || p.validTo ? `${date(p.validFrom)} – ${date(p.validTo)}` : 'Always'}</td>
                   <td>
                     <div className="row" style={{ justifyContent: 'flex-end' }}>
-                      <Button variant="text" size="sm" onClick={() => setEditing(p)}>Edit</Button>
-                      {p.visibility !== 'ARCHIVED' && <Button variant="text" size="sm" onClick={() => setArchiving(p)}>Archive</Button>}
+                      {isSuper && <Button variant="text" size="sm" onClick={() => setEditing(p)}>Edit</Button>}
+                      {isSuper && p.visibility !== 'ARCHIVED' && <Button variant="text" size="sm" onClick={() => setArchiving(p)}>Archive</Button>}
                     </div>
                   </td>
                 </tr>
@@ -332,7 +336,7 @@ export function PlansPage() {
           onClose={() => setArchiving(null)}
           onConfirm={async () => {
             const body = { ...toBody(toForm(archiving)), visibility: 'ARCHIVED' };
-            await api(`/admin/plans/${archiving.id}`, { method: 'PUT', body });
+            await withStepUp(() => api(`/admin/plans/${archiving.id}`, { method: 'PUT', body }));
             toast('Plan archived');
             void qc.invalidateQueries({ queryKey: ['plans'] });
           }}

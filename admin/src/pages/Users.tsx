@@ -125,7 +125,7 @@ const CHECK: Record<string, string> = { ID: 'ID', RENTALS: '3 rentals', RATING: 
 
 export function UserDetailPage() {
   const { id } = useParams();
-  const { withStepUp } = useAuth();
+  const { withStepUp, isSuper } = useAuth();
   const qc = useQueryClient();
   const toast = useToast();
   const q = useQuery({ queryKey: ['user', id], queryFn: () => api<UserDetail>(`/admin/users/${id}`) });
@@ -143,7 +143,7 @@ export function UserDetailPage() {
   return (
     <>
       <PageHead title={u.name ?? 'No name yet'} sub={`${u.city ?? 'No city'} · joined ${date(u.createdAt)}`}>
-        {u.status === 'ACTIVE' && <Button variant="secondary" onClick={() => setDialog('give')}>Give plan</Button>}
+        {u.status === 'ACTIVE' && isSuper && <Button variant="secondary" onClick={() => setDialog('give')}>Give plan</Button>}
         {u.status === 'ACTIVE' && <Button variant="danger-outline" onClick={() => setDialog('block')}>Block</Button>}
         {u.status === 'BLOCKED' && <Button variant="secondary" onClick={() => setDialog('unblock')}>Unblock</Button>}
       </PageHead>
@@ -295,8 +295,8 @@ function GivePlan({ plans, onClose, onGive }: { plans: Array<{ id: string; name:
           <Select id={id} value={planId} onChange={(e) => setPlanId(e.target.value)}>
             <option value="">Choose…</option>
             {plans.map((p) => (
-              <option key={p.id} value={p.id} disabled={p.pricePaise > 0 && !isSuper}>
-                {p.name} — {p.pricePaise ? rupees(p.pricePaise) : 'Free'}, {p.durationDays} days{p.pricePaise > 0 && !isSuper ? ' (Super admin only)' : ''}
+              <option key={p.id} value={p.id} disabled={!isSuper}>
+                {p.name} — {p.pricePaise ? rupees(p.pricePaise) : 'Free'}, {p.durationDays} days{!isSuper ? ' (Super admin only)' : ''}
               </option>
             ))}
           </Select>

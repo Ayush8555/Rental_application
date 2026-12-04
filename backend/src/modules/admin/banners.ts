@@ -8,6 +8,7 @@ import { clearLocal } from '../../lib/cache.ts';
 import { badRequest, notFound } from '../../lib/errors.ts';
 import { parse } from '../../lib/validate.ts';
 import { audit } from '../../services/audit.ts';
+import { removeQuietly } from '../../services/storage.ts';
 import type { Banner, Prisma } from '../../services/db.ts';
 import { imageUrl } from '../serializers.ts';
 import { idParams, pageQuery, paging } from './common.ts';
@@ -222,7 +223,7 @@ export default async function adminBannerRoutes(app: FastifyInstance, deps: Deps
     if (!before) throw notFound('Banner not found');
     await check(body);
     const b = await deps.db.banner.update({ where: { id }, data: data(body) });
-    if (before.imageKey !== b.imageKey) await deps.storage.remove('photos', before.imageKey).catch(() => undefined);
+    if (before.imageKey !== b.imageKey) await removeQuietly(deps.storage, 'photos', before.imageKey, 'banner-image');
     await audit(deps.db, actorOf(req), 'banner.update', 'Banner', b.id, auditView(before), auditView(b));
     clearLocal();
     return serializeAdminBanner(deps, b);
@@ -247,7 +248,7 @@ export default async function adminBannerRoutes(app: FastifyInstance, deps: Deps
     const before = await deps.db.banner.findUnique({ where: { id } });
     if (!before) throw notFound('Banner not found');
     await deps.db.banner.delete({ where: { id } });
-    await deps.storage.remove('photos', before.imageKey).catch(() => undefined);
+    await removeQuietly(deps.storage, 'photos', before.imageKey, 'banner-image');
     await audit(deps.db, actorOf(req), 'banner.delete', 'Banner', id, auditView(before), null);
     clearLocal();
     return { ok: true };

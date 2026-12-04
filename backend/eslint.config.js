@@ -2,7 +2,8 @@ import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  { ignores: ['dist', 'coverage', 'src/generated'] },
+  // Third-party Firebase bundles are copied unchanged (see public-pages/routes.ts).
+  { ignores: ['dist', 'coverage', 'src/generated', 'src/public-pages/static/firebase-*.js'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {

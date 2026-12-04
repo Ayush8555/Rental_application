@@ -1,8 +1,8 @@
 import { z } from 'zod';
 import type { FastifyInstance } from 'fastify';
 import type { Deps } from '../../deps.ts';
-import { actorOf, requireAdmin, requireStepUp } from '../../plugins/admin-session.ts';
-import { badRequest, forbidden, notFound } from '../../lib/errors.ts';
+import { actorOf, requireAdmin, requireStepUp, requireSuper } from '../../plugins/admin-session.ts';
+import { badRequest, notFound } from '../../lib/errors.ts';
 import { maskPhone } from '../../lib/phone.ts';
 import { parse } from '../../lib/validate.ts';
 import { audit } from '../../services/audit.ts';
@@ -116,17 +116,13 @@ export default async function adminUserRoutes(app: FastifyInstance, deps: Deps) 
     return { ok: true };
   });
 
-  // Give plan (12.3). Paid plans for free = Super admin with a fresh 2-step code.
-  app.post('/admin/users/:id/give-plan', { preHandler: requireAdmin }, async (req) => {
+  // Give plan (12.3). Any plan given for free (paid or ₹0) = Super admin with a fresh 2-step code.
+  app.post('/admin/users/:id/give-plan', { preHandler: [requireSuper, requireStepUp] }, async (req) => {
     const { id } = parse(idParams, req.params);
     const body = parse(z.object({ planId: z.uuid(), reason }).strict(), req.body);
     const [user, plan] = await Promise.all([deps.db.user.findUnique({ where: { id } }), deps.db.plan.findUnique({ where: { id: body.planId } })]);
     if (!user || user.status !== 'ACTIVE') throw notFound('User not found');
     if (!plan || plan.visibility === 'ARCHIVED') throw notFound('Plan not found');
-    if (plan.pricePaise > 0) {
-      if (req.admin!.role !== 'SUPER_ADMIN') throw forbidden('Only a Super admin can give a paid plan for free', 'SUPER_ADMIN_ONLY');
-      await requireStepUp(req);
-    }
     const sub = await deps.db.$transaction(async (tx) => {
       const created = await tx.subscription.create({
         data: { userId: id, ...snapshot(plan), status: 'PENDING', source: 'admin', assignedById: req.admin!.id, assignReason: body.reason },

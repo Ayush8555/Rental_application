@@ -18,13 +18,29 @@ import { esc, page } from './html.ts';
 import { privacyHtml, termsHtml, type LegalVars } from './legal.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const STATIC: Record<string, string> = { 'site.css': 'text/css; charset=utf-8', 'delete-account.js': 'text/javascript; charset=utf-8' };
+const JS = 'text/javascript; charset=utf-8';
+const STATIC: Record<string, string> = {
+  'site.css': 'text/css; charset=utf-8',
+  'delete-account.js': JS,
+  'firebase-app-compat-10.14.1.js': JS,
+  'firebase-auth-compat-10.14.1.js': JS,
+};
+
+// Firebase web SDK 10.14.1 (compat builds), copied unchanged from the npm
+// package "firebase@10.14.1" and served from our own origin, so a change on a
+// third-party CDN cannot run code on the delete page. The hashes pin the exact
+// bytes; test/public-pages.test.ts fails if a file changes without its hash.
+export const FIREBASE_SCRIPTS = [
+  { src: '/static/firebase-app-compat-10.14.1.js', integrity: 'sha384-ZaR6mWzmJtrRibZ1Vm7SoHFr8OXjyAuGAXalGDKqbxFT18oi/z+oZLIRFkpeNor1' },
+  { src: '/static/firebase-auth-compat-10.14.1.js', integrity: 'sha384-I1LYojsZ5RM1cOda44Z2h42Qa6YfsQ1XkXxREnhp4ueYBR/4d1pG1K+NZM537Vsj' },
+];
 
 // Pages share the strict CSP from app.ts; the delete page needs Firebase's
 // web SDK and reCAPTCHA, so it gets its own, still narrow, policy.
 const DELETE_PAGE_CSP = [
   "default-src 'self'",
-  "script-src 'self' https://www.gstatic.com https://www.google.com https://apis.google.com https://challenges.cloudflare.com",
+  // The Firebase SDK is self-hosted; gstatic is only needed for reCAPTCHA's own files.
+  "script-src 'self' https://www.gstatic.com/recaptcha/ https://www.google.com/recaptcha/ https://apis.google.com https://challenges.cloudflare.com",
   "frame-src https://www.google.com https://*.firebaseapp.com https://challenges.cloudflare.com",
   "connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com",
   "img-src 'self' data: https://www.gstatic.com",
@@ -132,9 +148,10 @@ ${l.depositPaise ? `<p class="muted">Deposit ${esc(formatInr(l.depositPaise))}</
 
   app.get('/s/:shortId', async (req, reply) => {
     const { shortId } = parse(z.object({ shortId: z.string().max(20) }).strict(), req.params);
-    const shop = /^[A-Z0-9]{10}$/.test(shortId) ? await deps.db.shopProfile.findUnique({ where: { shortId }, include: { area: { include: { city: true } } } }) : null;
+    const shop = /^[A-Z0-9]{10}$/.test(shortId) ? await deps.db.shopProfile.findUnique({ where: { shortId }, include: { area: { include: { city: true } }, user: { select: { status: true } } } }) : null;
     const { shopIsActive } = await import('../modules/shops.ts');
-    if (!shop || !(await shopIsActive(deps, shop.userId))) {
+    // Same rule as GET /shops/:id: a blocked, paused or deleted owner has no public shop page.
+    if (!shop || shop.user.status !== 'ACTIVE' || !(await shopIsActive(deps, shop.userId))) {
       return html(reply.status(404), page({ title: 'Shop not found — Quickett', noindex: true, body: '<h1>This shop page is not available</h1>' }), 60);
     }
     const items = await deps.db.listing.findMany({
@@ -204,7 +221,7 @@ ${l.depositPaise ? `<p class="muted">Deposit ${esc(formatInr(l.depositPaise))}</
         title: 'Delete your Quickett account',
         noindex: true,
         scripts: firebase
-          ? ['https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js', 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js', '/static/delete-account.js']
+          ? [...FIREBASE_SCRIPTS, '/static/delete-account.js']
           : ['/static/delete-account.js'],
         body: `<h1>Delete your Quickett account</h1>
 <p>You can also do this in the app: Profile → Delete my account.</p>

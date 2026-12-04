@@ -7,6 +7,7 @@ import { hmac } from '../lib/crypto.ts';
 import { badRequest, conflict, forbidden, notFound, tooMany, unauthorized } from '../lib/errors.ts';
 import { isIndianMobile } from '../lib/phone.ts';
 import { parse } from '../lib/validate.ts';
+import { nameRule } from '../lib/phone-guard.ts';
 import {
   burnPasswordTime,
   checkUserPassword,
@@ -19,6 +20,7 @@ import {
   userPasswordProblem,
 } from '../lib/user-password.ts';
 import { Prisma, type Db, type User } from '../services/db.ts';
+import { hit } from '../services/redis.ts';
 import { getSetting } from '../services/settings.ts';
 import { track } from '../services/activity.ts';
 import { serializeMe } from './serializers.ts';
@@ -38,7 +40,6 @@ const mobile = z.string().regex(/^[6-9]\d{9}$/, 'Enter a 10-digit mobile number'
 // the message can say what to fix. 128 lets an over-long one get a clear message.
 const password = z.string().min(1).max(PASSWORD_MAX * 2);
 const proof = z.string().min(10).max(4096);
-const NAME = /^[\p{L}\p{M}][\p{L}\p{M} .']{1,39}$/u;
 
 const phoneBody = z.object({ phone: mobile }).strict();
 const loginBody = z.object({ phone: mobile, password, consentVersion: z.string().max(20).optional() }).strict();
@@ -46,7 +47,7 @@ const signupBody = z
   .object({
     phone: mobile,
     phoneToken: proof,
-    name: z.string().trim().min(2).max(40).regex(NAME, 'Use letters, spaces and dots only'),
+    name: z.string().trim().min(2).max(40).superRefine(nameRule),
     password,
     cityId: z.uuid().optional(),
     consentVersion: z.string().max(20),
@@ -70,9 +71,44 @@ function blockedOrDeleted(user: { status: string }, dueAt?: Date | null) {
   }
 }
 
+/**
+ * Key for the wrong-password lock of a 10-digit number. Keyed on the number,
+ * not the user id, so a number with no account locks and answers exactly like
+ * a real one (no account check by timing or by the lock message).
+ */
+export const passwordLockId = (pepper: string, phone10: string) => hmac(pepper, `pwlock:${phone10}`);
+
 export function registerPasswordRoutes(app: FastifyInstance, deps: Deps, appCheck: (req: FastifyRequest) => Promise<void>, createUser: CreateUser) {
   // Limiter keys use an HMAC of the number, never the number.
   const phoneKey = (phone: string) => hmac(deps.env.REFRESH_TOKEN_PEPPER, `pw:${phone}`);
+  // Wrong-password lock, per number (10 digits), the same for unknown numbers.
+  const lockId = (phone10: string) => passwordLockId(deps.env.REFRESH_TOKEN_PEPPER, phone10);
+  const FAIL_WINDOW = 15 * 60;
+  const failKeys = (req: FastifyRequest, phone10: string) => ({
+    device: req.deviceId ? `lf-dev:${hmac(deps.env.REFRESH_TOKEN_PEPPER, req.deviceId)}` : null,
+    ipPhone: `lf-ipp:${hmac(deps.env.REFRESH_TOKEN_PEPPER, `${req.ip}|${phone10}`)}`,
+    ip: `lf-ip:${hmac(deps.env.REFRESH_TOKEN_PEPPER, req.ip)}`,
+  });
+  const TOO_MANY_HERE = 'Too many wrong passwords from this phone. Wait 15 minutes, or use "Forgot password" to set a new one with an OTP.';
+
+  // Failed sign-ins from one phone or one network stop before they can lock the
+  // account, so a stranger cannot lock someone out; the owner can still use
+  // "Forgot password" (OTP), which also clears any lock.
+  async function failLimitsHit(req: FastifyRequest, phone10: string) {
+    const k = failKeys(req, phone10);
+    const [dev, ipPhone, ip] = await deps.redis.mget(k.device ?? 'lf-none', k.ipPhone, k.ip);
+    return (
+      (!!k.device && Number(dev ?? 0) >= deps.env.LOGIN_FAILS_PER_DEVICE) ||
+      Number(ipPhone ?? 0) >= deps.env.LOGIN_FAILS_PER_IP_PHONE ||
+      Number(ip ?? 0) >= deps.env.LOGIN_FAILS_PER_IP_PER_HOUR
+    );
+  }
+  async function countFailure(req: FastifyRequest, phone10: string) {
+    const k = failKeys(req, phone10);
+    if (k.device) await hit(deps.redis, k.device, FAIL_WINDOW);
+    await hit(deps.redis, k.ipPhone, FAIL_WINDOW);
+    await hit(deps.redis, k.ip, 3600);
+  }
 
   async function authLimits(req: FastifyRequest) {
     await enforceLimit(deps, 'auth-ip', req.ip, deps.env.RATE_LIMIT_AUTH_IP_PER_MIN, 60);
@@ -95,6 +131,12 @@ export function registerPasswordRoutes(app: FastifyInstance, deps: Deps, appChec
     if (!isIndianMobile(verified.phone)) throw badRequest('Only Indian mobile numbers (+91) can sign in right now', 'PHONE_NOT_ALLOWED');
     if (verified.phone !== `+91${phone10}`) throw unauthorized('The OTP was for a different number', 'PHONE_MISMATCH');
     return verified.phone;
+  }
+
+  // Closes the live chat sockets of sign-ins revoked in the last minute.
+  async function closeRevokedSockets(userId: string, where: Prisma.SessionWhereInput) {
+    const rows = await deps.db.session.findMany({ where: { userId, ...where, revokedAt: { gte: new Date(Date.now() - 60_000) } }, select: { familyId: true }, distinct: ['familyId'] });
+    await deps.chatHub.kickFamilies(userId, rows.map((r) => r.familyId));
   }
 
   async function logConsent(userId: string, version: string | undefined, ip: string) {
@@ -138,22 +180,23 @@ export function registerPasswordRoutes(app: FastifyInstance, deps: Deps, appChec
     // Per number, whether or not it has an account, so the limit itself says nothing.
     await enforceLimit(deps, 'pw-phone', phoneKey(body.phone), 10, 600, 'Too many tries for this number. Wait 10 minutes.');
 
-    const user = await deps.db.user.findUnique({ where: { phone: `+91${body.phone}` }, include: { deletion: true } });
-    if (!user?.passwordHash) {
-      await burnPasswordTime(body.password);
-      throw unauthorized(BAD_LOGIN, 'BAD_LOGIN');
-    }
-    // A locked account is not even checked, so guessing stops while it is locked.
-    const locked = await lockedForSec(deps.redis, user.id);
-    if (locked) throw tooMany(lockMessage(locked), 'ACCOUNT_LOCKED');
+    if (await failLimitsHit(req, body.phone)) throw tooMany(TOO_MANY_HERE, 'TOO_MANY_FAILS');
 
-    if (!(await checkUserPassword(user.passwordHash, body.password))) {
-      const r = await recordWrongPassword(deps.redis, user.id);
+    // Known and unknown numbers go down the same path: same lock, same hints,
+    // same time taken. Nothing here says whether the number has an account.
+    const lid = lockId(body.phone);
+    const locked = await lockedForSec(deps.redis, lid);
+    if (locked) throw tooMany(lockMessage(locked), 'ACCOUNT_LOCKED');
+    const user = await deps.db.user.findUnique({ where: { phone: `+91${body.phone}` }, include: { deletion: true } });
+    const ok = user?.passwordHash ? await checkUserPassword(user.passwordHash, body.password) : (await burnPasswordTime(body.password), false);
+    if (!user || !ok) {
+      await countFailure(req, body.phone);
+      const r = await recordWrongPassword(deps.redis, lid);
       if (r.lockedSec) throw tooMany(lockMessage(r.lockedSec), 'ACCOUNT_LOCKED');
       const hint = r.triesLeft <= 2 ? ` ${r.triesLeft} ${r.triesLeft === 1 ? 'try' : 'tries'} left before a short lock.` : '';
       throw unauthorized(BAD_LOGIN + hint, 'BAD_LOGIN');
     }
-    await clearWrongPasswords(deps.redis, user.id);
+    await clearWrongPasswords(deps.redis, lid);
     // Only someone with the right password learns that the account is blocked.
     blockedOrDeleted(user, user.deletion?.dueAt);
     await logConsent(user.id, body.consentVersion, req.ip);
@@ -217,7 +260,9 @@ export function registerPasswordRoutes(app: FastifyInstance, deps: Deps, appChec
       // Anyone signed in with the old password is signed out everywhere.
       await revokeAllSessions(tx, before.id);
     });
-    await clearWrongPasswords(deps.redis, before.id);
+    // Their live chat sockets close too.
+    await deps.chatHub.kickEverywhere(before.id);
+    await clearWrongPasswords(deps.redis, lockId(body.phone));
     deps.notifier.toUser(before.id, 'PASSWORD_CHANGED', {}).catch(() => undefined);
     req.log.info({ userId: before.id }, 'password reset with OTP');
     return signedIn(req, before.id);
@@ -230,27 +275,27 @@ export function registerPasswordRoutes(app: FastifyInstance, deps: Deps, appChec
     const body = parse(changeBody, req.body);
     const user = await deps.db.user.findUniqueOrThrow({ where: { id: me.id } });
     if (!user.passwordHash) throw badRequest('Set a password first with "Forgot password".', 'NO_PASSWORD');
-    const locked = await lockedForSec(deps.redis, user.id);
+    const lid = lockId(user.phone.slice(-10));
+    const locked = await lockedForSec(deps.redis, lid);
     if (locked) throw tooMany(lockMessage(locked), 'ACCOUNT_LOCKED');
     if (!(await checkUserPassword(user.passwordHash, body.currentPassword))) {
-      const r = await recordWrongPassword(deps.redis, user.id);
+      const r = await recordWrongPassword(deps.redis, lid);
       if (r.lockedSec) throw tooMany(lockMessage(r.lockedSec), 'ACCOUNT_LOCKED');
       throw badRequest('Your current password is wrong.', 'WRONG_PASSWORD');
     }
-    await clearWrongPasswords(deps.redis, user.id);
+    await clearWrongPasswords(deps.redis, lid);
     weak(userPasswordProblem(body.newPassword, user.phone.slice(-10)));
     if (await checkUserPassword(user.passwordHash, body.newPassword)) throw badRequest('Pick a password different from the current one.', 'SAME_PASSWORD');
 
     const passwordHash = await hashUserPassword(body.newPassword);
-    const session = await deps.db.session.findUnique({ where: { id: req.sessionId! }, select: { familyId: true } });
+    const others = req.sessionFamilyId ? { familyId: { not: req.sessionFamilyId } } : {};
     await deps.db.$transaction(async (tx) => {
       await tx.user.update({ where: { id: user.id }, data: { passwordHash, passwordChangedAt: new Date() } });
       // Every other phone is signed out; this one stays in.
-      await tx.session.updateMany({
-        where: { userId: user.id, revokedAt: null, ...(session ? { familyId: { not: session.familyId } } : {}) },
-        data: { revokedAt: new Date() },
-      });
+      await tx.session.updateMany({ where: { userId: user.id, revokedAt: null, ...others }, data: { revokedAt: new Date() } });
     });
+    // And their chat sockets close (families just revoked, found by revokedAt above).
+    await closeRevokedSockets(user.id, others);
     deps.notifier.toUser(user.id, 'PASSWORD_CHANGED', {}).catch(() => undefined);
     return { ok: true };
   });

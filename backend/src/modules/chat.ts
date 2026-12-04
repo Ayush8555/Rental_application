@@ -231,12 +231,15 @@ export default async function chatRoutes(app: FastifyInstance, deps: Deps) {
     const b = await blockedBetween(deps, user.id, otherId);
     if (!other || other.status !== 'ACTIVE' || b.iBlocked || b.theyBlocked) throw forbidden("You can't message this person", 'CHAT_BLOCKED');
 
-    // Numbers stay out of chat, including one split over two messages.
-    const prev = await deps.db.chatMessage.findFirst({
+    // Numbers stay out of chat, including one split over several messages:
+    // the sender's last 3 messages in this chat from the last 10 minutes are read together with this one.
+    const prev = await deps.db.chatMessage.findMany({
       where: { chatId: id, senderId: user.id, createdAt: { gt: new Date(Date.now() - 10 * 60_000) } },
       orderBy: { createdAt: 'desc' },
+      take: 3,
     });
-    if (hasMobileNumber(text, prev ? decrypt(key, prev.bodyEnc) : null)) throw badRequest(PHONE_BLOCKED_MESSAGE, 'PHONE_NOT_ALLOWED');
+    const earlier = prev.reverse().map((m) => decrypt(key, m.bodyEnc));
+    if (hasMobileNumber(text, earlier)) throw badRequest(PHONE_BLOCKED_MESSAGE, 'PHONE_NOT_ALLOWED');
 
     const msg = await postMessage({ chat, me, otherId, sender: user, clientId: body.clientId, text });
     return serializeMessage(msg, user.id);
@@ -333,6 +336,7 @@ export default async function chatRoutes(app: FastifyInstance, deps: Deps) {
   app.post('/chats/:id/seen', { preHandler: requireUser }, async (req) => {
     const user = currentUser(req);
     const { id } = parse(idParams, req.params);
+    await enforceLimit(deps, 'chat-seen', user.id, 300, 3600);
     const { me, otherId } = await membership(deps, id, user.id);
     const at = new Date();
     const r = await deps.db.chatMessage.updateMany({ where: { chatId: id, senderId: otherId, seenAt: null }, data: { seenAt: at } });
@@ -352,6 +356,7 @@ export default async function chatRoutes(app: FastifyInstance, deps: Deps) {
 
   app.post('/chats/:id/typing', { preHandler: requireUser }, async (req) => {
     const { id } = parse(idParams, req.params);
+    await enforceLimit(deps, 'chat-typing', currentUser(req).id, 600, 3600);
     await typing(currentUser(req).id, id);
     return { ok: true };
   });
@@ -364,9 +369,19 @@ export default async function chatRoutes(app: FastifyInstance, deps: Deps) {
     const user = currentUser(req);
     await enforceLimit(deps, 'ws-ticket', user.id, 20, 60);
     const ticket = randomBytes(24).toString('base64url');
-    await deps.redis.set(`ws-ticket:${ticket}`, user.id, 'EX', 30);
+    // The ticket names the sign-in too, so signing out that phone closes its socket.
+    await deps.redis.set(`ws-ticket:${ticket}`, JSON.stringify({ u: user.id, f: req.sessionFamilyId }), 'EX', 30);
     return { ticket, expiresIn: 30 };
   });
+
+  /** True while the account is active and this sign-in has a current, unrevoked session. */
+  async function signInAlive(userId: string, familyId: string) {
+    const live = await deps.db.session.findFirst({
+      where: { userId, familyId, revokedAt: null, replacedById: null, expiresAt: { gt: new Date() }, user: { status: 'ACTIVE' } },
+      select: { id: true },
+    });
+    return !!live;
+  }
 
   await app.register(websocket, { options: { maxPayload: 1024 } });
 
@@ -374,15 +389,35 @@ export default async function chatRoutes(app: FastifyInstance, deps: Deps) {
 
   app.get('/ws', { websocket: true, config: { rateLimit: { max: 30, timeWindow: '1 minute' } } }, async (socket, req: FastifyRequest) => {
     const ticket = (req.query as { ticket?: unknown }).ticket;
-    const userId = typeof ticket === 'string' && ticket.length < 100 ? await deps.redis.getdel(`ws-ticket:${ticket}`) : null;
-    const user = userId ? await deps.db.user.findUnique({ where: { id: userId }, select: { id: true, status: true } }) : null;
-    if (!user || user.status !== 'ACTIVE') {
+    const raw = typeof ticket === 'string' && ticket.length < 100 ? await deps.redis.getdel(`ws-ticket:${ticket}`) : null;
+    let claim: { u?: unknown; f?: unknown } = {};
+    try {
+      claim = raw ? (JSON.parse(raw) as typeof claim) : {};
+    } catch {
+      claim = {};
+    }
+    const userId = typeof claim.u === 'string' ? claim.u : null;
+    const familyId = typeof claim.f === 'string' ? claim.f : null;
+    if (!userId || !familyId || !(await signInAlive(userId, familyId))) {
       socket.close(4401, 'bad ticket');
       return;
     }
-    await hub.add(user.id, socket);
+    const user = { id: userId };
+    await hub.add(user.id, socket, familyId);
     let bad = 0;
-    const beat = setInterval(() => void hub.markOnline(user.id), 30_000);
+    let ticks = 0;
+    const beat = setInterval(() => {
+      void hub.markOnline(user.id);
+      // Every 60 s: is this sign-in still valid? Catches a sign-out that the
+      // instant kick missed (another process restarting, Redis blip).
+      if (++ticks % 2 === 0) {
+        void signInAlive(user.id, familyId)
+          .then((ok) => {
+            if (!ok) socket.close(4003, 'signed out');
+          })
+          .catch(() => undefined);
+      }
+    }, 30_000);
     socket.on('message', (raw: Buffer) => {
       let ok = false;
       try {

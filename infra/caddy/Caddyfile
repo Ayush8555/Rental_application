@@ -33,6 +33,13 @@
 	import tls_strict
 	import common_headers
 	import /etc/caddy/extra/api-*.caddy
+	# The admin API answers only from the same addresses as the admin site.
+	# The API checks ADMIN_IP_ALLOWLIST as well.
+	@adminOutside {
+		path /admin/*
+		not remote_ip {$ADMIN_ALLOW_IPS}
+	}
+	respond @adminOutside 404
 	encode zstd gzip
 	request_body {
 		max_size 6MB

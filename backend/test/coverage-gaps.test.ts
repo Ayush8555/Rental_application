@@ -82,7 +82,7 @@ describe('config safety', () => {
     expect(() =>
       loadEnv({ ...good, JWT_ACCESS_SECRET: 'change-me'.repeat(8), NODE_ENV: 'staging', AUTH_PROVIDER: 'firebase', STORAGE_DRIVER: 's3', FIREBASE_PROJECT_ID: 'p' }),
     ).toThrow(/JWT_ACCESS_SECRET/);
-    const live = { ...good, NODE_ENV: 'production', AUTH_PROVIDER: 'firebase', STORAGE_DRIVER: 's3', FIREBASE_PROJECT_ID: 'p', PUSH_PROVIDER: 'fcm', CAPTCHA_PROVIDER: 'turnstile', APP_CHECK_ENFORCE: 'true', SMS_PROVIDER: 'off' };
+    const live = { ...good, NODE_ENV: 'production', AUTH_PROVIDER: 'firebase', STORAGE_DRIVER: 's3', FIREBASE_PROJECT_ID: 'p', PUSH_PROVIDER: 'fcm', CAPTCHA_PROVIDER: 'turnstile', APP_CHECK_ENFORCE: 'true', SMS_PROVIDER: 'off', ADMIN_IP_ALLOWLIST: '192.0.2.10,198.51.100.0/24' };
     // Chat messages are encrypted with their own key; production will not start without it.
     expect(() => loadEnv({ ...live, CHAT_DATA_KEY: undefined })).toThrow(/CHAT_DATA_KEY/);
     // The dev SMS stand-in (fixed code) never runs live; MSG91 needs its key and template.
@@ -282,14 +282,19 @@ describe('admin lists', () => {
     await ctx.http().post(`/admin/users/${s.userId}/block`).set(admin.headers).send({ reason: 'repeated scams' });
     expect((await ctx.http().post(`/admin/users/${s.userId}/unblock`).set(admin.headers).send({ reason: 'appeal accepted' })).status).toBe(200);
 
+    // Plan writes need a Super admin with a fresh 2-step code (F-02); an Admin gets 403.
+    const ops = admin;
+    const admin2 = await adminLogin(ctx, 'SUPER_ADMIN');
+    await stepUp(ctx, admin2);
     const plan = { name: 'Diwali 45', nameHi: 'दिवाली 45', type: 'PAID', pricePaise: 39900, durationDays: 45, listingLimit: 8, maxPerUser: 1, badge: 'Offer', validFrom: new Date().toISOString(), validTo: addDays(new Date(), 10).toISOString() };
-    expect((await ctx.http().post('/admin/plans').set(admin.headers).send({ ...plan, pricePaise: 0 })).status).toBe(400);
-    expect((await ctx.http().post('/admin/plans').set(admin.headers).send({ ...plan, type: 'FREE', maxPerUser: null, pricePaise: 0 })).status).toBe(400);
-    expect((await ctx.http().post('/admin/plans').set(admin.headers).send({ ...plan, durationDays: 800 })).status).toBe(400);
-    const created = await ctx.http().post('/admin/plans').set(admin.headers).send(plan);
+    expect((await ctx.http().post('/admin/plans').set(ops.headers).send(plan)).status).toBe(403);
+    expect((await ctx.http().post('/admin/plans').set(admin2.headers).send({ ...plan, pricePaise: 0 })).status).toBe(400);
+    expect((await ctx.http().post('/admin/plans').set(admin2.headers).send({ ...plan, type: 'FREE', maxPerUser: null, pricePaise: 0 })).status).toBe(400);
+    expect((await ctx.http().post('/admin/plans').set(admin2.headers).send({ ...plan, durationDays: 800 })).status).toBe(400);
+    const created = await ctx.http().post('/admin/plans').set(admin2.headers).send(plan);
     expect(created.status).toBe(200);
-    expect((await ctx.http().get('/admin/plans').set(admin.headers)).body.items).toHaveLength(1);
-    expect((await ctx.http().delete(`/admin/plans/${created.body.id}`).set(admin.headers)).status).toBe(200);
+    expect((await ctx.http().get('/admin/plans').set(admin2.headers)).body.items).toHaveLength(1);
+    expect((await ctx.http().delete(`/admin/plans/${created.body.id}`).set(admin2.headers)).status).toBe(200);
     const seeker = await loginWithProfile(ctx, base.city.id);
     expect((await ctx.http().get('/plans').set(seeker.auth)).body.items).toHaveLength(0);
   });

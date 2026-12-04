@@ -50,15 +50,21 @@ const dup = (e: unknown) => e instanceof Prisma.PrismaClientKnownRequestError &&
 export default async function adminCatalogueRoutes(app: FastifyInstance, deps: Deps) {
   // ------------------------------------------------------------ cities (W-03)
 
-  app.get('/admin/cities', { preHandler: requireAdmin }, async () => {
-    const cities = await deps.db.city.findMany({ orderBy: { name: 'asc' }, include: { _count: { select: { users: true, waitlist: true, areas: true } } } });
-    const live = await deps.db.listing.groupBy({ by: ['cityId'], where: { status: 'LIVE' }, _count: true });
+  // Lists are paged (50 at most per page); the admin panel walks the pages.
+  app.get('/admin/cities', { preHandler: requireAdmin }, async (req) => {
+    const q = parse(z.object(pageQuery).strict(), req.query);
+    const [cities, total] = await Promise.all([
+      deps.db.city.findMany({ orderBy: [{ name: 'asc' }, { id: 'asc' }], ...paging(q), include: { _count: { select: { users: true, waitlist: true, areas: true } } } }),
+      deps.db.city.count(),
+    ]);
+    const live = await deps.db.listing.groupBy({ by: ['cityId'], where: { status: 'LIVE', cityId: { in: cities.map((c) => c.id) } }, _count: true });
     const liveBy = new Map(live.map((l) => [l.cityId, l._count]));
     return {
       items: cities.map((c) => ({
         id: c.id, name: c.name, nameHi: c.nameHi, state: c.state, slug: c.slug, isOpen: c.isOpen, lat: c.lat, lng: c.lng,
         openedAt: c.openedAt, liveItems: liveBy.get(c.id) ?? 0, users: c._count.users, waitlist: c._count.waitlist, areas: c._count.areas,
       })),
+      total,
     };
   });
 
@@ -89,9 +95,12 @@ export default async function adminCatalogueRoutes(app: FastifyInstance, deps: D
   });
 
   app.get('/admin/areas', { preHandler: requireAdmin }, async (req) => {
-    const { cityId } = parse(z.object({ cityId: z.uuid() }).strict(), req.query);
-    const items = await deps.db.area.findMany({ where: { cityId }, orderBy: { name: 'asc' }, include: { _count: { select: { listings: true } } } });
-    return { items: items.map((a) => ({ id: a.id, name: a.name, lat: a.lat, lng: a.lng, listings: a._count.listings })) };
+    const { cityId, ...q } = parse(z.object({ cityId: z.uuid(), ...pageQuery }).strict(), req.query);
+    const [items, total] = await Promise.all([
+      deps.db.area.findMany({ where: { cityId }, orderBy: [{ name: 'asc' }, { id: 'asc' }], ...paging(q), include: { _count: { select: { listings: true } } } }),
+      deps.db.area.count({ where: { cityId } }),
+    ]);
+    return { items: items.map((a) => ({ id: a.id, name: a.name, lat: a.lat, lng: a.lng, listings: a._count.listings })), total };
   });
 
   app.post('/admin/areas', { preHandler: requireAdmin }, async (req) => {
@@ -126,9 +135,13 @@ export default async function adminCatalogueRoutes(app: FastifyInstance, deps: D
 
   // ------------------------------------------------------------ categories (W-04)
 
-  app.get('/admin/categories', { preHandler: requireAdmin }, async () => {
-    const items = await deps.db.category.findMany({ orderBy: { sortOrder: 'asc' }, include: { _count: { select: { listings: true } } } });
-    return { items: items.map(({ _count, ...c }) => ({ ...c, listings: _count.listings })) };
+  app.get('/admin/categories', { preHandler: requireAdmin }, async (req) => {
+    const q = parse(z.object(pageQuery).strict(), req.query);
+    const [items, total] = await Promise.all([
+      deps.db.category.findMany({ orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }], ...paging(q), include: { _count: { select: { listings: true } } } }),
+      deps.db.category.count(),
+    ]);
+    return { items: items.map(({ _count, ...c }) => ({ ...c, listings: _count.listings })), total };
   });
 
   app.post('/admin/categories', { preHandler: requireAdmin }, async (req) => {

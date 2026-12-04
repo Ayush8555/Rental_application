@@ -13,6 +13,8 @@ import { audienceWhere } from '../modules/admin/ops.ts';
 import { notifyWaitlist } from './city.ts';
 import type { JobName } from './queue.ts';
 import { ACTIVITY_KEEP_DAYS } from '../services/activity.ts';
+import { removeQuietly } from '../services/storage.ts';
+import { bucketFor } from '../modules/uploads.ts';
 
 const REMINDER_DAYS = [7, 3, 1];
 const SYSTEM = { id: null, type: 'system' as const };
@@ -164,13 +166,14 @@ export async function runAccountDeletion(deps: Deps, now = new Date()) {
     const uploads = await db.upload.findMany({ where: { userId } });
 
     // Files first. If the job dies half way it simply runs again tomorrow.
-    for (const i of images) await storage.remove('photos', i.storageKey).catch(() => undefined);
-    if (shop?.logoKey) await storage.remove('photos', shop.logoKey).catch(() => undefined);
-    for (const d of ids) await storage.remove('private', d.docKey!).catch(() => undefined);
-    for (const p of proofs) await storage.remove('private', p.screenshotKey!).catch(() => undefined);
+    for (const i of images) await removeQuietly(storage, 'photos', i.storageKey, 'listing-photo');
+    if (shop?.logoKey) await removeQuietly(storage, 'photos', shop.logoKey, 'shop-logo');
+    for (const d of ids) await removeQuietly(storage, 'private', d.docKey!, 'id-document');
+    for (const p of proofs) await removeQuietly(storage, 'private', p.screenshotKey!, 'payment-proof');
     for (const u of uploads) {
-      await storage.remove('private', u.rawKey).catch(() => undefined);
-      if (u.finalKey) await storage.remove(u.purpose === 'proof' || u.purpose === 'id' ? 'private' : 'photos', u.finalKey).catch(() => undefined);
+      await removeQuietly(storage, 'private', u.rawKey, 'raw-upload');
+      // Each purpose has its own bucket (handover photos are private).
+      if (u.finalKey) await removeQuietly(storage, bucketFor(u.purpose), u.finalKey, `upload-${u.purpose}`);
     }
 
     await db.$transaction(async (tx) => {
@@ -233,18 +236,18 @@ export async function runRetention(deps: Deps, now = new Date()) {
   const { db, storage } = deps;
   const proofs = await db.payment.findMany({ where: { screenshotKey: { not: null }, screenshotDeleteAfter: { lte: now } }, take: 500 });
   for (const p of proofs) {
-    await storage.remove('private', p.screenshotKey!).catch(() => undefined);
+    await removeQuietly(storage, 'private', p.screenshotKey!, 'payment-proof');
     await db.payment.update({ where: { id: p.id }, data: { screenshotKey: null } });
   }
   const docs = await db.idVerification.findMany({ where: { docKey: { not: null }, deleteAfter: { lte: now } }, take: 500 });
   for (const d of docs) {
-    await storage.remove('private', d.docKey!).catch(() => undefined);
+    await removeQuietly(storage, 'private', d.docKey!, 'id-document');
     await db.idVerification.update({ where: { id: d.id }, data: { docKey: null, docDeletedAt: now } });
   }
   const orphans = await db.upload.findMany({ where: { status: { in: ['SIGNED', 'READY', 'REJECTED'] }, expiresAt: { lte: now } }, take: 1000 });
   for (const u of orphans) {
-    await storage.remove('private', u.rawKey).catch(() => undefined);
-    if (u.finalKey) await storage.remove(u.purpose === 'proof' || u.purpose === 'id' ? 'private' : 'photos', u.finalKey).catch(() => undefined);
+    await removeQuietly(storage, 'private', u.rawKey, 'raw-upload');
+    if (u.finalKey) await removeQuietly(storage, bucketFor(u.purpose), u.finalKey, `upload-${u.purpose}`);
   }
   await db.upload.deleteMany({ where: { id: { in: orphans.map((o) => o.id) } } });
   const searches = await db.searchLog.deleteMany({ where: { createdAt: { lte: addDays(now, -365) } } });

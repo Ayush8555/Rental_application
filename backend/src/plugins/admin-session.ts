@@ -1,8 +1,10 @@
+import { BlockList, isIP } from 'node:net';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { Deps } from '../deps.ts';
 import { isLive } from '../config/env.ts';
 import { safeEqual, sha256 } from '../lib/crypto.ts';
 import { forbidden, unauthorized } from '../lib/errors.ts';
+import { enforceLimit } from './limits.ts';
 import { randomToken } from '../lib/ids.ts';
 import type { Admin, AdminRole, AdminSession } from '../services/db.ts';
 import type { AuditActor } from '../services/audit.ts';
@@ -72,6 +74,34 @@ export const actorOf = (req: FastifyRequest): AuditActor => ({
   userAgent: req.headers['user-agent'] ?? null,
 });
 
+/**
+ * Parses the admin allow-list: plain addresses and CIDRs, IPv4 or IPv6.
+ * Returns null when the list is empty (no IP check, development only:
+ * production refuses to start without a list).
+ */
+export function adminAllowList(raw: string): BlockList | null {
+  const entries = raw.split(',').map((s) => s.trim()).filter(Boolean);
+  if (!entries.length) return null;
+  const list = new BlockList();
+  for (const e of entries) {
+    const [addr = '', bits] = e.split('/');
+    const type = isIP(addr) === 6 ? 'ipv6' : isIP(addr) === 4 ? 'ipv4' : null;
+    if (!type) throw new Error('ADMIN_IP_ALLOWLIST has an entry that is not an IP address or CIDR');
+    if (bits === undefined) list.addAddress(addr, type);
+    else list.addSubnet(addr, Number(bits), type);
+  }
+  return list;
+}
+
+/** True when ip is in the list. IPv4-mapped IPv6 (::ffff:1.2.3.4) is checked as IPv4. */
+export function allowed(list: BlockList, ip: string): boolean {
+  const v4 = ip.startsWith('::ffff:') && isIP(ip.slice(7)) === 4 ? ip.slice(7) : null;
+  if (v4) return list.check(v4, 'ipv4');
+  const type = isIP(ip);
+  if (!type) return false;
+  return list.check(ip, type === 6 ? 'ipv6' : 'ipv4');
+}
+
 function routePath(req: FastifyRequest) {
   return (req.routeOptions.url ?? req.url.split('?')[0] ?? '').replace(/\/:[^/]+/g, '');
 }
@@ -80,12 +110,12 @@ export function registerAdminSession(app: FastifyInstance, deps: Deps) {
   app.decorateRequest('admin', null);
   app.decorateRequest('adminSession', null);
 
-  const allow = deps.env.ADMIN_IP_ALLOWLIST.split(',').map((s) => s.trim()).filter(Boolean);
+  const allow = adminAllowList(deps.env.ADMIN_IP_ALLOWLIST);
   const unsafe = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
   app.addHook('onRequest', async (req) => {
     if (!req.url.startsWith('/admin/')) return;
-    if (allow.length && !allow.includes(req.ip)) throw forbidden();
+    if (allow && !allowed(allow, req.ip)) throw forbidden();
 
     // Cross-site request guard #1: the browser's Origin must be our admin site.
     if (unsafe.has(req.method)) {
@@ -127,6 +157,8 @@ export function registerAdminSession(app: FastifyInstance, deps: Deps) {
       if (typeof sent !== 'string' || !safeEqual(sent, req.adminSession.csrfToken)) {
         throw forbidden('Your session check failed. Reload the page.', 'CSRF');
       }
+      // Every admin write counts toward one hourly backstop (routes add tighter ones).
+      await enforceLimit(deps, 'admin-writes', req.admin.id, deps.env.RATE_LIMIT_ADMIN_WRITES_PER_HOUR, 3600);
     }
   });
 }

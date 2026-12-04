@@ -212,7 +212,11 @@ void main() {
     for (final t in ['9876543210', '+91 98765 43210', '98-7654-3210', 'nine eight seven six five four three two one zero', '९८७६५४३२१०', '９８７６５４３２１０']) {
       expect(looksLikeMobile(t), isTrue, reason: t);
     }
-    for (final t in ['Is it free on Saturday?', 'Rent 1500 per day, deposit 5000', 'From 12/12/2026 to 15/12/2026', 'No problem, see you at 7']) {
+    // Same tricks the server catches (backend/src/lib/phone-guard.ts).
+    for (final t in ['৯৮৭৬৫৪৩২১০', '9️⃣8️⃣7️⃣6️⃣5️⃣4️⃣3️⃣2️⃣1️⃣0️⃣', '❾❽❼❻❺❹❸❷❶⓿', '98 // 76 // 54 // 32 // 10', '98765 then 43210', '9a8b7c6d5e4f3g2h1i0', 'nineeight seven six five four three two one zero']) {
+      expect(looksLikeMobile(t), isTrue, reason: t);
+    }
+    for (final t in ['Is it free on Saturday?', 'Rent 1500 per day, deposit 5000', 'From 12/12/2026 to 15/12/2026', 'No problem, see you at 7', '₹500 per day for 3 days', 'Available 7/12/2026 to 9/12/2026', 'Rent 700/day, 4000/week, 12000/month']) {
       expect(looksLikeMobile(t), isFalse, reason: t);
     }
   });

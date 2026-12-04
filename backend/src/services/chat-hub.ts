@@ -18,6 +18,9 @@ const ONLINE_TTL = 70; // seconds; sockets refresh it every 30 s
 
 export class ChatHub {
   private sockets = new Map<string, Set<WebSocket>>();
+  // The sign-in (session family) each socket belongs to, so signing out one
+  // phone closes only that phone's socket.
+  private families = new WeakMap<WebSocket, string>();
   private sub: RedisClient | null = null;
 
   constructor(private redis: RedisClient) {}
@@ -30,14 +33,23 @@ export class ChatHub {
     this.sub.on('pmessage', (_p, channel, raw) => {
       const userId = channel.slice(CHANNEL.length);
       if (raw === KICK) return this.kick(userId);
+      if (raw.startsWith('{"type":"kick-families"')) {
+        try {
+          const { families } = JSON.parse(raw) as { families: string[] };
+          return this.kick(userId, new Set(families));
+        } catch {
+          return;
+        }
+      }
       const set = this.sockets.get(userId);
       if (!set) return;
       for (const ws of set) if (ws.readyState === ws.OPEN) ws.send(raw);
     });
   }
 
-  async add(userId: string, ws: WebSocket) {
+  async add(userId: string, ws: WebSocket, familyId?: string) {
     await this.listen();
+    if (familyId) this.families.set(ws, familyId);
     let set = this.sockets.get(userId);
     if (!set) this.sockets.set(userId, (set = new Set()));
     // At most 3 live sockets per person (phone + a couple of reconnects); oldest goes.
@@ -83,9 +95,21 @@ export class ChatHub {
     return this.redis.publish(`${CHANNEL}${userId}`, KICK).catch(() => 0);
   }
 
-  private kick(userId: string) {
-    for (const ws of this.sockets.get(userId) ?? []) ws.close(4003, 'signed out');
-    this.sockets.delete(userId);
+  /** Closes the sockets of these sign-ins only (logout, password change on another phone). */
+  kickFamilies(userId: string, familyIds: string[]) {
+    if (!familyIds.length) return Promise.resolve(0);
+    return this.redis.publish(`${CHANNEL}${userId}`, JSON.stringify({ type: 'kick-families', families: familyIds })).catch(() => 0);
+  }
+
+  private kick(userId: string, only?: Set<string>) {
+    const set = this.sockets.get(userId);
+    if (!set) return;
+    for (const ws of [...set]) {
+      if (only && !only.has(this.families.get(ws) ?? '')) continue;
+      ws.close(4003, 'signed out');
+      set.delete(ws);
+    }
+    if (!set.size) this.sockets.delete(userId);
   }
 
   async close() {

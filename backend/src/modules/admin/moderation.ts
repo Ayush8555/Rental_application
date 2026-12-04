@@ -9,7 +9,10 @@ import { parse } from '../../lib/validate.ts';
 import { audit } from '../../services/audit.ts';
 import type { Prisma } from '../../services/db.ts';
 import { imageUrl } from '../serializers.ts';
-import { listingCapacity } from '../subscription-state.ts';
+import { listingCapacity, lockCapacity } from '../subscription-state.ts';
+
+// Hide reasons an admin may undo with "restore" (moderation and reports; null for old rows).
+const RESTORABLE = new Set(['ADMIN', 'MODERATION', 'REPORTS', '']);
 import { revokeAllSessions } from '../auth.ts';
 import { idParams, pageQuery, paging, reason } from './common.ts';
 
@@ -90,40 +93,60 @@ export default async function adminModerationRoutes(app: FastifyInstance, deps: 
   app.post('/admin/listings/:id/action', { preHandler: requireAdmin }, async (req) => {
     const { id } = parse(idParams, req.params);
     const body = parse(actionBody, req.body);
-    const l = await deps.db.listing.findUnique({ where: { id } });
-    if (!l) throw notFound();
-    let data: Prisma.ListingUpdateInput;
-    switch (body.action) {
-      case 'approve': {
-        if (l.status !== 'REVIEW') throw badRequest('Only items under review can be approved', 'BAD_STATE');
-        const cap = await listingCapacity(deps.db, l.userId);
-        // REVIEW items already hold a slot, so a plan is all we need here.
-        data = cap.hasPlan
-          ? { status: 'LIVE', publishedAt: l.publishedAt ?? new Date(), hiddenReason: null, rejectReason: null }
-          : { status: 'DRAFT', hiddenReason: 'NEEDS_PLAN' };
-        break;
+    const exists = await deps.db.listing.findUnique({ where: { id }, select: { userId: true } });
+    if (!exists) throw notFound();
+
+    // Check and write together, under the owner's plan-capacity lock (approve
+    // and restore can add an item to the plan's slots).
+    const { l, after } = await deps.db.$transaction(async (tx) => {
+      await lockCapacity(tx, exists.userId);
+      const l = await tx.listing.findUniqueOrThrow({ where: { id }, include: { user: { select: { status: true } }, city: { select: { isOpen: true } } } });
+      let data: Prisma.ListingUpdateInput;
+      switch (body.action) {
+        case 'approve': {
+          if (l.status !== 'REVIEW') throw badRequest('Only items under review can be approved', 'BAD_STATE');
+          const cap = await listingCapacity(tx, l.userId);
+          // REVIEW items already hold a slot, so a plan is all we need here.
+          // The item goes back the way its owner had it: live, or rented out.
+          const target = l.afterReview === 'RENTED_OUT' ? 'RENTED_OUT' : 'LIVE';
+          data = cap.hasPlan
+            ? { status: target, afterReview: null, publishedAt: l.publishedAt ?? new Date(), hiddenReason: null, rejectReason: null }
+            : { status: 'DRAFT', hiddenReason: 'NEEDS_PLAN', afterReview: null };
+          break;
+        }
+        case 'reject':
+          if (l.status !== 'REVIEW') throw badRequest('Only items under review can be rejected', 'BAD_STATE');
+          data = { status: 'DRAFT', rejectReason: body.reason!, hiddenReason: 'REJECTED', afterReview: null };
+          break;
+        case 'hide':
+          data = { status: 'HIDDEN', hiddenReason: 'ADMIN', rejectReason: body.reason!, afterReview: null };
+          break;
+        case 'remove':
+          data = { status: 'REMOVED', deletedAt: new Date(), rejectReason: body.reason!, featuredUntil: null, afterReview: null };
+          break;
+        case 'restore': {
+          if (l.status !== 'HIDDEN') throw badRequest('Only hidden items can be restored', 'BAD_STATE');
+          // Only what moderation hid can be restored here. Items hidden because the
+          // owner paused them, was blocked, is deleting the account, or ran out of
+          // plan go back through their own flows.
+          if (!RESTORABLE.has(l.hiddenReason ?? '')) throw badRequest('This item was not hidden by moderation, so it cannot be restored here', 'NOT_RESTORABLE');
+          if (l.user.status !== 'ACTIVE') throw badRequest('The owner account is not active', 'OWNER_NOT_ACTIVE');
+          if (!l.city.isOpen) throw badRequest('This city is closed', 'CITY_CLOSED');
+          const cap = await listingCapacity(tx, l.userId);
+          if (!cap.hasPlan) throw badRequest('The owner has no active plan', 'NEEDS_PLAN');
+          if (cap.limit !== null && cap.used >= cap.limit) throw badRequest("The owner's plan limit is full", 'LIMIT_REACHED');
+          data = { status: 'LIVE', hiddenReason: null, reportCount: 0, afterReview: null };
+          break;
+        }
       }
-      case 'reject':
-        if (l.status !== 'REVIEW') throw badRequest('Only items under review can be rejected', 'BAD_STATE');
-        data = { status: 'DRAFT', rejectReason: body.reason!, hiddenReason: 'REJECTED' };
-        break;
-      case 'hide':
-        data = { status: 'HIDDEN', hiddenReason: 'ADMIN', rejectReason: body.reason! };
-        break;
-      case 'remove':
-        data = { status: 'REMOVED', deletedAt: new Date(), rejectReason: body.reason!, featuredUntil: null };
-        break;
-      case 'restore':
-        if (l.status !== 'HIDDEN') throw badRequest('Only hidden items can be restored', 'BAD_STATE');
-        data = { status: 'LIVE', hiddenReason: null, reportCount: 0 };
-        break;
-    }
-    const after = await deps.db.listing.update({ where: { id }, data });
-    if (body.action === 'restore') await deps.db.report.updateMany({ where: { listingId: id, status: 'OPEN' }, data: { status: 'DISMISSED', handledById: req.admin!.id, handledAt: new Date(), actionNote: 'restored' } });
-    await audit(deps.db, actorOf(req), `listing.${body.action}`, 'Listing', id, { status: l.status }, { status: after.status, reason: body.reason });
-    if (body.action === 'approve' && after.status === 'LIVE') {
+      const after = await tx.listing.update({ where: { id }, data });
+      if (body.action === 'restore') await tx.report.updateMany({ where: { listingId: id, status: 'OPEN' }, data: { status: 'DISMISSED', handledById: req.admin!.id, handledAt: new Date(), actionNote: 'restored' } });
+      await audit(tx, actorOf(req), `listing.${body.action}`, 'Listing', id, { status: l.status, hiddenReason: l.hiddenReason }, { status: after.status, reason: body.reason });
+      return { l, after };
+    });
+    if (body.action === 'approve' && after.status !== 'DRAFT') {
       await deps.notifier.toUser(l.userId, 'LISTING_APPROVED', { title: l.title }, { listingId: id });
-      if (!l.publishedAt) await queueAlertMatch(deps, id);
+      if (!l.publishedAt && after.status === 'LIVE') await queueAlertMatch(deps, id);
     }
     if (body.action === 'reject') await deps.notifier.toUser(l.userId, 'LISTING_REJECTED', { title: l.title, reason: body.reason! }, { listingId: id });
     if (body.action === 'hide') await deps.notifier.toUser(l.userId, 'LISTING_HIDDEN', { title: l.title }, { listingId: id });

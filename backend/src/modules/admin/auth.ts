@@ -37,6 +37,17 @@ const locked = () => new AppError(423, 'LOCKED', 'Too many wrong tries. This acc
 
 const failKey = (email: string) => `admin-fail:${sha256(email)}`;
 const lockKey = (email: string) => `admin-lock:${sha256(email)}`;
+// Per-IP limits trip before the per-account lock, so one stranger who knows an
+// admin's email cannot lock them out (F-17): 4 wrong tries per IP + email and
+// 20 per IP in 15 minutes. Only failures count.
+const IP_EMAIL_FAILS = 4;
+const IP_FAILS = 20;
+const ipEmailKey = (ip: string, email: string) => `admin-fail-ipe:${sha256(`${ip}|${email}`)}`;
+const ipKey = (ip: string) => `admin-fail-ip:${sha256(ip)}`;
+// Step-up codes are counted per session, apart from the login lock (F-04).
+const STEP_UP_FAILS = 5;
+const stepUpKey = (sessionId: string) => `admin-stepup-fail:${sessionId}`;
+const tooManyFromHere = () => new AppError(429, 'RATE_LIMITED', 'Too many wrong tries from this network. Wait 15 minutes and try again.');
 
 function backupCodes() {
   const alphabet = 'abcdefghjkmnpqrstuvwxyz23456789';
@@ -48,13 +59,22 @@ function backupCodes() {
 }
 
 export default async function adminAuthRoutes(app: FastifyInstance, deps: Deps) {
+  async function ipBlocked(ip: string, email: string) {
+    const [pair, all] = await deps.redis.mget(ipEmailKey(ip, email), ipKey(ip));
+    return Number(pair ?? 0) >= IP_EMAIL_FAILS || Number(all ?? 0) >= IP_FAILS;
+  }
+
   async function registerFailure(email: string, adminId: string | null, ip: string) {
+    await hit(deps.redis, ipEmailKey(ip, email), LOCK_SEC);
+    await hit(deps.redis, ipKey(ip), LOCK_SEC);
     const n = await hit(deps.redis, failKey(email), LOCK_SEC);
     if (n >= LOCK_AFTER) {
       await deps.redis.set(lockKey(email), '1', 'EX', LOCK_SEC);
       await deps.redis.del(failKey(email));
       if (adminId) {
         await deps.db.admin.update({ where: { id: adminId }, data: { lockedUntil: new Date(Date.now() + LOCK_SEC * 1000), failedAttempts: n } });
+        // A lock means someone is attacking this account: every open session ends too.
+        await deps.db.adminSession.updateMany({ where: { adminId, revokedAt: null }, data: { revokedAt: new Date() } });
       }
       // Alert: lands in the audit log (Super admin sees it) and the error tracker.
       await audit(deps.db, { id: null, type: 'system', ip }, 'admin.locked', 'Admin', adminId, null, { emailHash: sha256(email).slice(0, 12) });
@@ -63,7 +83,8 @@ export default async function adminAuthRoutes(app: FastifyInstance, deps: Deps) 
     return n;
   }
 
-  async function isLocked(email: string) {
+  async function isLocked(email: string, lockedUntil?: Date | null) {
+    if (lockedUntil && lockedUntil.getTime() > Date.now()) return true;
     return (await deps.redis.exists(lockKey(email))) === 1;
   }
 
@@ -73,6 +94,7 @@ export default async function adminAuthRoutes(app: FastifyInstance, deps: Deps) 
 
   app.post('/admin/auth/login', async (req, reply) => {
     const body = parse(loginBody, req.body);
+    if (await ipBlocked(req.ip, body.email)) throw tooManyFromHere();
     if (await isLocked(body.email)) {
       throw locked();
     }
@@ -98,7 +120,8 @@ export default async function adminAuthRoutes(app: FastifyInstance, deps: Deps) 
     const admin = currentAdmin(req);
     const session = req.adminSession!;
     if (!admin.totpEnabled || !admin.totpSecretEnc) throw badRequest('Set up the authenticator first', 'TOTP_NOT_SET');
-    if (await isLocked(admin.email)) throw locked();
+    if (await isLocked(admin.email, admin.lockedUntil)) throw locked();
+    if (await ipBlocked(req.ip, admin.email)) throw tooManyFromHere();
     const { code } = parse(codeBody, req.body);
 
     let ok = false;
@@ -125,7 +148,7 @@ export default async function adminAuthRoutes(app: FastifyInstance, deps: Deps) 
     const { token, session: fresh } = await createAdminSession(deps, admin.id, req, true);
     await deps.db.adminSession.update({ where: { id: fresh.id }, data: { stepUpAt: new Date() } });
     setSessionCookie(deps, reply, token);
-    await deps.redis.del(failKey(admin.email));
+    await deps.redis.del(failKey(admin.email), ipEmailKey(req.ip, admin.email));
     await deps.db.admin.update({ where: { id: admin.id }, data: { lastLoginAt: new Date(), failedAttempts: 0, lockedUntil: null } });
     await audit(deps.db, { ...actorOf(req), id: admin.id }, 'admin.login', 'Admin', admin.id);
     return { ok: true, csrfToken: fresh.csrfToken };
@@ -161,19 +184,32 @@ export default async function adminAuthRoutes(app: FastifyInstance, deps: Deps) 
     return { backupCodes: codes, csrfToken: session.csrfToken };
   });
 
-  app.post('/admin/auth/step-up', async (req) => {
+  app.post('/admin/auth/step-up', async (req, reply) => {
     const admin = currentAdmin(req);
+    const session = req.adminSession!;
     const { code } = parse(codeBody, req.body);
+    // A locked account gets no code checks at all, even with a live session.
+    if (await isLocked(admin.email, admin.lockedUntil)) throw locked();
     const ok =
       /^\d{6}$/.test(code) &&
       !!admin.totpSecretEnc &&
       authenticator.check(code, decrypt(deps.env.TOTP_ENC_KEY, admin.totpSecretEnc)) &&
       (await deps.redis.set(`totp-used:${admin.id}:${code}`, '1', 'EX', 90, 'NX')) === 'OK';
     if (!ok) {
-      await registerFailure(admin.email, admin.id, req.ip);
+      // Counted for this session only (not the login lock). 5 wrong codes in
+      // 15 minutes end the session: whoever holds it must sign in again.
+      const n = await hit(deps.redis, stepUpKey(session.id), LOCK_SEC);
+      if (n >= STEP_UP_FAILS) {
+        await deps.db.adminSession.update({ where: { id: session.id }, data: { revokedAt: new Date() } });
+        await deps.redis.del(stepUpKey(session.id));
+        await audit(deps.db, actorOf(req), 'admin.step_up_locked', 'AdminSession', session.id, null, { fails: n });
+        clearSessionCookie(deps, reply);
+        throw unauthorized('Too many wrong codes. Please sign in again.', 'ADMIN_LOGIN_REQUIRED');
+      }
       throw unauthorized('That code did not match', 'BAD_CODE');
     }
-    await deps.db.adminSession.update({ where: { id: req.adminSession!.id }, data: { stepUpAt: new Date() } });
+    await deps.redis.del(stepUpKey(session.id));
+    await deps.db.adminSession.update({ where: { id: session.id }, data: { stepUpAt: new Date() } });
     return { ok: true };
   });
 
@@ -189,7 +225,10 @@ export default async function adminAuthRoutes(app: FastifyInstance, deps: Deps) 
   });
 
   app.post('/admin/auth/logout', async (req, reply) => {
-    if (req.adminSession) await deps.db.adminSession.update({ where: { id: req.adminSession.id }, data: { revokedAt: new Date() } });
+    if (req.adminSession) {
+      await deps.db.adminSession.update({ where: { id: req.adminSession.id }, data: { revokedAt: new Date() } });
+      await audit(deps.db, actorOf(req), 'admin.logout', 'AdminSession', req.adminSession.id);
+    }
     clearSessionCookie(deps, reply);
     return { ok: true };
   });
@@ -208,7 +247,10 @@ export default async function adminAuthRoutes(app: FastifyInstance, deps: Deps) 
 
   app.delete('/admin/auth/sessions/:id', async (req) => {
     const { id } = parse(z.object({ id: z.uuid() }).strict(), req.params);
+    const before = await deps.db.adminSession.findFirst({ where: { id, adminId: currentAdmin(req).id }, select: { revokedAt: true, ip: true } });
+    if (!before) throw notFound();
     await deps.db.adminSession.updateMany({ where: { id, adminId: currentAdmin(req).id }, data: { revokedAt: new Date() } });
+    await audit(deps.db, actorOf(req), 'admin.session_revoke', 'AdminSession', id, { revoked: !!before.revokedAt }, { revoked: true });
     return { ok: true };
   });
 

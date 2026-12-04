@@ -22,11 +22,42 @@ export function registerErrorHandler(app: FastifyInstance) {
       return reply.status(409).send({ error: { code: 'DUPLICATE', message: 'This already exists' } });
     }
     // Unknown error: log it with the request id, tell the client nothing useful to an attacker.
-    req.log.error({ err }, 'unhandled error');
+    req.log.error({ err: errorSummary(err) }, 'unhandled error');
     return reply.status(500).send({ error: { code: 'SERVER_ERROR', message: 'Something went wrong on our side. Please try again.' } });
   });
 
   app.setNotFoundHandler((_req, reply) => {
     reply.status(404).send({ error: { code: 'NOT_FOUND', message: 'Not found' } });
   });
+}
+
+/**
+ * What an unknown error may put in the log. Prisma and driver errors carry the
+ * query, the values and sometimes row data in their message, so only the
+ * type, code, model and failing field names are kept. Plain errors keep the
+ * message and a short stack so bugs can still be found.
+ */
+export function errorSummary(err: unknown): Record<string, unknown> {
+  if (err instanceof Prisma.PrismaClientKnownRequestError) {
+    const meta = (err.meta ?? {}) as Record<string, unknown>;
+    return {
+      type: 'PrismaClientKnownRequestError',
+      code: err.code,
+      model: typeof meta.modelName === 'string' ? meta.modelName : undefined,
+      target: Array.isArray(meta.target) ? meta.target.map(String) : typeof meta.target === 'string' ? meta.target : undefined,
+    };
+  }
+  if (
+    err instanceof Prisma.PrismaClientUnknownRequestError ||
+    err instanceof Prisma.PrismaClientValidationError ||
+    err instanceof Prisma.PrismaClientInitializationError ||
+    err instanceof Prisma.PrismaClientRustPanicError
+  ) {
+    return { type: err.constructor.name };
+  }
+  if (err instanceof Error) {
+    const stack = (err.stack ?? '').split('\n').slice(1, 6).map((l) => l.trim());
+    return { type: err.name, code: (err as { code?: unknown }).code, message: err.message.slice(0, 200), stack };
+  }
+  return { type: typeof err };
 }

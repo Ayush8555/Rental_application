@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Image as ImageIcon, UploadSimple, X } from '@phosphor-icons/react';
-import { api, ApiError, qs } from '../lib/api';
+import { api, ApiError, qs, apiAll } from '../lib/api';
 import { count, date } from '../lib/format';
 import { PageHead } from '../components/Layout';
 import { Button, Checkbox, ConfirmDialog, Dialog, Empty, ErrorNote, Field, Input, Pager, Pill, Select, SkeletonRows, Tabs, Textarea, useToast } from '../components/ui';
@@ -48,7 +48,7 @@ const ist = (d: string) => new Date(d).toLocaleDateString('en-CA', { timeZone: '
 const ctr = (b: Banner) => (b.views ? `${((b.clicks / b.views) * 100).toFixed(1)}%` : '—');
 
 function useCategories() {
-  return useQuery({ queryKey: ['categories'], queryFn: () => api<{ items: Array<{ id: string; name: string }> }>('/admin/categories') });
+  return useQuery({ queryKey: ['categories'], queryFn: () => apiAll<{ id: string; name: string }>('/admin/categories') });
 }
 
 // Image picker: signed upload, then the server checks and re-encodes it.

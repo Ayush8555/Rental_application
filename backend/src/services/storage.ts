@@ -158,3 +158,18 @@ export class LocalStorage implements Storage {
 export function createStorage(env: Env): Storage {
   return env.STORAGE_DRIVER === 's3' ? new S3Storage(env) : new LocalStorage(env);
 }
+
+/**
+ * Deletes a file and never throws: clean-up must go on with the next file.
+ * A failure is logged with what kind of file and which bucket, never the key
+ * (keys can point at ID documents or private photos).
+ */
+export async function removeQuietly(storage: Storage, bucket: BucketKind, key: string, what: string): Promise<boolean> {
+  try {
+    await storage.remove(bucket, key);
+    return true;
+  } catch (e) {
+    console.warn(JSON.stringify({ level: 'warn', msg: 'storage remove failed', what, bucket, error: e instanceof Error ? e.name : 'unknown' }));
+    return false;
+  }
+}

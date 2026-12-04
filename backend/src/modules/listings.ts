@@ -16,7 +16,7 @@ import { suggestRent } from './rentals.ts';
 import { Prisma, type Category, type City, type Listing, type ListingStatus } from '../services/db.ts';
 import { getSetting, getSettings } from '../services/settings.ts';
 import { claimUploads } from './uploads.ts';
-import { listingCapacity } from './subscription-state.ts';
+import { listingCapacity, lockCapacity } from './subscription-state.ts';
 import { moderationFlags } from './moderation.ts';
 import { searchGen, shared } from '../lib/cache.ts';
 import { cardInclude, serializeCard, serializeDetail, serializeOwnListing, type Origin } from './serializers.ts';
@@ -128,11 +128,14 @@ function bigChange(existing: Listing, data: Prisma.ListingUpdateInput, categoryI
   return (['rentDayPaise', 'rentWeekPaise', 'rentMonthPaise'] as const).some((k) => data[k] !== undefined && data[k] !== existing[k]);
 }
 
+type Tx = Prisma.TransactionClient;
+
 // Decides where a submitted item goes: LIVE, REVIEW, or back to DRAFT with a reason.
-async function decideStatus(deps: Deps, userId: string, flags: string[], excludeListingId?: string) {
-  const cap = await listingCapacity(deps.db, userId);
+// Call inside a transaction that holds lockCapacity for this user.
+async function decideStatus(deps: Deps, tx: Tx, userId: string, flags: string[], excludeListingId?: string) {
+  const cap = await listingCapacity(tx, userId);
   const usedNow = excludeListingId
-    ? cap.used - (await deps.db.listing.count({ where: { id: excludeListingId, status: { in: ['LIVE', 'REVIEW', 'RENTED_OUT'] } } }))
+    ? cap.used - (await tx.listing.count({ where: { id: excludeListingId, status: { in: ['LIVE', 'REVIEW', 'RENTED_OUT'] } } }))
     : cap.used;
   if (!cap.hasPlan) return { status: 'DRAFT' as ListingStatus, reason: 'NEEDS_PLAN' };
   if (cap.limit !== null && usedNow >= cap.limit) return { status: 'DRAFT' as ListingStatus, reason: 'LIMIT_REACHED' };
@@ -229,9 +232,13 @@ export default async function listingRoutes(app: FastifyInstance, deps: Deps) {
           dhashes: uploads.map((u) => u.dhash!).filter(Boolean),
         })
       : [];
-    const decision = body.submit ? await decideStatus(deps, user.id, flags) : { status: 'DRAFT' as ListingStatus, reason: null };
+    let decision: { status: ListingStatus; reason: string | null } = { status: 'DRAFT', reason: null };
 
     const listing = await deps.db.$transaction(async (tx) => {
+      if (body.submit) {
+        await lockCapacity(tx, user.id);
+        decision = await decideStatus(deps, tx, user.id, flags);
+      }
       const created = await tx.listing.create({
         data: {
           shortId: newShortId(),
@@ -251,6 +258,7 @@ export default async function listingRoutes(app: FastifyInstance, deps: Deps) {
           whatsappPhone,
           status: decision.status,
           hiddenReason: decision.reason,
+          afterReview: null,
           approxLat: roundCoord(area.lat),
           approxLng: roundCoord(area.lng),
           moderationFlags: flags,
@@ -292,6 +300,7 @@ export default async function listingRoutes(app: FastifyInstance, deps: Deps) {
     const user = currentUser(req);
     const { id } = parse(z.object({ id: z.uuid() }).strict(), req.params);
     const body = parse(patchBody, req.body);
+    await enforceLimit(deps, 'listing-edit', user.id, 60, 3600, 'You have made many changes. Please wait a little.');
     const existing = await loadOwn(deps, user.id, id);
 
     const data: Prisma.ListingUpdateInput = {};
@@ -354,7 +363,9 @@ export default async function listingRoutes(app: FastifyInstance, deps: Deps) {
       if (body.imageIds.length === 0 && existing.status !== 'DRAFT') throw badRequest('Add at least one photo', 'NO_PHOTOS');
     }
 
-    // Edits to a public item re-run the automatic checks.
+    // Edits to an item the public can see (LIVE, RENTED_OUT) or one waiting in
+    // review re-run the automatic checks. RENTED_OUT is public too (item page and
+    // share link), so it must not be a way to change an item without review.
     const visible = ['LIVE', 'REVIEW', 'RENTED_OUT'].includes(existing.status);
     let message: string | null = null;
     if (visible) {
@@ -375,15 +386,23 @@ export default async function listingRoutes(app: FastifyInstance, deps: Deps) {
         data.status = 'DRAFT';
         data.hiddenReason = 'NEEDS_PLAN';
         message = DRAFT_MESSAGES.NEEDS_PLAN!;
-      } else if (existing.status === 'LIVE' && (flags.length || ((await getSetting(deps.db, 'moderation')).reviewNewItems && bigChange(existing, data, body.categoryId, imagesChanged)))) {
+      } else if (
+        (existing.status === 'LIVE' || existing.status === 'RENTED_OUT') &&
+        (flags.length || ((await getSetting(deps.db, 'moderation')).reviewNewItems && bigChange(existing, data, body.categoryId, imagesChanged)))
+      ) {
         // With review on, what people judge an item by (title, text, photos,
-        // category, price) is checked again before it is shown.
+        // category, price) is checked again before it is shown. Approval puts
+        // the item back the way the owner had it (live or rented out).
         data.status = 'REVIEW';
+        data.afterReview = existing.status;
         message = 'Saved. We will check the changes shortly.';
       }
+      // An item already in REVIEW stays there (its afterReview is kept).
     }
 
     const updated = await deps.db.$transaction(async (tx) => {
+      // Same lock as every other slot change, so an edit cannot race a submit.
+      await lockCapacity(tx, user.id);
       if (body.imageIds) {
         await tx.listingImage.deleteMany({ where: { listingId: id, id: { notIn: body.imageIds } } });
         const existingImgs = await tx.listingImage.findMany({ where: { listingId: id } });
@@ -417,6 +436,7 @@ export default async function listingRoutes(app: FastifyInstance, deps: Deps) {
   app.delete('/listings/:id', { preHandler: requireUser }, async (req) => {
     const user = currentUser(req);
     const { id } = parse(z.object({ id: z.uuid() }).strict(), req.params);
+    await enforceLimit(deps, 'listing-delete', user.id, 60, 3600);
     await loadOwn(deps, user.id, id);
     await deps.db.listing.update({ where: { id }, data: { status: 'REMOVED', deletedAt: new Date(), featuredUntil: null } });
     return { ok: true };
@@ -426,51 +446,63 @@ export default async function listingRoutes(app: FastifyInstance, deps: Deps) {
     const user = currentUser(req);
     const { id } = parse(z.object({ id: z.uuid() }).strict(), req.params);
     const { action } = parse(statusBody, req.body);
-    const l = await loadOwn(deps, user.id, id);
-    const city = await deps.db.city.findUniqueOrThrow({ where: { id: l.cityId } });
+    await enforceLimit(deps, 'listing-status', user.id, 60, 3600);
+    await loadOwn(deps, user.id, id);
 
-    let next: Prisma.ListingUncheckedUpdateInput = {};
-    let message: string | null = null;
-    const goLive = async () => {
-      if (!city.isOpen) {
-        return { status: 'DRAFT' as ListingStatus, hiddenReason: 'CITY_CLOSED', msg: DRAFT_MESSAGES.CITY_CLOSED! };
-      }
-      const imgCount = await deps.db.listingImage.count({ where: { listingId: id } });
-      if (imgCount < 1) throw badRequest('Add at least one photo', 'NO_PHOTOS');
-      const decision = await decideStatus(deps, user.id, l.moderationFlags, id);
-      return { status: decision.status, hiddenReason: decision.reason, msg: decision.reason ? DRAFT_MESSAGES[decision.reason]! : null };
-    };
+    // Check and write in one transaction under the owner's capacity lock, so
+    // parallel "submit" / "available" calls cannot pass the plan limit.
+    const { updated, message, firstLive } = await deps.db.$transaction(async (tx) => {
+      await lockCapacity(tx, user.id);
+      const l = await tx.listing.findFirst({ where: { id, userId: user.id, status: { not: 'REMOVED' } } });
+      if (!l) throw notFound('Item not found');
+      const city = await tx.city.findUniqueOrThrow({ where: { id: l.cityId } });
 
-    if (action === 'rented_out') {
-      if (l.status !== 'LIVE') throw badRequest('Only live items can be marked rented out', 'BAD_STATE');
-      next = { status: 'RENTED_OUT' };
-    } else if (action === 'pause') {
-      if (!['LIVE', 'RENTED_OUT', 'REVIEW'].includes(l.status)) throw badRequest('This item is not live', 'BAD_STATE');
-      next = { status: 'HIDDEN', hiddenReason: 'PAUSED' };
-    } else if (action === 'available') {
-      if (l.status === 'RENTED_OUT') next = { status: 'LIVE' };
-      else if (l.status === 'HIDDEN' && l.hiddenReason === 'PAUSED') {
+      let next: Prisma.ListingUncheckedUpdateInput = {};
+      let msg: string | null = null;
+      const goLive = async () => {
+        if (!city.isOpen) {
+          return { status: 'DRAFT' as ListingStatus, hiddenReason: 'CITY_CLOSED', msg: DRAFT_MESSAGES.CITY_CLOSED! };
+        }
+        const imgCount = await tx.listingImage.count({ where: { listingId: id } });
+        if (imgCount < 1) throw badRequest('Add at least one photo', 'NO_PHOTOS');
+        const decision = await decideStatus(deps, tx, user.id, l.moderationFlags, id);
+        return { status: decision.status, hiddenReason: decision.reason, msg: decision.reason ? DRAFT_MESSAGES[decision.reason]! : null };
+      };
+
+      if (action === 'rented_out') {
+        if (l.status === 'REVIEW') next = { afterReview: 'RENTED_OUT' }; // stays in review; approval brings it back rented out
+        else if (l.status !== 'LIVE') throw badRequest('Only live items can be marked rented out', 'BAD_STATE');
+        else next = { status: 'RENTED_OUT' };
+      } else if (action === 'pause') {
+        if (!['LIVE', 'RENTED_OUT', 'REVIEW'].includes(l.status)) throw badRequest('This item is not live', 'BAD_STATE');
+        next = { status: 'HIDDEN', hiddenReason: 'PAUSED', afterReview: null };
+      } else if (action === 'available') {
+        if (l.status === 'RENTED_OUT') next = { status: 'LIVE' };
+        else if (l.status === 'REVIEW') next = { afterReview: null }; // stays in review; approval makes it live
+        else if (l.status === 'HIDDEN' && l.hiddenReason === 'PAUSED') {
+          const r = await goLive();
+          next = { status: r.status, hiddenReason: r.hiddenReason, afterReview: null };
+          msg = r.msg;
+        } else throw badRequest('This item cannot be made available', 'BAD_STATE');
+      } else {
+        // submit: drafts, and items parked because the plan ended
+        const parked = l.status === 'HIDDEN' && ['PLAN_ENDED', 'OVER_LIMIT', 'NEEDS_PLAN'].includes(l.hiddenReason ?? '');
+        if (l.status !== 'DRAFT' && !parked) throw badRequest('Only drafts can be submitted', 'BAD_STATE');
+        if (!l.depositPaise) throw badRequest('Add a refundable security deposit first', 'DEPOSIT_NEEDED');
         const r = await goLive();
-        next = { status: r.status, hiddenReason: r.hiddenReason };
-        message = r.msg;
-      } else throw badRequest('This item cannot be made available', 'BAD_STATE');
-    } else {
-      // submit: drafts, and items parked because the plan ended
-      const parked = l.status === 'HIDDEN' && ['PLAN_ENDED', 'OVER_LIMIT', 'NEEDS_PLAN'].includes(l.hiddenReason ?? '');
-      if (l.status !== 'DRAFT' && !parked) throw badRequest('Only drafts can be submitted', 'BAD_STATE');
-      if (!l.depositPaise) throw badRequest('Add a refundable security deposit first', 'DEPOSIT_NEEDED');
-      const r = await goLive();
-      next = { status: r.status, hiddenReason: r.hiddenReason };
-      message = r.msg;
-    }
-    const firstLive = next.status === 'LIVE' && !l.publishedAt;
-    if (firstLive) next.publishedAt = new Date();
-    if (next.status === 'LIVE') next.hiddenReason = null;
+        next = { status: r.status, hiddenReason: r.hiddenReason, afterReview: null };
+        msg = r.msg;
+      }
+      const first = next.status === 'LIVE' && !l.publishedAt;
+      if (first) next.publishedAt = new Date();
+      if (next.status === 'LIVE') next.hiddenReason = null;
 
-    const updated = await deps.db.listing.update({
-      where: { id },
-      data: next,
-      include: { ...cardInclude, images: { orderBy: { sortOrder: 'asc' } }, city: true },
+      const row = await tx.listing.update({
+        where: { id },
+        data: next,
+        include: { ...cardInclude, images: { orderBy: { sortOrder: 'asc' } }, city: true },
+      });
+      return { updated: row, message: msg, firstLive: first };
     });
     if (firstLive && updated.status === 'LIVE') await queueAlertMatch(deps, id);
     return { listing: await serializeOwnListing(deps.storage, updated), message };
@@ -715,8 +747,8 @@ export default async function listingRoutes(app: FastifyInstance, deps: Deps) {
   // App Links land on /i/<shortId>; the app swaps it for the listing id.
   app.get('/listings/by-short/:shortId', { preHandler: searchLimit }, async (req) => {
     const { shortId } = parse(z.object({ shortId: z.string().regex(/^[A-Z0-9]{10}$/) }).strict(), req.params);
-    const l = await deps.db.listing.findUnique({ where: { shortId }, select: { id: true, status: true, city: { select: { isOpen: true } } } });
-    if (!l || l.status !== 'LIVE' || !l.city.isOpen) throw notFound('This item is no longer available', 'LISTING_GONE');
+    const l = await deps.db.listing.findUnique({ where: { shortId }, select: { id: true, status: true, city: { select: { isOpen: true } }, user: { select: { status: true } } } });
+    if (!l || l.status !== 'LIVE' || !l.city.isOpen || l.user.status !== 'ACTIVE') throw notFound('This item is no longer available', 'LISTING_GONE');
     return { id: l.id };
   });
 

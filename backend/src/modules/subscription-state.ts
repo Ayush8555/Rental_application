@@ -44,3 +44,13 @@ export async function trimToLimit(db: Reader, userId: string, limit: number | nu
   }
   return extra;
 }
+
+/**
+ * One plan-capacity change at a time per owner. Every place that can add an
+ * item to the plan's slots (create, submit, available again, admin restore)
+ * takes this lock inside its transaction, so parallel requests cannot all see
+ * "one slot left" and all go live.
+ */
+export async function lockCapacity(tx: Prisma.TransactionClient, userId: string) {
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`cap:${userId}`}))`;
+}

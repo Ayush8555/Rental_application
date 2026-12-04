@@ -1,11 +1,13 @@
+import { removeMobileNumbers } from './phone-guard.ts';
+
 // Keeps contact details out of listing text. People try to dodge the
 // "contact through the app" flow by writing numbers in creative ways, so the
 // patterns are broad on purpose. Input is length-limited before it gets here
 // (max 1,000 chars), and none of these patterns backtrack badly.
+// Mobile numbers are found by the shared normaliser in phone-guard.ts (other
+// scripts' digits, number words, emoji digits, odd separators).
 
 const PATTERNS: Array<[RegExp, string]> = [
-  // 10-digit mobiles with optional +91 / 0 and separators: 98765 43210, 98-7654-3210
-  [/(?:\+?91[\s.-]?|0)?[6-9](?:[\s.-]?\d){9}/g, '[number removed]'],
   // links
   [/\bhttps?:\/\/\S+/gi, '[link removed]'],
   [/\bwww\.\S+/gi, '[link removed]'],
@@ -26,8 +28,9 @@ export function stripHtml(input: string): string {
 }
 
 export function cleanListingText(input: string): CleanResult {
-  let text = stripHtml(input).replace(/\s+\n/g, '\n').trim();
-  let removed = false;
+  const mobiles = removeMobileNumbers(stripHtml(input).replace(/\s+\n/g, '\n').trim());
+  let text = mobiles.text;
+  let removed = mobiles.removed;
   for (const [re, replacement] of PATTERNS) {
     const next = text.replace(re, replacement);
     if (next !== text) removed = true;

@@ -11,7 +11,8 @@ import { parse } from '../lib/validate.ts';
 import { Prisma, type Rental, type RentalIssueKind } from '../services/db.ts';
 
 type Tx = Prisma.TransactionClient;
-import { claimUploads } from './uploads.ts';
+import { bucketFor, claimUploads } from './uploads.ts';
+import { removeQuietly } from '../services/storage.ts';
 import { cleanChatText, PHONE_BLOCKED_MESSAGE } from './chat.ts';
 import { ratingOf } from './serializers.ts';
 import { AGREEMENT_TERMS, AGREEMENT_VERSION } from './rental-agreement.ts';
@@ -588,7 +589,7 @@ export default async function rentalRoutes(app: FastifyInstance, deps: Deps) {
     const r = await deps.db.$transaction(async (tx) => {
       await lockAndCheck(tx, chat.listingId, start, end);
       // A new proposal replaces the one still waiting in this chat.
-      await tx.rental.updateMany({ where: { chatId: id, status: 'PROPOSED' }, data: { status: 'CANCELLED', closedAt: new Date(), closedBy: user.id } });
+      await tx.rental.updateMany({ where: { chatId: id, status: 'PROPOSED' }, data: { status: 'CANCELLED', closedAt: new Date(), closedBy: user.id, ...NO_PICKUP } });
       return tx.rental.create({
         data: { chatId: id, listingId: chat.listingId, ownerId: chat.ownerId, seekerId: chat.seekerId, startDate: start, endDate: end, rentPaise: rent, depositPaise: deposit, note },
         include,
@@ -612,6 +613,7 @@ export default async function rentalRoutes(app: FastifyInstance, deps: Deps) {
   app.post('/rentals/:id/confirm', { preHandler: [requireUser, appCheck] }, async (req) => {
     const user = currentUser(req);
     const { id } = parse(idParams, req.params);
+    await enforceLimit(deps, 'rental-answer', user.id, 60, 3600);
     // The renter must have read and accepted the current rental agreement.
     const body = parse(z.object({ agree: z.literal(true), agreementVersion: z.string().max(20) }).strict(), req.body ?? {});
     if (body.agreementVersion !== AGREEMENT_VERSION) throw badRequest('The rental agreement was updated. Please read it again.', 'AGREEMENT_CHANGED');
@@ -652,6 +654,7 @@ export default async function rentalRoutes(app: FastifyInstance, deps: Deps) {
   app.post('/rentals/:id/decline', { preHandler: requireUser }, async (req) => {
     const user = currentUser(req);
     const { id } = parse(idParams, req.params);
+    await enforceLimit(deps, 'rental-answer', user.id, 60, 3600);
     const r0 = await load(id, user.id);
     if (r0.seekerId !== user.id) throw forbidden('Only the person renting can decline', 'SEEKER_ONLY');
     const r = await close(id, user.id, 'DECLINED', ['PROPOSED']);
@@ -662,6 +665,7 @@ export default async function rentalRoutes(app: FastifyInstance, deps: Deps) {
   app.post('/rentals/:id/cancel', { preHandler: requireUser }, async (req) => {
     const user = currentUser(req);
     const { id } = parse(idParams, req.params);
+    await enforceLimit(deps, 'rental-answer', user.id, 60, 3600);
     const r0 = await load(id, user.id);
     // The owner can withdraw a proposal; either side can cancel before handover.
     const allowed: Rental['status'][] = r0.ownerId === user.id ? ['PROPOSED', 'CONFIRMED'] : ['CONFIRMED'];
@@ -835,6 +839,7 @@ export default async function rentalRoutes(app: FastifyInstance, deps: Deps) {
   app.post('/rentals/:id/review', { preHandler: [requireUser, appCheck] }, async (req) => {
     const user = currentUser(req);
     const { id } = parse(idParams, req.params);
+    await enforceLimit(deps, 'rental-review', user.id, 20, 3600);
     const body = parse(z.object({ rating: z.number().int().min(1).max(5), text: z.string().max(1000).optional() }).strict(), req.body);
     const r0 = await load(id, user.id);
     if (r0.status !== 'RETURNED' || !r0.returnedAt) throw badRequest('You can rate once the item is returned', 'NOT_RETURNED');
@@ -906,6 +911,13 @@ export default async function rentalRoutes(app: FastifyInstance, deps: Deps) {
   // Booked days on an item, so people can see when it is free. Dates only, never who.
   app.get('/listings/:id/booked', async (req, reply) => {
     const { id } = parse(idParams, req.params);
+    parse(z.object({}).strict(), req.query);
+    // Same visibility as the item page: public while live or rented out (owner
+    // active, city open); the owner always sees their own. Else it does not exist.
+    const l = await deps.db.listing.findUnique({ where: { id }, select: { userId: true, status: true, city: { select: { isOpen: true } }, user: { select: { status: true } } } });
+    const isOwner = !!l && !!req.user && req.user.id === l.userId;
+    const isPublic = !!l && ['LIVE', 'RENTED_OUT'].includes(l.status) && l.city.isOpen && l.user.status === 'ACTIVE';
+    if (!l || (!isPublic && !(isOwner && l.status !== 'REMOVED'))) throw notFound('Item not found', 'LISTING_NOT_FOUND');
     const today = todayIst();
     const rows = await deps.db.rental.findMany({
       where: { listingId: id, status: { in: OPEN }, endDate: { gte: today }, startDate: { lte: new Date(today.getTime() + BOOK_AHEAD_DAYS * DAY_MS) } },
@@ -919,7 +931,7 @@ export default async function rentalRoutes(app: FastifyInstance, deps: Deps) {
       take: MAX_BLOCKS,
       select: { startDate: true, endDate: true },
     });
-    reply.header('Cache-Control', 'public, max-age=60');
+    reply.header('Cache-Control', isPublic ? 'public, max-age=60' : 'private, no-store');
     const items = [
       ...rows.map((r) => ({ startDate: ymd(r.startDate), endDate: ymd(r.endDate), kind: 'BOOKED' as const })),
       ...closed.map((b) => ({ startDate: ymd(b.startDate), endDate: ymd(b.endDate), kind: 'CLOSED' as const })),
@@ -1014,6 +1026,7 @@ export default async function rentalRoutes(app: FastifyInstance, deps: Deps) {
   app.delete('/rentals/:id/pickup', { preHandler: requireUser }, async (req) => {
     const user = currentUser(req);
     const { id } = parse(idParams, req.params);
+    await enforceLimit(deps, 'rental-pickup', user.id, 20, 3600);
     const r0 = await load(id, user.id);
     if (r0.ownerId !== user.id) throw forbidden('Only the owner of the item sets the pickup point', 'OWNER_ONLY');
     await deps.db.rental.updateMany({ where: { id, ownerId: user.id }, data: NO_PICKUP });
@@ -1075,9 +1088,10 @@ export async function runRentalReminders(deps: Deps, now = new Date()) {
     }
   }
   // Proposals nobody answered in 3 days, or whose start date passed.
-  out.expired = (await deps.db.rental.updateMany({ where: { status: 'PROPOSED', OR: [{ proposedAt: { lte: new Date(now.getTime() - 3 * DAY_MS) } }, { startDate: { lt: today } }] }, data: { status: 'EXPIRED', closedAt: now } })).count;
+  out.expired = (await deps.db.rental.updateMany({ where: { status: 'PROPOSED', OR: [{ proposedAt: { lte: new Date(now.getTime() - 3 * DAY_MS) } }, { startDate: { lt: today } }] }, data: { status: 'EXPIRED', closedAt: now, ...NO_PICKUP } })).count;
   // Confirmed but never handed over, 3 days after the end date: free the dates.
-  out.stale = (await deps.db.rental.updateMany({ where: { status: 'CONFIRMED', endDate: { lt: new Date(today.getTime() - 3 * DAY_MS) } }, data: { status: 'CANCELLED', closedAt: now } })).count;
+  // Leaving CONFIRMED always wipes the pickup point (an exact place).
+  out.stale = (await deps.db.rental.updateMany({ where: { status: 'CONFIRMED', endDate: { lt: new Date(today.getTime() - 3 * DAY_MS) } }, data: { status: 'CANCELLED', closedAt: now, ...NO_PICKUP } })).count;
   return out;
 }
 
@@ -1098,7 +1112,7 @@ export async function runRentalPhotoPurge(deps: Deps, now = new Date()) {
   let purged = 0;
   for (const r of rows) {
     const keys = new Set([...r.handoverPhotos, ...r.returnPhotos, ...r.seekerPhotos, ...r.issues.flatMap((i) => i.photos)]);
-    for (const k of keys) await deps.storage.remove('private', k).catch(() => undefined);
+    for (const k of keys) await removeQuietly(deps.storage, bucketFor('handover'), k, 'rental-photo');
     await deps.db.$transaction([
       deps.db.rental.update({ where: { id: r.id }, data: { handoverPhotos: [], returnPhotos: [], seekerPhotos: [], photosPurgedAt: now } }),
       deps.db.rentalIssue.updateMany({ where: { rentalId: r.id }, data: { photos: [] } }),

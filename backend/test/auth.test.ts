@@ -64,8 +64,9 @@ describe('phone login', () => {
       const r = await ctx.http().post('/auth/login').set(APP_CHECK).set('x-device-id', device).send({ phone: newPhone().slice(-10), password: TEST_PASSWORD });
       codes.push(r.status);
     }
-    expect(codes.slice(0, 5).every((c) => c === 401)).toBe(true);
-    expect(codes.slice(5)).toEqual([429, 429]);
+    // Wrong-password failures per device stop at 4 (F-06), before the 5/min auth limit.
+    expect(codes.slice(0, 4).every((c) => c === 401)).toBe(true);
+    expect(codes.slice(4)).toEqual([429, 429, 429]);
   });
 });
 
@@ -123,23 +124,23 @@ describe('access tokens', () => {
 describe('refresh tokens', () => {
   it('rotates on every refresh', async () => {
     const s = await login(ctx);
-    const r1 = await ctx.http().post('/auth/refresh').send({ refreshToken: s.refreshToken });
+    const r1 = await ctx.http().post('/auth/refresh').set('x-device-id', s.device).send({ refreshToken: s.refreshToken });
     expect(r1.status).toBe(200);
     expect(r1.body.refreshToken).not.toBe(s.refreshToken);
-    const r2 = await ctx.http().post('/auth/refresh').send({ refreshToken: r1.body.refreshToken });
+    const r2 = await ctx.http().post('/auth/refresh').set('x-device-id', s.device).send({ refreshToken: r1.body.refreshToken });
     expect(r2.status).toBe(200);
   });
 
   it('T16: reusing an old refresh token revokes every session', async () => {
     const s = await login(ctx);
     const other = await ctx.http().post('/auth/login').set(APP_CHECK).set('x-device-id', newDevice()).send({ phone: s.phone.slice(-10), password: TEST_PASSWORD });
-    const r1 = await ctx.http().post('/auth/refresh').send({ refreshToken: s.refreshToken });
+    const r1 = await ctx.http().post('/auth/refresh').set('x-device-id', s.device).send({ refreshToken: s.refreshToken });
     expect(r1.status).toBe(200);
-    // attacker replays the stolen old token
-    const replay = await ctx.http().post('/auth/refresh').send({ refreshToken: s.refreshToken });
+    // attacker replays the stolen old token from the same device id
+    const replay = await ctx.http().post('/auth/refresh').set('x-device-id', s.device).send({ refreshToken: s.refreshToken });
     expect(replay.status).toBe(401);
     // the legitimate new token and the second device are both dead now
-    expect((await ctx.http().post('/auth/refresh').send({ refreshToken: r1.body.refreshToken })).status).toBe(401);
+    expect((await ctx.http().post('/auth/refresh').set('x-device-id', s.device).send({ refreshToken: r1.body.refreshToken })).status).toBe(401);
     expect((await ctx.http().post('/auth/refresh').send({ refreshToken: other.body.refreshToken })).status).toBe(401);
     expect((await ctx.http().get('/me').set('authorization', `Bearer ${r1.body.accessToken}`)).status).toBe(401);
   });
@@ -150,7 +151,7 @@ describe('refresh tokens', () => {
     const out = await ctx.http().post('/auth/logout').set(s.auth).send({ fcmToken: 'fcm-token-for-this-phone-1234567890' });
     expect(out.status).toBe(200);
     expect((await ctx.http().get('/me').set(s.auth)).status).toBe(401);
-    expect((await ctx.http().post('/auth/refresh').send({ refreshToken: s.refreshToken })).status).toBe(401);
+    expect((await ctx.http().post('/auth/refresh').set('x-device-id', s.device).send({ refreshToken: s.refreshToken })).status).toBe(401);
     expect(await ctx.deps.db.deviceToken.count({ where: { userId: s.userId } })).toBe(0);
   });
 });

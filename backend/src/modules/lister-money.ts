@@ -4,7 +4,7 @@ import type { Deps } from '../deps.ts';
 import { requireUser, currentUser, makeAppCheckGuard } from '../plugins/auth.ts';
 import { enforceLimit } from '../plugins/limits.ts';
 import { badRequest } from '../lib/errors.ts';
-import { hasMobileNumber } from '../lib/phone-guard.ts';
+import { hasMobileNumber, upiHandleHasNumber } from '../lib/phone-guard.ts';
 import { DAY_MS, istDay } from '../lib/time.ts';
 import { parse } from '../lib/validate.ts';
 import { cleanChatText } from './chat.ts';
@@ -53,7 +53,7 @@ export default async function listerMoneyRoutes(app: FastifyInstance, deps: Deps
     await enforceLimit(deps, 'payout-edit', me.id, 10, 86400, 'You can change this 10 times a day.');
     const handle = body.upi.split('@')[0]!;
     // Renters see this ID, so a phone-number UPI ID would give the number away.
-    if (hasMobileNumber(handle) || /\d{8,}/.test(handle)) throw badRequest('Use a UPI ID without your mobile number, like name@okaxis. Most UPI apps let you make one.', 'UPI_HAS_NUMBER');
+    if (upiHandleHasNumber(handle)) throw badRequest('Use a UPI ID without your mobile number, like name@okaxis. Most UPI apps let you make one.', 'UPI_HAS_NUMBER');
     const name = cleanChatText(body.name).slice(0, 60);
     if (hasMobileNumber(name)) throw badRequest('Type your name only', 'PHONE_NOT_ALLOWED');
     const u = await deps.db.user.update({ where: { id: me.id }, data: { payoutUpi: body.upi, payoutName: name, payoutUpdatedAt: new Date() }, select: { payoutUpi: true, payoutName: true, payoutUpdatedAt: true } });

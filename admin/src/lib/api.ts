@@ -65,3 +65,18 @@ export const qs = (o: Record<string, string | number | boolean | undefined | nul
 };
 
 export const newIdempotencyKey = () => crypto.randomUUID();
+
+/**
+ * Every row of a paged admin list (the server sends at most 50 per page).
+ * For short lists such as cities and categories that screens need in full.
+ */
+export async function apiAll<T>(path: string, maxPages = 40): Promise<{ items: T[]; total: number }> {
+  const items: T[] = [];
+  const join = path.includes('?') ? '&' : '?';
+  for (let page = 1; page <= maxPages; page++) {
+    const r = await api<{ items: T[]; total: number }>(`${path}${join}page=${page}&pageSize=50`);
+    items.push(...r.items);
+    if (items.length >= r.total || r.items.length === 0) return { items, total: r.total };
+  }
+  return { items, total: items.length };
+}

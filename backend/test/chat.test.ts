@@ -4,7 +4,7 @@ import { hasMobileNumber } from '../src/lib/phone-guard.ts';
 import { cleanChatText } from '../src/modules/chat.ts';
 import { runAccountDeletion, runRetention } from '../src/jobs/handlers.ts';
 import { addDays } from '../src/lib/time.ts';
-import { adminLogin, closeCtx, login, makeListing, resetDb, seedBasics, setupCtx, type Ctx, type Session } from './helpers.ts';
+import { TEST_PASSWORD, adminLogin, closeCtx, login, makeListing, resetDb, seedBasics, setupCtx, type Ctx, type Session } from './helpers.ts';
 
 let ctx: Ctx;
 let base: Awaited<ReturnType<typeof seedBasics>>;
@@ -301,6 +301,37 @@ describe('live socket', () => {
     const a = await adminLogin(ctx);
     expect((await ctx.http().post(`/admin/users/${owner.userId}/block`).set(a.headers).send({ reason: 'Scam reports confirmed' })).status).toBe(200);
     expect(await o.closed).toBe(4003);
+  });
+
+  it('F-05: sign-out closes that phone’s socket at once; the other phone stays connected', async () => {
+    const { owner } = await setup();
+    const phone2 = await login(ctx, owner.phone);
+    const a = open(await ticket(owner));
+    const b = open(await ticket(phone2));
+    await Promise.all([a.ready, b.ready]);
+    expect((await ctx.http().post('/auth/logout').set(owner.auth).send({})).status).toBe(200);
+    expect(await a.closed).toBe(4003);
+    // phone2 is still signed in and still connected.
+    await new Promise((r) => setTimeout(r, 150));
+    expect(b.ws.readyState).toBe(WebSocket.OPEN);
+    b.ws.close();
+  });
+
+  it('F-05: a ticket from a sign-in that ended before it was used is refused', async () => {
+    const { owner } = await setup();
+    const t = await ticket(owner);
+    await ctx.http().post('/auth/logout').set(owner.auth).send({});
+    expect(await open(t).closed).toBe(4401);
+  });
+
+  it('F-05: changing the password closes the sockets of the other phones', async () => {
+    const { owner } = await setup();
+    const phone2 = await login(ctx, owner.phone);
+    const other = open(await ticket(phone2));
+    await other.ready;
+    const r = await ctx.http().post('/me/password').set(owner.auth).send({ currentPassword: TEST_PASSWORD, newPassword: 'fresh#pass42' });
+    expect(r.status).toBe(200);
+    expect(await other.closed).toBe(4003);
   });
 
   it('typing for a chat you are not in goes nowhere', async () => {

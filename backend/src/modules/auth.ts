@@ -82,6 +82,19 @@ export async function revokeAllSessions(db: Db | Prisma.TransactionClient, userI
   await db.session.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: new Date() } });
 }
 
+/**
+ * Signs out the user's sign-ins (session families) that match `where`, and
+ * closes their live chat sockets on every API process.
+ */
+export async function revokeFamilies(deps: Deps, userId: string, where: Prisma.SessionWhereInput = {}) {
+  const rows = await deps.db.session.findMany({ where: { userId, revokedAt: null, ...where }, select: { familyId: true }, distinct: ['familyId'] });
+  const families = rows.map((r) => r.familyId);
+  if (!families.length) return [];
+  await deps.db.session.updateMany({ where: { userId, familyId: { in: families }, revokedAt: null }, data: { revokedAt: new Date() } });
+  await deps.chatHub.kickFamilies(userId, families);
+  return families;
+}
+
 export default async function authRoutes(app: FastifyInstance, deps: Deps) {
   const appCheck = makeAppCheckGuard(deps);
 
@@ -180,14 +193,21 @@ export default async function authRoutes(app: FastifyInstance, deps: Deps) {
     if (session.replacedById || session.revokedAt) {
       if (session.replacedById) {
         await revokeAllSessions(deps.db, session.userId);
+        await deps.chatHub.kickEverywhere(session.userId);
         req.log.warn({ userId: session.userId }, 'refresh token reuse detected, all sessions revoked');
       }
       throw unauthorized('Please sign in again', 'SESSION_EXPIRED');
     }
     if (session.expiresAt < new Date()) throw unauthorized('Please sign in again', 'SESSION_EXPIRED');
     if (session.user.status !== 'ACTIVE') throw unauthorized('Please sign in again', 'SESSION_EXPIRED');
+    // A refresh token works only from the phone it was issued to (the app always
+    // sends X-Device-Id). A copied token used elsewhere is refused.
+    if (session.deviceId && req.deviceId !== session.deviceId) {
+      req.log.warn({ userId: session.userId }, 'refresh from a different device refused');
+      throw unauthorized('Please sign in again', 'SESSION_EXPIRED');
+    }
 
-    const tokens = await issueSession(deps, session.userId, req.deviceId ?? session.deviceId, req.appVersion, session.familyId);
+    const tokens = await issueSession(deps, session.userId, session.deviceId ?? req.deviceId, req.appVersion, session.familyId);
     // Only one of two parallel refreshes may win.
     const won = await deps.db.session.updateMany({
       where: { id: session.id, replacedById: null, revokedAt: null },
@@ -203,10 +223,9 @@ export default async function authRoutes(app: FastifyInstance, deps: Deps) {
   app.post('/auth/logout', { preHandler: requireUser }, async (req) => {
     const user = currentUser(req);
     const body = parse(z.object({ fcmToken: z.string().max(4096).optional() }).strict(), req.body);
-    const session = await deps.db.session.findUnique({ where: { id: req.sessionId! } });
-    if (session) {
-      await deps.db.session.updateMany({ where: { familyId: session.familyId, revokedAt: null }, data: { revokedAt: new Date() } });
-    }
+    await enforceLimit(deps, 'logout', user.id, 30, 3600);
+    // This phone's sign-in ends, and its chat socket closes with it.
+    if (req.sessionFamilyId) await revokeFamilies(deps, user.id, { familyId: req.sessionFamilyId });
     if (body.fcmToken) await deps.db.deviceToken.deleteMany({ where: { userId: user.id, fcmToken: body.fcmToken } });
     track(deps, user.id, 'LOGOUT', { deviceId: req.deviceId });
     return { ok: true };

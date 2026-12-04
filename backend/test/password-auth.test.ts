@@ -1,5 +1,6 @@
 import argon2 from 'argon2';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { passwordLockId } from '../src/modules/auth-password.ts';
 import { APP_CHECK, TEST_PASSWORD, adminLogin, closeCtx, login, newDevice, newPhone, resetDb, seedBasics, setupCtx, type Ctx } from './helpers.ts';
 
 // Phone + password sign-in: number check, sign-up with OTP proof, sign-in,
@@ -8,7 +9,9 @@ import { APP_CHECK, TEST_PASSWORD, adminLogin, closeCtx, login, newDevice, newPh
 let ctx: Ctx;
 beforeAll(async () => {
   // Many auth calls from one test IP; the per-IP minute limit has its own test in auth.test.ts.
-  ctx = await setupCtx({ RATE_LIMIT_AUTH_IP_PER_MIN: '10000' });
+  // These tests are about the per-number lock, so the per-IP failure limits
+  // (F-06, tested in pentest-fixes.test.ts) are raised out of the way.
+  ctx = await setupCtx({ RATE_LIMIT_AUTH_IP_PER_MIN: '10000', LOGIN_FAILS_PER_IP_PHONE: '10000', LOGIN_FAILS_PER_IP_PER_HOUR: '10000' });
 });
 afterAll(async () => closeCtx(ctx));
 beforeEach(async () => {
@@ -95,7 +98,6 @@ describe('sign-up', () => {
     ['too long', `${'a'.repeat(70)}#`, 'at most 64'],
     ['common', 'Password@123', 'too common'],
     ['own number', '', 'mobile number'],
-    ['hidden characters', 'abc#\u0000defgh', 'hidden'],
     ['same letter', '########', 'too simple'],
   ])('refuses a weak password (%s) before the OTP proof is used', async (_label, pw, msg) => {
     const phone = ten();
@@ -104,6 +106,16 @@ describe('sign-up', () => {
     expect(r.status).toBe(400);
     expect(r.body.error.code).toBe('WEAK_PASSWORD');
     expect(r.body.error.message).toContain(msg);
+    expect(await ctx.deps.db.user.count({ where: { phone: `+91${phone}` } })).toBe(0);
+  });
+
+  it('refuses a password with hidden characters before the OTP proof is used', async () => {
+    const phone = ten();
+    const r = await post('/auth/signup', { phone, phoneToken: await otpProof(phone), name: 'Arjun Singh', password: 'abc#\u0000defgh', consentVersion: '2026-12' });
+    // Control characters are refused for every field before any route logic (F-10).
+    expect(r.status).toBe(400);
+    expect(r.body.error.code).toBe('VALIDATION');
+    expect(r.body.error.message).toContain('hidden');
     expect(await ctx.deps.db.user.count({ where: { phone: `+91${phone}` } })).toBe(0);
   });
 
@@ -199,9 +211,10 @@ describe('sign-in', () => {
     expect(right.body.error.code).toBe('ACCOUNT_LOCKED');
     expect(right.body.error.message).toContain('15 minute');
     // Lock runs out: the right password works and the count starts again.
-    await ctx.deps.redis.del(`pwl:${s.userId}`);
+    const lid = passwordLockId(ctx.deps.env.REFRESH_TOKEN_PEPPER, phone);
+    await ctx.deps.redis.del(`pwl:${lid}`);
     expect((await signin(phone)).status).toBe(200);
-    expect(await ctx.deps.redis.get(`pwf:${s.userId}`)).toBeNull();
+    expect(await ctx.deps.redis.get(`pwf:${lid}`)).toBeNull();
   });
 
   it('warns when 2 tries are left, and the next lock is longer', async () => {
@@ -213,7 +226,7 @@ describe('sign-in', () => {
     expect(third[2]).toContain('2 tries left');
     for (let i = 0; i < 2; i++) await signin(phone, 'wrong#again1');
     // First lock and the 10-minute per-number limit ran out, no correct sign-in in between.
-    await ctx.deps.redis.del(`pwl:${s.userId}`, ...(await ctx.deps.redis.keys('rl:pw-phone:*')));
+    await ctx.deps.redis.del(`pwl:${passwordLockId(ctx.deps.env.REFRESH_TOKEN_PEPPER, phone)}`, ...(await ctx.deps.redis.keys('rl:pw-phone:*')));
     for (let i = 0; i < 5; i++) await signin(phone, 'wrong#again2');
     expect((await signin(phone)).body.error.message).toContain('1 hour');
   });

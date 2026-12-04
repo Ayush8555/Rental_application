@@ -1,10 +1,11 @@
 import { authenticator } from 'otplib';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { ADMIN_ORIGIN, adminLogin, randomAdminPassword, closeCtx, login, makeAdmin, resetDb, setupCtx, stepUp, totp, type Ctx } from './helpers.ts';
+import { ADMIN_ORIGIN, adminLogin, randomAdminPassword, closeCtx, login, makeAdmin, makePlan, resetDb, setupCtx, stepUp, totp, type Ctx } from './helpers.ts';
 
 let ctx: Ctx;
 beforeAll(async () => {
-  ctx = await setupCtx();
+  // Lets the lock tests come from several addresses (X-Forwarded-For); test only.
+  ctx = await setupCtx({ TRUST_PROXY: 'true' });
 });
 afterAll(async () => closeCtx(ctx));
 beforeEach(async () => {
@@ -62,13 +63,37 @@ describe('admin access', () => {
 
   it('locks the account for 15 minutes after 5 failures', async () => {
     const { email, password } = await makeAdmin(ctx);
+    // From 5 different addresses, so the per-address limit (F-17) does not stop them first.
     for (let i = 0; i < 5; i++) {
-      await ctx.http().post('/admin/auth/login').set('origin', ADMIN_ORIGIN).send({ email, password: `wrong-${i}-password` });
+      await ctx.http().post('/admin/auth/login').set('origin', ADMIN_ORIGIN).set('x-forwarded-for', `198.51.100.${i + 1}`).send({ email, password: `wrong-${i}-password` });
     }
-    const right = await ctx.http().post('/admin/auth/login').set('origin', ADMIN_ORIGIN).send({ email, password });
+    const right = await ctx.http().post('/admin/auth/login').set('origin', ADMIN_ORIGIN).set('x-forwarded-for', '198.51.100.99').send({ email, password });
     expect(right.status).toBe(423);
     const locked = await ctx.deps.db.auditLog.count({ where: { action: 'admin.locked' } });
     expect(locked).toBe(1);
+  });
+
+  it('F-17: one address is stopped after 4 failures and cannot lock the admin out', async () => {
+    const { email, password } = await makeAdmin(ctx);
+    const from = (ip: string, pw: string) => ctx.http().post('/admin/auth/login').set('origin', ADMIN_ORIGIN).set('x-forwarded-for', ip).send({ email, password: pw });
+    const codes: number[] = [];
+    for (let i = 0; i < 7; i++) codes.push((await from('203.0.113.7', `wrong-${i}-password`)).status);
+    expect(codes).toEqual([401, 401, 401, 401, 429, 429, 429]);
+    // Even the right password is refused from that address for now…
+    expect((await from('203.0.113.7', password)).status).toBe(429);
+    // …but the account is not locked: the real admin signs in from their own address.
+    expect((await from('192.0.2.44', password)).status).toBe(200);
+    expect(await ctx.deps.db.auditLog.count({ where: { action: 'admin.locked' } })).toBe(0);
+  });
+
+  it('F-17: one address cannot spray many admin emails', async () => {
+    const codes: number[] = [];
+    for (let i = 0; i < 22; i++) {
+      const r = await ctx.http().post('/admin/auth/login').set('origin', ADMIN_ORIGIN).set('x-forwarded-for', '203.0.113.8').send({ email: `nobody-${i}@rentnook.test`, password: `wrong-${i}-password` });
+      codes.push(r.status);
+    }
+    expect(codes.slice(0, 20).every((c) => c === 401)).toBe(true);
+    expect(codes.slice(20)).toEqual([429, 429]);
   });
 
   it('a TOTP code cannot be replayed', async () => {
@@ -183,5 +208,87 @@ describe('roles', () => {
     await adminLogin(ctx, 'ADMIN');
     await expect(ctx.deps.db.auditLog.updateMany({ data: { action: 'nothing' } })).rejects.toThrow();
     await expect(ctx.deps.db.auditLog.deleteMany({})).rejects.toThrow();
+  });
+});
+
+describe('pentest fixes: admin', () => {
+  const planBody = { name: 'Quick 7', nameHi: 'क्विक 7', type: 'PAID', pricePaise: 9900, durationDays: 7, listingLimit: 2, maxPerUser: null };
+
+  it('F-02: only a Super admin with a fresh 2-step code may create, change or delete plans', async () => {
+    const ops = await adminLogin(ctx, 'ADMIN');
+    expect((await ctx.http().post('/admin/plans').set(ops.headers).send(planBody)).status).toBe(403);
+    const boss = await adminLogin(ctx, 'SUPER_ADMIN');
+    await ctx.deps.db.adminSession.updateMany({ where: { adminId: boss.id }, data: { stepUpAt: null } });
+    const noStep = await ctx.http().post('/admin/plans').set(boss.headers).send(planBody);
+    expect(noStep.status).toBe(403);
+    expect(noStep.body.error.code).toBe('STEP_UP_REQUIRED');
+    await stepUp(ctx, boss);
+    const made = await ctx.http().post('/admin/plans').set(boss.headers).send(planBody);
+    expect(made.status).toBe(200);
+    expect((await ctx.http().put(`/admin/plans/${made.body.id}`).set(ops.headers).send(planBody)).status).toBe(403);
+    expect((await ctx.http().delete(`/admin/plans/${made.body.id}`).set(ops.headers)).status).toBe(403);
+    expect(await ctx.deps.db.plan.count()).toBe(1);
+  });
+
+  it('F-02: giving a plan for free needs a Super admin with a fresh 2-step code', async () => {
+    const s = await login(ctx);
+    const plan = await makePlan(ctx.deps, { listingLimit: 5 });
+    const body = { planId: plan.id, reason: 'Goodwill for a payment problem' };
+    const ops = await adminLogin(ctx, 'ADMIN');
+    expect((await ctx.http().post(`/admin/users/${s.userId}/give-plan`).set(ops.headers).send(body)).status).toBe(403);
+    const boss = await adminLogin(ctx, 'SUPER_ADMIN');
+    await ctx.deps.db.adminSession.updateMany({ where: { adminId: boss.id }, data: { stepUpAt: null } });
+    expect((await ctx.http().post(`/admin/users/${s.userId}/give-plan`).set(boss.headers).send(body)).status).toBe(403);
+    expect(await ctx.deps.db.subscription.count({ where: { userId: s.userId } })).toBe(0);
+    await stepUp(ctx, boss);
+    expect((await ctx.http().post(`/admin/users/${s.userId}/give-plan`).set(boss.headers).send(body)).status).toBe(200);
+    expect(await ctx.deps.db.auditLog.count({ where: { action: 'subscription.give' } })).toBe(1);
+  });
+
+  it('F-04: 5 wrong step-up codes end the session and are audit logged', async () => {
+    const boss = await adminLogin(ctx, 'SUPER_ADMIN');
+    const codes: number[] = [];
+    for (let i = 0; i < 5; i++) {
+      const r = await ctx.http().post('/admin/auth/step-up').set(boss.headers).send({ code: '000000' });
+      codes.push(r.status);
+      if (i === 4) expect(r.body.error.code).toBe('ADMIN_LOGIN_REQUIRED');
+    }
+    expect(codes).toEqual([401, 401, 401, 401, 401]);
+    // The session is gone: even the right code does nothing now.
+    expect((await ctx.http().get('/admin/dashboard').set(boss.headers)).status).toBe(401);
+    expect((await ctx.http().post('/admin/auth/step-up').set(boss.headers).send({ code: await totp(ctx, boss.secret) })).status).toBe(401);
+    expect(await ctx.deps.db.auditLog.count({ where: { action: 'admin.step_up_locked' } })).toBe(1);
+  });
+
+  it('F-23: sign-out and ending a session are audit logged; another admin’s session cannot be ended', async () => {
+    // Admin A signed in on two computers; admin B on one.
+    const { email, password, secret } = await makeAdmin(ctx, 'ADMIN');
+    const signIn = async () => {
+      const r1 = await ctx.http().post('/admin/auth/login').set('origin', ADMIN_ORIGIN).send({ email, password });
+      const c1 = cookieFrom(r1).split(';')[0]!;
+      const r2 = await ctx.http().post('/admin/auth/2fa').set({ origin: ADMIN_ORIGIN, cookie: c1, 'x-csrf-token': r1.body.csrfToken }).send({ code: await totp(ctx, secret) });
+      expect(r2.status).toBe(200);
+      return { origin: ADMIN_ORIGIN, cookie: cookieFrom(r2).split(';')[0]!, 'x-csrf-token': r2.body.csrfToken as string };
+    };
+    const laptop = await signIn();
+    const office = await signIn();
+    const b = await adminLogin(ctx, 'ADMIN');
+    const sessions = await ctx.http().get('/admin/auth/sessions').set(laptop);
+    const officeId = sessions.body.items.find((x: { current: boolean }) => !x.current).id;
+    const bSession = await ctx.deps.db.adminSession.findFirstOrThrow({ where: { adminId: b.id } });
+
+    // A cannot end B's session (looks like it does not exist).
+    expect((await ctx.http().delete(`/admin/auth/sessions/${bSession.id}`).set(laptop)).status).toBe(404);
+    expect((await ctx.http().get('/admin/dashboard').set(b.headers)).status).toBe(200);
+    // A ends their own other session: it stops working and an audit row is written.
+    expect((await ctx.http().delete(`/admin/auth/sessions/${officeId}`).set(laptop)).status).toBe(200);
+    expect((await ctx.http().get('/admin/dashboard').set(office)).status).toBe(401);
+    const row = await ctx.deps.db.auditLog.findFirstOrThrow({ where: { action: 'admin.session_revoke' } });
+    expect(row.entityId).toBe(officeId);
+    expect(row.ip).toBeTruthy();
+    // Sign-out is audit logged too.
+    expect((await ctx.http().post('/admin/auth/logout').set(b.headers)).status).toBe(200);
+    expect(await ctx.deps.db.auditLog.count({ where: { action: 'admin.logout', actorId: b.id } })).toBe(1);
+    expect((await ctx.http().get('/admin/dashboard').set(b.headers)).status).toBe(401);
   });
 });

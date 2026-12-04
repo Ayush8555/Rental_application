@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, ApiError, qs } from '../lib/api';
+import { api, ApiError, qs, apiAll } from '../lib/api';
 import { count } from '../lib/format';
 import { PageHead } from '../components/Layout';
 import { Button, Checkbox, ConfirmDialog, Dialog, Empty, ErrorNote, Field, Input, Pill, Select, SkeletonRows, useToast } from '../components/ui';
@@ -135,7 +135,7 @@ function NewCity({ onClose }: { onClose: () => void }) {
 }
 
 function Areas({ city, onClose }: { city: City; onClose: () => void }) {
-  const q = useQuery({ queryKey: ['areas', city.id], queryFn: () => api<{ items: Array<{ id: string; name: string; lat: number; lng: number; listings: number }> }>(`/admin/areas${qs({ cityId: city.id })}`) });
+  const q = useQuery({ queryKey: ['areas', city.id], queryFn: () => apiAll<{ id: string; name: string; lat: number; lng: number; listings: number }>(`/admin/areas${qs({ cityId: city.id })}`) });
   const [f, setF] = useState({ name: '', lat: '', lng: '' });
   const [error, setError] = useState<string | null>(null);
   const qc = useQueryClient();
@@ -172,7 +172,7 @@ function Areas({ city, onClose }: { city: City; onClose: () => void }) {
 }
 
 export function CitiesPage() {
-  const q = useQuery({ queryKey: ['cities'], queryFn: () => api<{ items: City[] }>('/admin/cities') });
+  const q = useQuery({ queryKey: ['cities'], queryFn: () => apiAll<City>('/admin/cities') });
   const [adding, setAdding] = useState(false);
   const [areas, setAreas] = useState<City | null>(null);
   const [toggling, setToggling] = useState<City | null>(null);
@@ -291,7 +291,7 @@ function CategoryEditor({ cat, nextOrder, onClose }: { cat: Category | null; nex
 }
 
 export function CategoriesPage() {
-  const q = useQuery({ queryKey: ['categories'], queryFn: () => api<{ items: Category[] }>('/admin/categories') });
+  const q = useQuery({ queryKey: ['categories'], queryFn: () => apiAll<Category>('/admin/categories') });
   const [editing, setEditing] = useState<Category | 'new' | null>(null);
   const items = q.data?.items ?? [];
   return (

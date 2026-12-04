@@ -79,9 +79,9 @@ export default async function shareCardRoutes(app: FastifyInstance, deps: Deps) 
     const { id } = parse(z.object({ id: z.uuid() }).strict(), req.params);
     const l = await deps.db.listing.findUnique({
       where: { id },
-      include: { area: true, city: true, images: { orderBy: { sortOrder: 'asc' }, take: 1 } },
+      include: { area: true, city: true, images: { orderBy: { sortOrder: 'asc' }, take: 1 }, user: { select: { status: true } } },
     });
-    if (!l || l.status !== 'LIVE' || !l.city.isOpen) throw notFound('This item is no longer available');
+    if (!l || l.status !== 'LIVE' || !l.city.isOpen || l.user.status !== 'ACTIVE') throw notFound('This item is no longer available');
     const key = `share/v2-${l.id}-${l.updatedAt.getTime()}.jpg`; // v2: new colours
     const cached = await deps.storage.get('photos', key);
     if (!cached) {

@@ -5,6 +5,7 @@ import { currentUser, requireUser } from '../plugins/auth.ts';
 import { enforceLimit } from '../plugins/limits.ts';
 import { clampLimit, decodeCursor, encodeCursor } from '../lib/cursor.ts';
 import { parse } from '../lib/validate.ts';
+import { Prisma } from '../services/db.ts';
 
 export default async function notificationRoutes(app: FastifyInstance, deps: Deps) {
   app.get('/notifications', { preHandler: requireUser }, async (req) => {
@@ -26,6 +27,7 @@ export default async function notificationRoutes(app: FastifyInstance, deps: Dep
   app.post('/notifications/read', { preHandler: requireUser }, async (req) => {
     const body = parse(z.object({ ids: z.array(z.uuid()).max(50).optional(), all: z.boolean().optional() }).strict(), req.body);
     const userId = currentUser(req).id;
+    await enforceLimit(deps, 'notif-read', userId, 300, 3600);
     await deps.db.notification.updateMany({
       where: { userId, readAt: null, ...(body.all ? {} : { id: { in: body.ids ?? [] } }) },
       data: { readAt: new Date() },
@@ -37,12 +39,30 @@ export default async function notificationRoutes(app: FastifyInstance, deps: Dep
     const user = currentUser(req);
     await enforceLimit(deps, 'devices', user.id, 20, 3600);
     const body = parse(z.object({ fcmToken: z.string().min(20).max(4096), platform: z.enum(['android', 'ios']) }).strict(), req.body);
-    // A token belongs to one phone; if someone else signs in on it, it moves.
-    await deps.db.deviceToken.upsert({
-      where: { fcmToken: body.fcmToken },
-      create: { userId: user.id, fcmToken: body.fcmToken, platform: body.platform },
-      update: { userId: user.id, platform: body.platform },
-    });
+    // A token belongs to one phone. It moves to another account only when that
+    // same phone sends it (someone else signed in there), or when its old owner
+    // has no live sign-in on that phone any more. Otherwise a stranger who got
+    // hold of a token could take over someone else's notifications.
+    const existing = await deps.db.deviceToken.findUnique({ where: { fcmToken: body.fcmToken } });
+    if (!existing) {
+      try {
+        await deps.db.deviceToken.create({ data: { userId: user.id, fcmToken: body.fcmToken, platform: body.platform, deviceId: req.deviceId } });
+      } catch (e) {
+        // Two registrations at once: the first one wins.
+        if (!(e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002')) throw e;
+      }
+    } else if (existing.userId === user.id) {
+      await deps.db.deviceToken.update({ where: { id: existing.id }, data: { platform: body.platform, deviceId: req.deviceId ?? existing.deviceId } });
+    } else {
+      const samePhone = !!existing.deviceId && existing.deviceId === req.deviceId;
+      const oldOwnerStillThere = existing.deviceId
+        ? await deps.db.session.count({ where: { userId: existing.userId, deviceId: existing.deviceId, revokedAt: null, replacedById: null, expiresAt: { gt: new Date() } } })
+        : await deps.db.session.count({ where: { userId: existing.userId, revokedAt: null, replacedById: null, expiresAt: { gt: new Date() } } });
+      if (samePhone || !oldOwnerStillThere) {
+        await deps.db.deviceToken.updateMany({ where: { id: existing.id, userId: existing.userId }, data: { userId: user.id, platform: body.platform, deviceId: req.deviceId } });
+      }
+      // Else: left with its owner. Same answer either way, so nothing is learned about the token.
+    }
     const count = await deps.db.deviceToken.count({ where: { userId: user.id } });
     if (count > 5) {
       const old = await deps.db.deviceToken.findMany({ where: { userId: user.id }, orderBy: { updatedAt: 'asc' }, take: count - 5 });
@@ -53,6 +73,7 @@ export default async function notificationRoutes(app: FastifyInstance, deps: Dep
 
   app.delete('/devices/:token', { preHandler: requireUser }, async (req) => {
     const { token } = parse(z.object({ token: z.string().min(20).max(4096) }).strict(), req.params);
+    await enforceLimit(deps, 'devices', currentUser(req).id, 20, 3600);
     await deps.db.deviceToken.deleteMany({ where: { userId: currentUser(req).id, fcmToken: token } });
     return { ok: true };
   });

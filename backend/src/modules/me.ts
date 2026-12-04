@@ -6,17 +6,18 @@ import { enforceLimit } from '../plugins/limits.ts';
 import { badRequest, conflict, unauthorized } from '../lib/errors.ts';
 import { addDays, daysLeft } from '../lib/time.ts';
 import { parse } from '../lib/validate.ts';
+import { nameRule } from '../lib/phone-guard.ts';
 import { getSetting } from '../services/settings.ts';
 import { consentRequired, revokeAllSessions } from './auth.ts';
 import { serializeMe } from './serializers.ts';
+import { NO_PICKUP } from './rentals.ts';
 import { activeSubscription } from './subscription-state.ts';
 
-// Letters (any script, so Hindi names work), spaces, dots, apostrophes.
-const NAME = /^[\p{L}\p{M}][\p{L}\p{M} .']{1,39}$/u;
 
 const patchMe = z
   .object({
-    name: z.string().trim().min(2).max(40).regex(NAME, 'Use letters, spaces and dots only').optional(),
+    // Letters (any script, so Hindi names work), spaces, dots; no stacked marks, no numbers in words.
+    name: z.string().trim().min(2).max(40).superRefine(nameRule).optional(),
     cityId: z.uuid().optional(),
     language: z.enum(['en', 'hi']).optional(),
   })
@@ -34,7 +35,22 @@ export const DELETION_DAYS = 7;
 export async function startDeletion(deps: Deps, userId: string, source: 'app' | 'web', reason?: string) {
   const existing = await deps.db.deletionRequest.findUnique({ where: { userId } });
   if (existing) return existing;
+  const now = new Date();
+  // Rentals not handed over yet cannot go ahead with a deleted account: they are
+  // cancelled now (dates freed, pickup point wiped) and the other person is told.
+  const open = await deps.db.rental.findMany({
+    where: { OR: [{ ownerId: userId }, { seekerId: userId }], status: { in: ['PROPOSED', 'CONFIRMED'] } },
+    select: { id: true, ownerId: true, seekerId: true, chatId: true, listing: { select: { title: true } } },
+  });
   const req = await deps.db.$transaction(async (tx) => {
+    if (open.length) {
+      await tx.rental.updateMany({
+        where: { id: { in: open.map((r) => r.id) }, status: { in: ['PROPOSED', 'CONFIRMED'] } },
+        data: { status: 'CANCELLED', closedAt: now, closedBy: userId, ...NO_PICKUP },
+      });
+    }
+    // A handed-over rental runs to its return, but the exact pickup place goes now.
+    await tx.rental.updateMany({ where: { OR: [{ ownerId: userId }, { seekerId: userId }] }, data: NO_PICKUP });
     const created = await tx.deletionRequest.create({
       data: { userId, source, reason: reason ?? null, dueAt: addDays(new Date(), DELETION_DAYS) },
     });
@@ -48,6 +64,13 @@ export async function startDeletion(deps: Deps, userId: string, source: 'app' | 
     return created;
   });
   await deps.chatHub.kickEverywhere(userId);
+  for (const r of open) {
+    const other = r.ownerId === userId ? r.seekerId : r.ownerId;
+    // No name or number of the leaving person, just what happened.
+    await deps.notifier
+      .toUser(other, 'RENTAL_CANCELLED', { name: 'The other person', item: r.listing.title }, { rentalId: r.id, ...(r.chatId ? { chatId: r.chatId } : {}) })
+      .catch(() => undefined);
+  }
   // The deletion job itself runs daily and picks this up (jobs/account-deletion.ts).
   return req;
 }
@@ -67,6 +90,7 @@ export default async function meRoutes(app: FastifyInstance, deps: Deps) {
   app.patch('/me', { preHandler: requireUser }, async (req) => {
     const user = currentUser(req);
     const body = parse(patchMe, req.body);
+    await enforceLimit(deps, 'me-edit', user.id, 30, 3600);
     if (body.cityId) {
       const city = await deps.db.city.findUnique({ where: { id: body.cityId } });
       if (!city) throw badRequest('Choose a city from the list', 'BAD_CITY');
@@ -88,6 +112,7 @@ export default async function meRoutes(app: FastifyInstance, deps: Deps) {
 
   app.post('/me/consents', { preHandler: requireUser }, async (req) => {
     const { version } = parse(z.object({ version: z.string().max(20) }).strict(), req.body);
+    await enforceLimit(deps, 'consent', currentUser(req).id, 20, 3600);
     const legal = await getSetting(deps.db, 'legal');
     if (version !== legal.privacyVersion) throw badRequest('Please accept the latest version', 'OLD_VERSION');
     const userId = currentUser(req).id;

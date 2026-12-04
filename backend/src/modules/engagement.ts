@@ -70,6 +70,7 @@ export default async function engagementRoutes(app: FastifyInstance, deps: Deps)
 
   app.delete('/favorites/:listingId', { preHandler: requireUser }, async (req) => {
     const { listingId } = parse(idParam, req.params);
+    await enforceLimit(deps, 'fav', currentUser(req).id, 120, 3600);
     await deps.db.favorite.deleteMany({ where: { userId: currentUser(req).id, listingId } });
     return { ok: true };
   });
@@ -145,6 +146,7 @@ export default async function engagementRoutes(app: FastifyInstance, deps: Deps)
 
   app.delete('/blocks/:userId', { preHandler: requireUser }, async (req) => {
     const { userId } = parse(userParam, req.params);
+    await enforceLimit(deps, 'block', currentUser(req).id, 30, 24 * 3600);
     await deps.db.block.deleteMany({ where: { blockerId: currentUser(req).id, blockedId: userId } });
     return { ok: true };
   });

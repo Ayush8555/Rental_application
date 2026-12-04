@@ -10,7 +10,8 @@ export interface PageOpts {
   body: string; // already-escaped HTML built in this folder
   image?: string | null;
   url?: string;
-  scripts?: string[];
+  // A script with an integrity hash is loaded with Subresource Integrity.
+  scripts?: (string | { src: string; integrity: string })[];
   noindex?: boolean;
 }
 
@@ -38,7 +39,13 @@ ${o.body}
 <footer class="foot">
   <a href="/privacy">Privacy Policy</a><a href="/terms">Terms</a><a href="/delete-account">Delete account</a>
 </footer>
-${(o.scripts ?? []).map((s) => `<script src="${esc(s)}" defer></script>`).join('\n')}
+${(o.scripts ?? [])
+  .map((s) =>
+    typeof s === 'string'
+      ? `<script src="${esc(s)}" defer></script>`
+      : `<script src="${esc(s.src)}" integrity="${esc(s.integrity)}" crossorigin="anonymous" defer></script>`,
+  )
+  .join('\n')}
 </body>
 </html>`;
 }

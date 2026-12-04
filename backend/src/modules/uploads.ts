@@ -8,7 +8,7 @@ import { badRequest, notFound } from '../lib/errors.ts';
 import { parse } from '../lib/validate.ts';
 import { MAX_UPLOAD_BYTES, processImage, type ImageReject } from '../services/images.ts';
 import type { UploadPurpose } from '../services/db.ts';
-import type { BucketKind } from '../services/storage.ts';
+import { removeQuietly, type BucketKind } from '../services/storage.ts';
 
 const SIGN_TTL_SEC = 10 * 60;
 
@@ -21,6 +21,9 @@ export const PURPOSES: Record<UploadPurpose, { bucket: BucketKind; maxSide: numb
   // Photos taken at handover and return: private, only the two people in the rental see them.
   handover: { bucket: 'private', maxSide: 1600, maxBytes: MAX_UPLOAD_BYTES, prefix: 'handover' },
 };
+
+/** The bucket an upload's final file lives in. Use this everywhere a file is read or deleted. */
+export const bucketFor = (purpose: UploadPurpose): BucketKind => PURPOSES[purpose].bucket;
 
 const signBody = z
   .object({
@@ -77,7 +80,7 @@ export default async function uploadRoutes(app: FastifyInstance, deps: Deps) {
     if (!raw) throw badRequest('The photo did not finish uploading. Please try again.', 'NOT_UPLOADED');
 
     const result = await processImage(raw, { maxSide: cfg.maxSide, maxBytes: cfg.maxBytes });
-    await deps.storage.remove('private', upload.rawKey).catch(() => undefined);
+    await removeQuietly(deps.storage, 'private', upload.rawKey, 'raw-upload');
 
     if ('reject' in result) {
       await deps.db.upload.update({ where: { id }, data: { status: 'REJECTED', rejectCode: result.reject } });

@@ -128,6 +128,9 @@ model DeviceToken {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   fcmToken  String   @unique
   platform  String
+  // The phone (X-Device-Id) that registered the token. A token only moves to
+  // another account when the same phone sends it (someone else signed in there).
+  deviceId  String?
   updatedAt DateTime @updatedAt
 
   @@index([userId])
@@ -491,6 +494,8 @@ model Listing {
   whatsappPhone   String? // E.164; null = use account phone
   status          ListingStatus @default(DRAFT)
   hiddenReason    String? // PLAN_ENDED | CITY_CLOSED | REPORTS | BLOCKED | ADMIN | PAUSED | DELETION
+  // While in REVIEW: the state the owner wants once an admin approves (LIVE or RENTED_OUT).
+  afterReview     ListingStatus?
   rejectReason    String?
   approxLat       Float
   approxLng       Float

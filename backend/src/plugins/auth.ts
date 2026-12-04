@@ -2,6 +2,7 @@ import { jwtVerify, SignJWT } from 'jose';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { Deps } from '../deps.ts';
 import { forbidden, unauthorized } from '../lib/errors.ts';
+import { enforceLimit } from './limits.ts';
 import type { User } from '../services/db.ts';
 
 const ALG = 'HS256';
@@ -11,12 +12,15 @@ declare module 'fastify' {
   interface FastifyRequest {
     user: User | null;
     sessionId: string | null;
+    /** The sign-in this session belongs to (stays the same across refreshes). */
+    sessionFamilyId: string | null;
     deviceId: string | null;
     appVersion: string | null;
   }
 }
 
 const DEVICE_ID = /^[A-Za-z0-9_-]{8,128}$/;
+const WRITES = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 const APP_VERSION = /^\d{1,3}\.\d{1,3}\.\d{1,3}(\+\d{1,6})?$/;
 
 export async function signAccessToken(deps: Deps, userId: string, sessionId: string) {
@@ -53,6 +57,7 @@ async function readToken(deps: Deps, header: string | undefined) {
 export function registerUserAuth(app: FastifyInstance, deps: Deps) {
   app.decorateRequest('user', null);
   app.decorateRequest('sessionId', null);
+  app.decorateRequest('sessionFamilyId', null);
   app.decorateRequest('deviceId', null);
   app.decorateRequest('appVersion', null);
 
@@ -69,12 +74,17 @@ export function registerUserAuth(app: FastifyInstance, deps: Deps) {
     // the 15-minute access token runs out.
     const session = await deps.db.session.findUnique({
       where: { id: claims.sessionId },
-      select: { userId: true, revokedAt: true, replacedById: true, user: true },
+      select: { userId: true, familyId: true, revokedAt: true, replacedById: true, user: true },
     });
     if (!session || session.userId !== claims.userId) return;
-    if (session.revokedAt) return;
+    // A refresh replaces the session: the old access token stops working at
+    // once, not when it runs out (the app refreshes again on 401).
+    if (session.revokedAt || session.replacedById) return;
     req.user = session.user;
     req.sessionId = claims.sessionId;
+    req.sessionFamilyId = session.familyId;
+    // Every write by a signed-in person counts toward one hourly backstop.
+    if (WRITES.has(req.method)) await enforceLimit(deps, 'user-writes', session.userId, deps.env.RATE_LIMIT_USER_WRITES_PER_HOUR, 3600);
   });
 }
 

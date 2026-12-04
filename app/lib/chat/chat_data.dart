@@ -83,27 +83,87 @@ String newClientId() {
 }
 
 // ---------------------------------------------------------------- number check (same rules as the server)
+// Mirrors backend/src/lib/phone-guard.ts: digits from any script, keycap and
+// circled digits, number words (English, Hindi, Devanagari), look-alike
+// letters, then digit runs joined across short gaps. Keep the two in sync.
 
 const _words = {
   'zero': '0', 'oh': '0', 'one': '1', 'two': '2', 'three': '3', 'four': '4', 'five': '5', 'six': '6', 'seven': '7', 'eight': '8', 'nine': '9',
-  'shunya': '0', 'sunya': '0', 'ek': '1', 'do': '2', 'teen': '3', 'tin': '3', 'char': '4', 'chaar': '4', 'paanch': '5', 'panch': '5',
-  'chhe': '6', 'chhah': '6', 'che': '6', 'saat': '7', 'sat': '7', 'aath': '8', 'ath': '8', 'nau': '9', 'no': '9',
-  'शून्य': '0', 'एक': '1', 'दो': '2', 'तीन': '3', 'चार': '4', 'पांच': '5', 'पाँच': '5', 'छह': '6', 'सात': '7', 'आठ': '8', 'नौ': '9',
+  'shunya': '0', 'sunya': '0', 'shoonya': '0', 'ek': '1', 'do': '2', 'teen': '3', 'tin': '3', 'char': '4', 'chaar': '4', 'paanch': '5', 'panch': '5', 'panj': '5',
+  'chhe': '6', 'chhah': '6', 'chah': '6', 'che': '6', 'saat': '7', 'sat': '7', 'aath': '8', 'ath': '8', 'aat': '8', 'nau': '9', 'no': '9', 'nao': '9',
+  'शून्य': '0', 'सुन्न': '0', 'जीरो': '0', 'एक': '1', 'दो': '2', 'तीन': '3', 'चार': '4', 'पांच': '5', 'पाँच': '5', 'छह': '6', 'छः': '6', 'छे': '6',
+  'सात': '7', 'आठ': '8', 'नौ': '9', 'नो': '9',
 };
-final _wordRe = RegExp('(?<![\\p{L}])(${_words.keys.join('|')})(?![\\p{L}])', caseSensitive: false, unicode: true);
-final _mobile = RegExp(r'(?:\+?\s*9\s*1|0)?[^\d]{0,3}[6-9](?:[\s.\-_,/()*#]{0,3}\d){9}(?!\d)');
+final _wordAlt = (_words.keys.toList()..sort((a, b) => b.length - a.length)).map(RegExp.escape).join('|');
+final _wordRunRe = RegExp('(?<![\\p{L}\\p{M}])(?:$_wordAlt)+(?![\\p{L}\\p{M}])', caseSensitive: false, unicode: true);
+final _wordOneRe = RegExp(_wordAlt, caseSensitive: false, unicode: true);
+final _repeatRe = RegExp(r'(?<![\p{L}\p{M}])(double|dabal|dubal|triple|tripal)[\s\-_.]*(\d)', caseSensitive: false, unicode: true);
+final _nd = RegExp(r'\p{Nd}', unicode: true);
+final _letter = RegExp(r'[\p{L}\p{M}]', unicode: true);
+final _dateRe = RegExp(r'(?<!\d)(?:(?:0?[1-9]|[12]\d|3[01])[/.-](?:0?[1-9]|1[0-2])[/.-]20[2-3]\d|20[2-3]\d-(?:0?[1-9]|1[0-2])-(?:0?[1-9]|[12]\d|3[01]))(?!\d)');
+final _mobileExact = RegExp(r'^(?:91|0)?[6-9]\d{9}$');
+final _mobileTail = RegExp(r'[6-9]\d{9}$');
+const _drop = {0x00ad, 0x034f, 0x180e, 0x200b, 0x200c, 0x200d, 0x2060, 0xfe0e, 0xfe0f, 0xfeff, 0x20e3};
+const _lookalike = {'а': 'a', 'е': 'e', 'о': 'o', 'р': 'p', 'с': 'c', 'у': 'y', 'х': 'x', 'і': 'i', 'ο': 'o', 'α': 'a', 'ε': 'e', 'ι': 'i', 'О': 'O', 'Ο': 'O'};
+
+String? _digitOf(int cp) {
+  if (cp >= 0x30 && cp <= 0x39) return String.fromCharCode(cp);
+  if (cp >= 0x2460 && cp <= 0x2468) return '${cp - 0x2460 + 1}'; // ①..⑨
+  if (cp >= 0x2776 && cp <= 0x277e) return '${cp - 0x2776 + 1}'; // ❶..❾
+  if (cp >= 0x2780 && cp <= 0x2788) return '${cp - 0x2780 + 1}'; // ➀..➈
+  if (cp >= 0x278a && cp <= 0x2792) return '${cp - 0x278a + 1}'; // ➊..➒
+  if (cp >= 0x24f5 && cp <= 0x24fd) return '${cp - 0x24f5 + 1}'; // ⓵..⓽
+  if (cp == 0x24ea || cp == 0x24ff) return '0';
+  final ch = String.fromCharCode(cp);
+  if (!_nd.hasMatch(ch)) return null;
+  var start = cp;
+  while (start > 0 && cp - start < 60 && _nd.hasMatch(String.fromCharCode(start - 1))) {
+    start--;
+  }
+  return '${(cp - start) % 10}';
+}
 
 String _norm(String t) {
-  var s = t.replaceAllMapped(RegExp('[०-९]'), (m) => String.fromCharCode(m[0]!.codeUnitAt(0) - 0x0966 + 48));
-  s = s.replaceAllMapped(RegExp('[０-９]'), (m) => String.fromCharCode(m[0]!.codeUnitAt(0) - 0xFF10 + 48));
-  s = s.replaceAllMapped(_wordRe, (m) => _words[m[0]!.toLowerCase()] ?? m[0]!);
+  final b = StringBuffer();
+  for (final cp in t.runes) {
+    if (_drop.contains(cp)) continue;
+    final ch = String.fromCharCode(cp);
+    b.write(_digitOf(cp) ?? _lookalike[ch] ?? ch);
+  }
+  var s = b.toString();
+  s = s.replaceAllMapped(_wordRunRe, (m) => m[0]!.replaceAllMapped(_wordOneRe, (w) => _words[w[0]!.toLowerCase()] ?? w[0]!));
+  s = s.replaceAllMapped(_repeatRe, (m) => m[2]! * (m[1]!.toLowerCase().startsWith('t') ? 3 : 2));
   s = s.replaceAllMapped(RegExp(r'(?<=\d[\s.\-_/]*)[oO](?![a-zA-Z])'), (_) => '0');
-  return s;
+  s = s.replaceAllMapped(RegExp(r'[oO](?=[\s.\-_/]*\d)(?<![a-zA-Z][oO])'), (_) => '0');
+  s = s.replaceAllMapped(RegExp(r'(?<=\d[\s.\-_/]*)[lI|](?![a-zA-Z])'), (_) => '1');
+  return s.replaceAllMapped(_dateRe, (m) => ' ' * m[0]!.length);
+}
+
+bool _joinable(String gap) {
+  final letters = _letter.allMatches(gap).length;
+  if (letters == 0) return gap.length <= 12;
+  return letters <= 4 && gap.length <= 6;
 }
 
 /// Quick check before sending, so the person sees the reason at once. The
 /// server checks again (and also catches numbers split over messages).
-bool looksLikeMobile(String text) => _mobile.hasMatch(_norm(text));
+bool looksLikeMobile(String text) {
+  final t = _norm(text);
+  final runs = RegExp(r'\d+').allMatches(t).toList();
+  for (var i = 0; i < runs.length; i++) {
+    final first = runs[i][0]!;
+    if (first.length >= 10 && _mobileTail.hasMatch(first)) return true;
+    if (_mobileExact.hasMatch(first)) return true;
+    var acc = first;
+    for (var j = i + 1; j < runs.length && acc.length < 12; j++) {
+      if (!_joinable(t.substring(runs[j - 1].end, runs[j].start))) break;
+      acc += runs[j][0]!;
+      if (acc.length > 12) break;
+      if (_mobileExact.hasMatch(acc) || (acc.length > 10 && _mobileTail.hasMatch(acc))) return true;
+    }
+  }
+  return false;
+}
 
 // ---------------------------------------------------------------- live socket
 

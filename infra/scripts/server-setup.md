@@ -18,6 +18,14 @@ Do this once per server (staging and production), Ubuntu LTS, India region.
      owned by the deploy user. Values come from the password manager.
    - `api.env` uses `backend/.env.example` as the template. `DATABASE_URL` uses
      `rentnook_app` with the password from `pg_app_password` (see postgres/roles.sql).
+   - Admin access: set `ADMIN_ALLOW_IPS` in `infra/.env` (space separated CIDRs, used by
+     Caddy for the admin site and for `/admin/*` on the API host) and the same addresses in
+     `ADMIN_IP_ALLOWLIST` in `api.env` (comma separated). Compose and the API refuse to
+     start without them; never use `0.0.0.0/0` or `::/0`.
+   - `TRUST_PROXY` is `1` in compose (Caddy is the only hop). Do not put another proxy or
+     CDN in front without changing it to that proxy's hop count or address.
+   - The admin panel is served only by Caddy from `/srv/admin` (built into the edge image).
+     Never expose `vite preview` or `vite` dev servers; they skip the allow-list and TLS.
 5. Backups
    - `apt install age rclone`, configure the `offsite` remote (separate account),
      add `infra/scripts/backup.sh` to cron at 02:30.

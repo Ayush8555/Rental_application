@@ -31,15 +31,22 @@ export default async function requestRoutes(app: FastifyInstance, deps: Deps) {
     const today = istDay();
     if (input.fromDate < today) throw badRequest('Start date cannot be in the past', 'BAD_DATES');
     if (input.toDate < input.fromDate) throw badRequest('End date must be after the start date', 'BAD_DATES');
+    await enforceLimit(deps, 'request-post', user.id, 20, 3600);
     const limits = await getSetting(deps.db, 'limits');
-    const made = await deps.db.itemRequest.count({ where: { userId: user.id, createdAt: { gte: startOfIstDay() } } });
-    if (made >= limits.requestsPerDay) throw tooMany('You can post 5 requests a day. Please try tomorrow.', 'REQUEST_LIMIT');
     const category = await deps.db.category.findFirst({ where: { id: input.categoryId, isActive: true } });
     if (!category) throw badRequest('Choose a category', 'BAD_CATEGORY');
 
     const text = cleanListingText(input.text).text;
-    const request = await deps.db.itemRequest.create({
-      data: { userId: user.id, cityId: user.cityId, categoryId: category.id, text, fromDate: new Date(input.fromDate), toDate: new Date(input.toDate) },
+    const cityId = user.cityId;
+    // Count and create under one lock per person, so parallel posts cannot all
+    // pass the daily limit (each one sends pushes to up to 200 listers).
+    const request = await deps.db.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`req:${user.id}`}))`;
+      const made = await tx.itemRequest.count({ where: { userId: user.id, createdAt: { gte: startOfIstDay() } } });
+      if (made >= limits.requestsPerDay) throw tooMany(`You can post ${limits.requestsPerDay} requests a day. Please try tomorrow.`, 'REQUEST_LIMIT');
+      return tx.itemRequest.create({
+        data: { userId: user.id, cityId, categoryId: category.id, text, fromDate: new Date(input.fromDate), toDate: new Date(input.toDate) },
+      });
     });
 
     // Listers in this city with a live item in this category and an active plan.

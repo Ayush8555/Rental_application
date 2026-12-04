@@ -51,35 +51,37 @@ export const checkUserPassword = (hash: string, p: string) => verifyPassword(has
 export const burnPasswordTime = (p: string) => burnTime(norm(p));
 
 // ---------------------------------------------------------------- lockout
-// Wrong passwords per account, counted for 24 hours. Every 5th one locks the
+// Wrong passwords per mobile number (an HMAC of it, the same whether or not the
+// number has an account, so the lock says nothing about who is registered),
+// counted for 24 hours. Every 5th one locks the
 // account for longer: 15 minutes, then 1 hour, then 24 hours. A correct
 // password or a reset by OTP clears it, so a stranger can annoy but not lock
 // the owner out for good.
 const FAIL_WINDOW_SEC = 24 * 3600;
 export const FAILS_PER_LOCK = 5;
 const lockSeconds = (fails: number) => (fails <= 5 ? 15 * 60 : fails <= 10 ? 3600 : 24 * 3600);
-const failKey = (userId: string) => `pwf:${userId}`;
-const lockKey = (userId: string) => `pwl:${userId}`;
+const failKey = (lockId: string) => `pwf:${lockId}`;
+const lockKey = (lockId: string) => `pwl:${lockId}`;
 
-export async function lockedForSec(redis: Redis, userId: string): Promise<number> {
-  const ttl = await redis.ttl(lockKey(userId));
+export async function lockedForSec(redis: Redis, lockId: string): Promise<number> {
+  const ttl = await redis.ttl(lockKey(lockId));
   return ttl > 0 ? ttl : 0;
 }
 
 // Records a wrong password. Returns the lock length if this one locked the account.
-export async function recordWrongPassword(redis: Redis, userId: string): Promise<{ lockedSec: number; triesLeft: number }> {
-  const n = await redis.incr(failKey(userId));
-  if (n === 1) await redis.expire(failKey(userId), FAIL_WINDOW_SEC);
+export async function recordWrongPassword(redis: Redis, lockId: string): Promise<{ lockedSec: number; triesLeft: number }> {
+  const n = await redis.incr(failKey(lockId));
+  if (n === 1) await redis.expire(failKey(lockId), FAIL_WINDOW_SEC);
   if (n % FAILS_PER_LOCK === 0) {
     const sec = lockSeconds(n);
-    await redis.set(lockKey(userId), '1', 'EX', sec);
+    await redis.set(lockKey(lockId), '1', 'EX', sec);
     return { lockedSec: sec, triesLeft: 0 };
   }
   return { lockedSec: 0, triesLeft: FAILS_PER_LOCK - (n % FAILS_PER_LOCK) };
 }
 
-export async function clearWrongPasswords(redis: Redis, userId: string) {
-  await redis.del(failKey(userId), lockKey(userId));
+export async function clearWrongPasswords(redis: Redis, lockId: string) {
+  await redis.del(failKey(lockId), lockKey(lockId));
 }
 
 export const lockMessage = (sec: number) => {

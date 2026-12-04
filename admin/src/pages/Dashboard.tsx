@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
-import { api, qs } from '../lib/api';
+import { api, qs, apiAll } from '../lib/api';
 import { ArrowRight } from '@phosphor-icons/react';
 import { ago, count, dateTime, humanize, rupees } from '../lib/format';
 import { PageHead } from '../components/Layout';
@@ -21,7 +21,7 @@ interface Dashboard {
 }
 
 export function useCities() {
-  return useQuery({ queryKey: ['cities'], queryFn: () => api<{ items: Array<{ id: string; name: string; state: string; isOpen: boolean }> }>('/admin/cities') });
+  return useQuery({ queryKey: ['cities'], queryFn: () => apiAll<{ id: string; name: string; state: string; isOpen: boolean }>('/admin/cities') });
 }
 
 function last30(trend: Dashboard['revenueTrend']) {

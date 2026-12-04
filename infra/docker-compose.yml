@@ -29,7 +29,8 @@ services:
       ADMIN_HOST: ${ADMIN_HOST}
       WWW_HOST: ${WWW_HOST}
       ACME_EMAIL: ${ACME_EMAIL}
-      ADMIN_ALLOW_IPS: ${ADMIN_ALLOW_IPS:-0.0.0.0/0 ::/0}
+      # No default: the stack refuses to start until the admin allow-list is set.
+      ADMIN_ALLOW_IPS: ${ADMIN_ALLOW_IPS:?set ADMIN_ALLOW_IPS in infra/.env to the office/VPN addresses}
     volumes:
       - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
       - ./caddy/extra:/etc/caddy/extra:ro
@@ -44,7 +45,8 @@ services:
     image: rentnook-api
     env_file: ./api.env
     environment:
-      TRUST_PROXY: "true"
+      # Caddy is the only hop in front of the API; trust exactly one.
+      TRUST_PROXY: "1"
       # 2 API processes for 1.5 CPUs; 2 x 10 connections + worker stays well
       # under Postgres max_connections (100). Raise both together on a bigger box.
       WEB_CONCURRENCY: "2"
