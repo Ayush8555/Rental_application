@@ -203,3 +203,17 @@ export async function setPaidPlans(deps: Deps, paidPlans: boolean) {
   await deps.db.setting.upsert({ where: { key: 'features' }, create: { key: 'features', value }, update: { value } });
   clearSettingsCache();
 }
+
+/**
+ * The phone numbers of these people must not appear anywhere in the body.
+ * Checks the real numbers, not "any 10 digits": random ids can hold long digit
+ * runs, which made a digit-pattern check fail now and then.
+ */
+export function expectNoPhones(body: unknown, ...people: Array<{ phone: string }>) {
+  const text = JSON.stringify(body);
+  if (text.includes('+91')) throw new Error('response contains a +91 number');
+  for (const p of people) {
+    const ten = p.phone.slice(-10);
+    if (text.includes(ten)) throw new Error('response contains a user phone number');
+  }
+}

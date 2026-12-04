@@ -3,7 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { AGREEMENT_VERSION } from '../src/modules/rental-agreement.ts';
 import { runAccountDeletion } from '../src/jobs/handlers.ts';
 import { DAY_MS, istDay } from '../src/lib/time.ts';
-import { closeCtx, login, makeListing, resetDb, seedBasics, setupCtx, type Ctx, type Session } from './helpers.ts';
+import { closeCtx, expectNoPhones, login, makeListing, resetDb, seedBasics, setupCtx, type Ctx, type Session } from './helpers.ts';
 
 let ctx: Ctx;
 let base: Awaited<ReturnType<typeof seedBasics>>;
@@ -56,7 +56,7 @@ describe('rental agreement', () => {
     expect(read.status).toBe(200);
     expect(read.body).toMatchObject({ version: AGREEMENT_VERSION, lister: { name: 'Rahul Srivastava' }, renter: { name: 'Sneha Kapoor' }, rentPaise: 120_000, depositPaise: 200_000, agreedAt: null });
     expect(read.body.terms.length).toBeGreaterThan(5);
-    expect(JSON.stringify(read.body)).not.toMatch(/\+91|\d{10}/);
+    expectNoPhones(read.body, owner, seeker, stranger);
     expect((await get(owner, `/rentals/${id}/agreement`)).status).toBe(200);
     expect((await get(stranger, `/rentals/${id}/agreement`)).status).toBe(404);
 
@@ -291,7 +291,7 @@ describe('earnings', () => {
     expect(e.body.idleItems[0]).toMatchObject({ title: 'Tripod stand', views: 41, boosted: false });
     expect(e.body.unpaid).toHaveLength(1);
     expect(e.body.unpaid[0]).toMatchObject({ rentalId: p2, rentPaise: 80_000 });
-    expect(JSON.stringify(e.body)).not.toMatch(/\d{10}/);
+    expectNoPhones(e.body, owner, seeker, other, stranger);
 
     // Someone else sees none of it; a past month is empty; bad input refused.
     const s = await get(stranger, '/me/earnings');

@@ -356,3 +356,7 @@ Migration `20261207090000_user_password` (User: `passwordHash`, `passwordChanged
 - Old commits still hold the removed test admin password; `.gitleaksignore` lists those 4 history findings by fingerprint so CI's history scan passes (nothing current is ignored).
 - Checked: gitleaks 8.28.0 (same as CI) over the full history, and 8.21.2 over every tracked file, with the repo rules and with the default rules (no allowlist): no leaks. Backend 283 tests pass with `TEST_DATABASE_URL` from the shell; lint and typecheck clean.
 - Owner: the old values stay in git history, so mark the 4 GitGuardian incidents as resolved (test credential, removed). No rotation is needed for production. If your own computer's `rentnook` database role uses `localdev`, change it.
+
+## CI fixes
+- `security` failed once (dd02882): the history scan found the old test admin password after test files stopped being skipped; fixed with `.gitleaksignore` (above).
+- `backend` failed once (2edfbc0): a flaky check. Three tests said "no 10 digits in a row in the response" to prove no phone number leaks, but random ids (UUIDs) sometimes hold 10 digits in a row. Now `expectNoPhones()` in `test/helpers.ts` checks the actual phone numbers of the people in the test and `+91`, which is what the check was meant to prove. Backend 283 tests pass.

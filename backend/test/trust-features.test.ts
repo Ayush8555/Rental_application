@@ -9,6 +9,7 @@ import { addDays } from '../src/lib/time.ts';
 import {
   adminLogin,
   closeCtx,
+  expectNoPhones,
   giveActivePlan,
   login,
   loginWithProfile,
@@ -450,7 +451,7 @@ describe('admin: rental problems', () => {
     const list = await ctx.http().get('/admin/rental-issues').set(admin.headers);
     expect(list.body).toMatchObject({ total: 2, open: 2 });
     expect(list.body.items[0]).toMatchObject({ kind: 'NOT_AS_SHOWN', raisedBy: { role: 'SEEKER', name: 'Sneha' }, photoCount: 1, rental: { listing: { title: 'Canon 1500D with kit lens' } } });
-    expect(JSON.stringify(list.body)).not.toMatch(/\+91|98\d{8}/);
+    expectNoPhones(list.body, owner, seeker);
 
     const issueId = list.body.items[1].id as string;
     const one = await ctx.http().get(`/admin/rental-issues/${issueId}`).set(admin.headers);
