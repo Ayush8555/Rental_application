@@ -99,9 +99,29 @@ const templates: Record<string, Record<Lang, { title: string; body: string }>> =
     en: { title: 'Return day today', body: '{item} goes back to {name} today.' },
     hi: { title: 'आज लौटाने का दिन', body: '{item} आज {name} को लौटाना है।' },
   },
+  REMIND_RETURN_EVE: {
+    en: { title: 'Return due tomorrow', body: '{item} goes back to {name} tomorrow.' },
+    hi: { title: 'कल लौटाना है', body: '{item} कल {name} को लौटाना है।' },
+  },
   REMIND_LATE: {
-    en: { title: 'Return is late', body: '{item} was due back on {date}. Please sort it out in the chat.' },
-    hi: { title: 'लौटाने में देर', body: '{item} {date} को लौटाना था। कृपया चैट में बात कर लें।' },
+    en: { title: 'Return is {days} day(s) late', body: '{item} was due back on {date}. Please sort it out in the chat.' },
+    hi: { title: 'लौटाने में {days} दिन की देर', body: '{item} {date} को लौटाना था। कृपया चैट में बात कर लें।' },
+  },
+  RENTAL_CHECK_PROBLEM: {
+    en: { title: 'Problem reported at handover', body: '{name} says {item} is not as shown. Open the rental to see the photos.' },
+    hi: { title: 'सामान लेते समय दिक्कत', body: '{name} का कहना है कि {item} जैसा दिखाया था वैसा नहीं है। फ़ोटो देखने के लिए रेंटल खोलें।' },
+  },
+  RENTAL_ISSUE_RAISED: {
+    en: { title: 'A problem was reported', body: '{name} reported a problem with the rental of {item}. Our team will look at it.' },
+    hi: { title: 'एक दिक्कत बताई गई', body: '{name} ने {item} के किराये में दिक्कत बताई है। हमारी टीम इसे देखेगी।' },
+  },
+  RENTAL_ISSUE_RESOLVED: {
+    en: { title: 'Update on your report', body: 'Our team has looked at the problem with {item}: {note}' },
+    hi: { title: 'आपकी शिकायत पर अपडेट', body: 'हमारी टीम ने {item} की दिक्कत देखी: {note}' },
+  },
+  ALERT_MATCH: {
+    en: { title: 'Found one for you', body: '"{title}" is now on rent in your city.' },
+    hi: { title: 'आपके लिए मिल गया', body: '"{title}" अब आपके शहर में किराये पर है।' },
   },
   REMIND_REVIEW: {
     en: { title: 'Rate your rental', body: 'A quick rating for {name} helps the next person.' },

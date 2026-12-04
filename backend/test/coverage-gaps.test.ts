@@ -163,7 +163,7 @@ describe('catalogue and settings', () => {
     const s = await loginWithProfile(ctx, base.city.id);
     await giveActivePlan(ctx.deps, s.userId);
     const img = await ctx.deps.db.upload.create({ data: { userId: s.userId, purpose: 'listing', rawKey: 'raw/listing/aa', finalKey: 'listing/aa.webp', status: 'READY', width: 1, height: 1, hash: 'h', dhash: 'ffffffffffffffff', expiresAt: addDays(new Date(), 1) } });
-    const r = await ctx.http().post('/listings').set(s.auth).send({ title: 'Folding table for events', description: 'Six feet folding table, strong legs, easy to carry.', categoryId: base.tools.id, areaId: base.area.id, rentDay: 150, condition: 'GOOD', imageIds: [img.id], submit: true });
+    const r = await ctx.http().post('/listings').set(s.auth).send({ title: 'Folding table for events', description: 'Six feet folding table, strong legs, easy to carry.', categoryId: base.tools.id, areaId: base.area.id, rentDay: 150, deposit: 500, condition: 'GOOD', imageIds: [img.id], submit: true });
     expect(r.body.listing.status).toBe('REVIEW');
   });
 });

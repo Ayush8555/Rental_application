@@ -58,6 +58,7 @@ export default async function catalogueRoutes(app: FastifyInstance, deps: Deps) 
       help: s.help,
       boostOptions: s.boostOptions,
       features: s.features,
+      quickReplies: s.quickReplies,
       limits: { contactsPerDay: s.limits.contactsPerDay, requestsPerDay: s.limits.requestsPerDay },
       playStoreUrl: deps.env.PLAY_STORE_URL,
       // Which sign-in buttons the app may show.

@@ -39,7 +39,7 @@ describe('account deletion (P4-01, P4-02)', () => {
     await ctx.deps.db.user.update({ where: { id: s.userId }, data: { createdAt: addDays(new Date(), -5) } });
     const photo = await uploadPhoto(s.auth);
     const created = await ctx.http().post('/listings').set(s.auth).send({
-      title: 'Bajaj mixer grinder 750W', description: 'Three jars, works well. Good for functions at home.', categoryId: base.tools.id, areaId: base.area.id, rentDay: 80, condition: 'GOOD', imageIds: [photo], submit: true,
+      title: 'Bajaj mixer grinder 750W', description: 'Three jars, works well. Good for functions at home.', categoryId: base.tools.id, areaId: base.area.id, rentDay: 80, deposit: 500, condition: 'GOOD', imageIds: [photo], submit: true,
     });
     expect(created.body.listing.status).toBe('LIVE');
     const key = (await ctx.deps.db.listingImage.findFirstOrThrow()).storageKey;

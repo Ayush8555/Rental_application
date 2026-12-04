@@ -34,6 +34,11 @@ async function setup() {
 const propose = (s: Session, chatId: string, body: Record<string, unknown>) => ctx.http().post(`/chats/${chatId}/rentals`).set(s.auth).send(body);
 const act = (s: Session, id: string, what: string, body: Record<string, unknown> = {}) => ctx.http().post(`/rentals/${id}/${what}`).set(s.auth).send(body);
 
+/** Noon in India today, so reminder runs are never inside the 9 pm to 9 am quiet hours. */
+const noonIst = () => new Date(`${d(0)}T06:30:00.000Z`);
+const handover = async (owner: Session, id: string) => act(owner, id, 'handover', { photoIds: [await photo(owner.userId), await photo(owner.userId)] });
+const giveBack = (owner: Session, id: string, extra: Record<string, unknown> = {}) => act(owner, id, 'return', { condition: 'OK', depositReturned: true, ...extra });
+
 async function photo(userId: string) {
   const id = randomUUID();
   await ctx.deps.db.upload.create({ data: { id, userId, purpose: 'handover', rawKey: `raw/handover/${id}`, finalKey: `handover/${id}.webp`, status: 'READY', expiresAt: new Date(Date.now() + DAY_MS) } });
@@ -132,26 +137,27 @@ describe('rentals in a chat', () => {
     const { owner, seeker, stranger, chatId } = await setup();
     const far = (await propose(owner, chatId, { startDate: d(5), endDate: d(6) })).body.id;
     await act(seeker, far, 'confirm');
-    expect((await act(owner, far, 'handover')).body.error.code).toBe('TOO_EARLY');
+    expect((await act(owner, far, 'handover', { photoIds: [await photo(owner.userId)] })).body.error.code).toBe('VALIDATION'); // 2 photos needed
+    expect((await handover(owner, far)).body.error.code).toBe('TOO_EARLY');
     await act(owner, far, 'cancel');
 
     const id = (await propose(owner, chatId, { startDate: d(0), endDate: d(2) })).body.id;
     await act(seeker, id, 'confirm');
-    expect((await act(seeker, id, 'handover')).body.error.code).toBe('OWNER_ONLY');
+    expect((await act(seeker, id, 'handover', { photoIds: [randomUUID(), randomUUID()] })).body.error.code).toBe('OWNER_ONLY');
     // Someone else's upload cannot be attached.
     const foreign = await photo(seeker.userId);
-    expect((await act(owner, id, 'handover', { photoIds: [foreign] })).status).toBe(400);
+    expect((await act(owner, id, 'handover', { photoIds: [foreign, await photo(owner.userId)] })).status).toBe(400);
     const p1 = await photo(owner.userId);
-    const h = await act(owner, id, 'handover', { note: 'Lens cap and charger included', photoIds: [p1] });
+    const h = await act(owner, id, 'handover', { note: 'Lens cap and charger included', photoIds: [p1, await photo(owner.userId)] });
     expect(h.body.status).toBe('ACTIVE');
-    expect(h.body.handoverPhotos).toHaveLength(1);
+    expect(h.body.handoverPhotos).toHaveLength(2);
     expect(h.body.handoverPhotos[0]).toContain('sig=');
     // The same photo cannot be used twice.
-    expect((await act(owner, id, 'return', { photoIds: [p1] })).body.error.code).toBe('UPLOAD_USED');
+    expect((await giveBack(owner, id, { photoIds: [p1] })).body.error.code).toBe('UPLOAD_USED');
     expect((await ctx.http().get(`/rentals/${id}`).set(stranger.auth)).status).toBe(404);
 
     expect((await act(seeker, id, 'review', { rating: 5 })).body.error.code).toBe('NOT_RETURNED');
-    const r = await act(owner, id, 'return', { note: 'All fine', photoIds: [await photo(owner.userId)] });
+    const r = await giveBack(owner, id, { note: 'All fine', photoIds: [await photo(owner.userId)] });
     expect(r.body).toMatchObject({ status: 'RETURNED', can: { review: true } });
 
     expect((await act(seeker, id, 'review', { rating: 6 })).status).toBe(400);
@@ -175,8 +181,8 @@ describe('rentals in a chat', () => {
     const { owner, seeker, chatId } = await setup();
     const id = (await propose(owner, chatId, { startDate: d(0), endDate: d(1) })).body.id;
     await act(seeker, id, 'confirm');
-    await act(owner, id, 'handover');
-    await act(owner, id, 'return');
+    await handover(owner, id);
+    await giveBack(owner, id);
     await ctx.deps.db.rental.update({ where: { id }, data: { returnedAt: new Date(Date.now() - 31 * DAY_MS) } });
     expect((await act(seeker, id, 'review', { rating: 4 })).body.error.code).toBe('REVIEW_CLOSED');
   });
@@ -185,13 +191,13 @@ describe('rentals in a chat', () => {
     const { owner, seeker, chatId } = await setup();
     const id = (await propose(owner, chatId, { startDate: d(1), endDate: d(2) })).body.id;
     await act(seeker, id, 'confirm');
-    await runRentalReminders(ctx.deps);
-    await runRentalReminders(ctx.deps);
+    await runRentalReminders(ctx.deps, noonIst());
+    await runRentalReminders(ctx.deps, noonIst());
     expect(await ctx.deps.db.notification.count({ where: { type: 'REMIND_START' } })).toBe(2); // owner + seeker, once
 
     await ctx.deps.db.rental.update({ where: { id }, data: { status: 'ACTIVE', startDate: new Date(`${d(-3)}T00:00:00Z`), endDate: new Date(`${d(-1)}T00:00:00Z`) } });
-    await runRentalReminders(ctx.deps);
-    await runRentalReminders(ctx.deps);
+    await runRentalReminders(ctx.deps, noonIst());
+    await runRentalReminders(ctx.deps, noonIst());
     const late = await ctx.deps.db.notification.findMany({ where: { type: 'REMIND_LATE' } });
     expect(late).toHaveLength(2);
     expect(late[0]!.data).toMatchObject({ rentalId: id, chatId });
@@ -201,7 +207,7 @@ describe('rentals in a chat', () => {
     const chat2 = (await ctx.http().post('/chats').set(other.auth).send({ listingId: l2.id })).body.id;
     const p = (await propose(owner, chat2, { startDate: d(10), endDate: d(11) })).body.id;
     await ctx.deps.db.rental.update({ where: { id: p }, data: { proposedAt: new Date(Date.now() - 4 * DAY_MS) } });
-    await runRentalReminders(ctx.deps);
+    await runRentalReminders(ctx.deps, noonIst());
     expect((await ctx.deps.db.rental.findUniqueOrThrow({ where: { id: p } })).status).toBe('EXPIRED');
   });
 
@@ -210,8 +216,8 @@ describe('rentals in a chat', () => {
     await ctx.http().post(`/chats/${chatId}/messages`).set(seeker.auth).send({ clientId: randomUUID(), text: 'hello' });
     const id = (await propose(owner, chatId, { startDate: d(0), endDate: d(1) })).body.id;
     await act(seeker, id, 'confirm');
-    await act(owner, id, 'handover');
-    await act(owner, id, 'return');
+    await handover(owner, id);
+    await giveBack(owner, id);
     await act(seeker, id, 'review', { rating: 4 });
     await runRetention(ctx.deps, new Date(Date.now() + 181 * DAY_MS));
     expect(await ctx.deps.db.chat.count()).toBe(0);

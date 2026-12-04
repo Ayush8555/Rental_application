@@ -75,8 +75,18 @@ export async function serializeCard(storage: Storage, l: CardListing, opts: { or
 
 type DetailListing = CardListing & {
   city: City;
-  user: Pick<User, 'idVerified' | 'name' | 'createdAt' | 'id' | 'ratingSum' | 'ratingCount'> & { shop?: { shortId: string; shopName: string } | null };
+  user: Pick<User, 'idVerified' | 'name' | 'createdAt' | 'id' | 'ratingSum' | 'ratingCount' | 'replyMinutes' | 'replyRate'> & { shop?: { shortId: string; shopName: string } | null };
 };
+
+/**
+ * "Usually replies within …" for owners who answer most new chats within a day.
+ * Nothing is shown for slow or new owners (no badge is better than a bad one).
+ */
+export function replyBadge(u: { replyMinutes: number | null; replyRate: number | null }) {
+  if (u.replyMinutes === null || u.replyRate === null || u.replyRate < 50) return null;
+  const within = u.replyMinutes <= 10 ? '10m' : u.replyMinutes <= 60 ? '1h' : u.replyMinutes <= 360 ? 'few_hours' : 'day';
+  return { within, rate: u.replyRate };
+}
 
 /** Average out of 5 with one decimal, and how many ratings it is based on. */
 export const ratingOf = (u: { ratingSum: number; ratingCount: number }) => ({
@@ -106,6 +116,7 @@ export async function serializeDetail(
       rating: ratingOf(l.user),
       shop: l.user.shop ? { id: l.user.shop.shortId, name: l.user.shop.shopName } : null,
       rentalsDone: opts.rentalsDone ?? 0,
+      reply: replyBadge(l.user),
     },
     // Rent for 1 day, 3 days and a week, worked out on the server from the listing's rates.
     quotes: opts.quotes ?? [],

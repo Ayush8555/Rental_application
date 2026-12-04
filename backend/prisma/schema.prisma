@@ -49,6 +49,12 @@ model User {
   createdAt      DateTime   @default(now())
   updatedAt      DateTime   @updatedAt
   lastSeenAt     DateTime?
+  // How fast this person answers new chats as an owner (worked out nightly).
+  replyMinutes   Int?
+  replyRate      Int?
+  replyStatsAt   DateTime?
+  // "Clear" on Recently viewed hides views before this time (activity rows stay).
+  recentClearedAt DateTime?
 
   sessions        Session[]
   deviceTokens    DeviceToken[]
@@ -80,6 +86,8 @@ model User {
   reviewsGot      Review[]         @relation("ReviewSubject")
   chatsAsOwner    Chat[]           @relation("ChatOwner")
   activities      UserActivity[]
+  searchAlerts    SearchAlert[]
+  issuesRaised    RentalIssue[]    @relation("IssueRaiser")
 
   @@index([cityId])
   @@index([status])
@@ -911,17 +919,74 @@ model Rental {
   handoverPhotos String[]
   returnNote     String?
   returnPhotos   String[]
-  remindedStart  Boolean      @default(false)
-  remindedEnd    Boolean      @default(false)
-  remindedLate   Boolean      @default(false)
-  remindedReview Boolean      @default(false)
-  reviews        Review[]
+  // Seeker's check after handover: was it as shown?
+  seekerCheck     RentalCheck?
+  seekerCheckAt   DateTime?
+  seekerNote      String?
+  seekerPhotos    String[]
+  returnCondition ReturnCondition?
+  // Owner says the deposit was given back (only when there was one).
+  depositReturned Boolean?
+  remindedStart   Boolean      @default(false)
+  remindedEndEve  Boolean      @default(false)
+  remindedEnd     Boolean      @default(false)
+  // Days late a reminder was sent for (1, 3, 7).
+  lateReminders   Int[]        @default([])
+  remindedReview  Boolean      @default(false)
+  // Handover / return / check photos removed (90 days after close, no open issue).
+  photosPurgedAt  DateTime?
+  reviews         Review[]
+  issues          RentalIssue[]
 
   @@index([listingId, status, startDate])
   @@index([chatId, proposedAt])
   @@index([ownerId, status])
   @@index([seekerId, status])
   @@index([status, startDate])
+  @@index([status, closedAt])
+}
+
+enum RentalCheck {
+  OK
+  PROBLEM
+}
+
+enum ReturnCondition {
+  OK
+  DAMAGE
+  MISSING
+}
+
+enum RentalIssueKind {
+  DAMAGE
+  NOT_RETURNED
+  NOT_AS_SHOWN
+  DEPOSIT_NOT_RETURNED
+}
+
+enum RentalIssueStatus {
+  OPEN
+  RESOLVED
+}
+
+// A problem one person in a rental raised. Staff look at both sides' photos.
+model RentalIssue {
+  id          String            @id @default(uuid()) @db.Uuid
+  rentalId    String            @db.Uuid
+  rental      Rental            @relation(fields: [rentalId], references: [id], onDelete: Cascade)
+  raisedById  String            @db.Uuid
+  raisedBy    User              @relation("IssueRaiser", fields: [raisedById], references: [id], onDelete: Cascade)
+  kind        RentalIssueKind
+  note        String
+  photos      String[]
+  status      RentalIssueStatus @default(OPEN)
+  adminNote   String?
+  handledById String?           @db.Uuid
+  handledAt   DateTime?
+  createdAt   DateTime          @default(now())
+
+  @@unique([rentalId, raisedById, kind])
+  @@index([status, createdAt])
 }
 
 model Review {
@@ -940,6 +1005,31 @@ model Review {
 
   @@unique([rentalId, authorId])
   @@index([subjectId, createdAt])
+}
+
+// ---------------------------------------------------------------- search alerts
+
+// "Tell me when one comes": checked when an item goes live for the first time.
+model SearchAlert {
+  id             String   @id @default(uuid()) @db.Uuid
+  userId         String   @db.Uuid
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  cityId         String   @db.Uuid
+  categoryId     String?  @db.Uuid
+  // Search words, cleaned like activity search words (no digit runs).
+  query          String?
+  maxPaise       Int?
+  period         String?
+  verifiedOnly   Boolean  @default(false)
+  // Same filters twice is one alert.
+  key            String
+  matchCount     Int      @default(0)
+  lastNotifiedAt DateTime?
+  expiresAt      DateTime
+  createdAt      DateTime @default(now())
+
+  @@unique([userId, key])
+  @@index([cityId, expiresAt])
 }
 
 // ---------------------------------------------------------------- banners and posters

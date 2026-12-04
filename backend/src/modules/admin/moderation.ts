@@ -1,3 +1,4 @@
+import { queueAlertMatch } from '../alerts.ts';
 import { z } from 'zod';
 import type { FastifyInstance } from 'fastify';
 import type { Deps } from '../../deps.ts';
@@ -120,7 +121,10 @@ export default async function adminModerationRoutes(app: FastifyInstance, deps: 
     const after = await deps.db.listing.update({ where: { id }, data });
     if (body.action === 'restore') await deps.db.report.updateMany({ where: { listingId: id, status: 'OPEN' }, data: { status: 'DISMISSED', handledById: req.admin!.id, handledAt: new Date(), actionNote: 'restored' } });
     await audit(deps.db, actorOf(req), `listing.${body.action}`, 'Listing', id, { status: l.status }, { status: after.status, reason: body.reason });
-    if (body.action === 'approve' && after.status === 'LIVE') await deps.notifier.toUser(l.userId, 'LISTING_APPROVED', { title: l.title }, { listingId: id });
+    if (body.action === 'approve' && after.status === 'LIVE') {
+      await deps.notifier.toUser(l.userId, 'LISTING_APPROVED', { title: l.title }, { listingId: id });
+      if (!l.publishedAt) await queueAlertMatch(deps, id);
+    }
     if (body.action === 'reject') await deps.notifier.toUser(l.userId, 'LISTING_REJECTED', { title: l.title, reason: body.reason! }, { listingId: id });
     if (body.action === 'hide') await deps.notifier.toUser(l.userId, 'LISTING_HIDDEN', { title: l.title }, { listingId: id });
     return { ok: true, status: after.status };

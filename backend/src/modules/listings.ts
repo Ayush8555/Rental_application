@@ -20,6 +20,7 @@ import { moderationFlags } from './moderation.ts';
 import { searchGen, shared } from '../lib/cache.ts';
 import { cardInclude, serializeCard, serializeDetail, serializeOwnListing, type Origin } from './serializers.ts';
 import { track } from '../services/activity.ts';
+import { queueAlertMatch } from './alerts.ts';
 
 // ---------------------------------------------------------------- input rules (section 14)
 
@@ -46,10 +47,14 @@ const baseFields = {
   submit: z.boolean().optional(),
 };
 
-const createBody = z.object(baseFields).strict();
+// A refundable security deposit is required on every item (returned to the renter
+// when the item comes back as it went).
+const deposit = rupees.refine((p) => p >= 100, 'Add a refundable security deposit');
+const createBody = z.object({ ...baseFields, deposit }).strict();
 const patchBody = z
   .object({
     ...baseFields,
+    deposit: deposit.optional(),
     title: baseFields.title.optional(),
     description: baseFields.description.optional(),
     categoryId: baseFields.categoryId.optional(),
@@ -57,6 +62,12 @@ const patchBody = z
     condition: baseFields.condition.optional(),
   })
   .strict();
+
+/** Suggested deposit: about five days of rent, at least ₹500, rounded to ₹100. */
+export function suggestDeposit(day: number | null, week: number | null, month: number | null) {
+  const perDay = day ?? (week ? week / 7 : month ? month / 30 : 0);
+  return Math.max(50_000, Math.round((perDay * 5) / 10_000) * 10_000);
+}
 
 const statusBody = z.object({ action: z.enum(['submit', 'rented_out', 'available', 'pause']) }).strict();
 
@@ -266,6 +277,7 @@ export default async function listingRoutes(app: FastifyInstance, deps: Deps) {
     });
 
     track(deps, user.id, 'LISTING_CREATE', { listingId: listing.id, categoryId: listing.categoryId });
+    if (listing.status === 'LIVE') await queueAlertMatch(deps, listing.id);
     return {
       listing: await serializeOwnListing(deps.storage, listing),
       warnings: title.removed || description.removed ? ['CONTACT_REMOVED'] : [],
@@ -445,11 +457,13 @@ export default async function listingRoutes(app: FastifyInstance, deps: Deps) {
       // submit: drafts, and items parked because the plan ended
       const parked = l.status === 'HIDDEN' && ['PLAN_ENDED', 'OVER_LIMIT', 'NEEDS_PLAN'].includes(l.hiddenReason ?? '');
       if (l.status !== 'DRAFT' && !parked) throw badRequest('Only drafts can be submitted', 'BAD_STATE');
+      if (!l.depositPaise) throw badRequest('Add a refundable security deposit first', 'DEPOSIT_NEEDED');
       const r = await goLive();
       next = { status: r.status, hiddenReason: r.hiddenReason };
       message = r.msg;
     }
-    if (next.status === 'LIVE' && !l.publishedAt) next.publishedAt = new Date();
+    const firstLive = next.status === 'LIVE' && !l.publishedAt;
+    if (firstLive) next.publishedAt = new Date();
     if (next.status === 'LIVE') next.hiddenReason = null;
 
     const updated = await deps.db.listing.update({
@@ -457,6 +471,7 @@ export default async function listingRoutes(app: FastifyInstance, deps: Deps) {
       data: next,
       include: { ...cardInclude, images: { orderBy: { sortOrder: 'asc' } }, city: true },
     });
+    if (firstLive && updated.status === 'LIVE') await queueAlertMatch(deps, id);
     return { listing: await serializeOwnListing(deps.storage, updated), message };
   });
 
@@ -607,6 +622,95 @@ export default async function listingRoutes(app: FastifyInstance, deps: Deps) {
     return blocked.length ? load() : shared(deps.redis, `featured:${await searchGen(deps.redis)}:${q.city}`, 30, load);
   });
 
+  // Hint shown under the deposit field while adding an item (worked out here, not in the app).
+  app.get('/listings/deposit-suggestion', { preHandler: requireUser }, async (req) => {
+    const q = parse(
+      z
+        .object({ rentDay: z.coerce.number().int().min(1).max(1_000_000).optional(), rentWeek: z.coerce.number().int().min(1).max(1_000_000).optional(), rentMonth: z.coerce.number().int().min(1).max(1_000_000).optional() })
+        .strict(),
+      req.query,
+    );
+    const p = (r?: number) => (r ? r * 100 : null);
+    return { depositPaise: suggestDeposit(p(q.rentDay), p(q.rentWeek), p(q.rentMonth)) };
+  });
+
+  // ------------------------------------------------------------ recently viewed, similar
+
+  // Live items a person can see now, in the order asked for.
+  async function liveCards(ids: string[], viewerId: string | undefined) {
+    if (!ids.length) return [];
+    const blocked = await blockedIds(deps, viewerId);
+    const rows = await deps.db.listing.findMany({
+      where: { id: { in: ids }, status: 'LIVE', city: { isOpen: true }, user: { status: 'ACTIVE' }, userId: blocked.length ? { notIn: blocked } : undefined },
+      include: cardInclude,
+    });
+    const byId = new Map(rows.map((r) => [r.id, r]));
+    const ordered = ids.map((id) => byId.get(id)).filter((r): r is NonNullable<typeof r> => !!r);
+    return Promise.all(ordered.map((l) => serializeCard(deps.storage, l)));
+  }
+
+  // Signed-in: from the person's own view history (last 30 days, after "Clear").
+  app.get('/me/recently-viewed', { preHandler: requireUser }, async (req) => {
+    const user = currentUser(req);
+    parse(z.object({}).strict(), req.query);
+    const since = new Date(Math.max(Date.now() - 30 * 24 * 3600 * 1000, user.recentClearedAt?.getTime() ?? 0));
+    const views = await deps.db.userActivity.findMany({
+      where: { userId: user.id, type: 'VIEW_ITEM', createdAt: { gt: since }, listingId: { not: null } },
+      orderBy: { createdAt: 'desc' },
+      select: { listingId: true },
+      take: 200,
+    });
+    const ids = [...new Set(views.map((v) => v.listingId!))].slice(0, 40);
+    return { items: (await liveCards(ids, user.id)).slice(0, 20) };
+  });
+
+  app.delete('/me/recently-viewed', { preHandler: requireUser }, async (req) => {
+    const user = currentUser(req);
+    await enforceLimit(deps, 'recent-clear', user.id, 20, 3600);
+    await deps.db.user.update({ where: { id: user.id }, data: { recentClearedAt: new Date() } });
+    return { ok: true };
+  });
+
+  // Guests keep the ids on the phone; this turns them into cards (live items only).
+  app.get('/listings/cards', { preHandler: searchLimit }, async (req) => {
+    const q = parse(z.object({ ids: z.string().max(800) }).strict(), req.query);
+    const ids = parse(z.array(z.uuid()).min(1).max(20), [...new Set(q.ids.split(',').map((x) => x.trim()).filter(Boolean))]);
+    return { items: await liveCards(ids, req.user?.id) };
+  });
+
+  // Same city and category: same area first, then the closest rent, then newest.
+  app.get('/listings/:id/similar', { preHandler: searchLimit }, async (req) => {
+    const { id } = parse(z.object({ id: z.uuid() }).strict(), req.params);
+    parse(z.object({}).strict(), req.query);
+    const base = await deps.db.listing.findUnique({ where: { id }, select: { id: true, cityId: true, categoryId: true, areaId: true, minRentPaise: true, status: true } });
+    if (!base || !['LIVE', 'RENTED_OUT', 'HIDDEN'].includes(base.status)) throw notFound('This item is no longer available', 'LISTING_GONE');
+    const blocked = await blockedIds(deps, req.user?.id);
+    const load = async () => {
+      const rows = await deps.db.listing.findMany({
+        where: {
+          cityId: base.cityId,
+          categoryId: base.categoryId,
+          status: 'LIVE',
+          id: { not: base.id },
+          city: { isOpen: true },
+          user: { status: 'ACTIVE' },
+          userId: blocked.length ? { notIn: blocked } : undefined,
+        },
+        orderBy: { publishedAt: 'desc' },
+        take: 60,
+        include: cardInclude,
+      });
+      rows.sort(
+        (a, b) =>
+          Number(b.areaId === base.areaId) - Number(a.areaId === base.areaId) ||
+          Math.abs(a.minRentPaise - base.minRentPaise) - Math.abs(b.minRentPaise - base.minRentPaise) ||
+          (b.publishedAt?.getTime() ?? 0) - (a.publishedAt?.getTime() ?? 0),
+      );
+      return { items: await Promise.all(rows.slice(0, 10).map((l) => serializeCard(deps.storage, l))) };
+    };
+    return blocked.length ? load() : shared(deps.redis, `similar:${await searchGen(deps.redis)}:${id}`, 60, load);
+  });
+
   // App Links land on /i/<shortId>; the app swaps it for the listing id.
   app.get('/listings/by-short/:shortId', { preHandler: searchLimit }, async (req) => {
     const { shortId } = parse(z.object({ shortId: z.string().regex(/^[A-Z0-9]{10}$/) }).strict(), req.params);
@@ -624,7 +728,7 @@ export default async function listingRoutes(app: FastifyInstance, deps: Deps) {
         ...cardInclude,
         images: { orderBy: { sortOrder: 'asc' } },
         city: true,
-        user: { select: { id: true, idVerified: true, name: true, createdAt: true, status: true, ratingSum: true, ratingCount: true, shop: { select: { shortId: true, shopName: true } } } },
+        user: { select: { id: true, idVerified: true, name: true, createdAt: true, status: true, ratingSum: true, ratingCount: true, replyMinutes: true, replyRate: true, shop: { select: { shortId: true, shopName: true } } } },
       },
     });
     const isOwner = !!req.user && l?.userId === req.user.id;

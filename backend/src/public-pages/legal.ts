@@ -39,6 +39,8 @@ why we need it, how long we keep it and how you can control it. We follow the Di
 <tr><td>Device data (push token, an app-specific device id)</td><td>To send notifications and to stop misuse of free offers</td><td>No one</td></tr>
 <tr><td>Crash reports and usage counts</td><td>To fix bugs and to see which searches find nothing</td><td>Our team, in aggregate</td></tr>
 <tr><td>What you do in the app: sign-ins, searches, items you open or save, who you start a chat with and about which item, booking requests, reports</td><td>To help you when you contact support, to stop scams and misuse, and to understand what people look for</td><td>Our admin team. Numbers typed into search are removed before saving.</td></tr>
+<tr><td>Rental photos and notes: the lister's handover and return photos, the renter's photos after handover, and photos added to a reported problem (with the time they were added)</td><td>A shared record of the item's condition, so damage or loss can be settled fairly</td><td>Only the two people in the rental. If one of them reports a problem, our admin team. The record may be shared with the police, a court or a lawyer when the law allows (Terms, section 5).</td></tr>
+<tr><td>Search alerts you save (city, category, words, highest rent)</td><td>To tell you when a matching item is listed</td><td>No one. Numbers typed into the words are removed before saving.</td></tr>
 <tr><td>Chat messages</td><td>So the two of you can talk about an item</td><td>Only the two people in the chat. If one of you reports the other, our Super admin may read that chat to check the report; each time is recorded with the reason.</td></tr>
 </table>
 <p>We do <strong>not</strong> collect Aadhaar or PAN numbers, date of birth, bank details, contacts, SMS or call logs.
@@ -69,6 +71,8 @@ private storage area and are opened only through short-lived links. Every admin 
 <tr><td>Security and access logs</td><td>1 year</td></tr>
 <tr><td>Search logs (no user id)</td><td>12 months</td></tr>
 <tr><td>Your app activity (sign-ins, searches, items opened, chats started)</td><td>180 days, or until you delete your account</td></tr>
+<tr><td>Rental photos and notes</td><td>90 days after the rental ends; longer only while a reported problem is still open</td></tr>
+<tr><td>Search alerts</td><td>90 days, or until you delete the alert or your account</td></tr>
 <tr><td>Backups</td><td>30 days rolling</td></tr>
 </table>
 
@@ -98,7 +102,7 @@ ${esc(v.grievanceAddress)}</p>
 <p>${esc(v.company)}, ${esc(v.address)}${v.supportEmail ? ` · <a href="mailto:${esc(v.supportEmail)}">${esc(v.supportEmail)}</a>` : ''}</p>
 
 <h3>Changes to this policy</h3>
-<ul class="plain"><li>2026-12: added app activity (kept 180 days) and when reported chats can be read.</li><li>2026-11: first version.</li></ul>
+<ul class="plain"><li>2026-12: added app activity (kept 180 days), when reported chats can be read, rental condition photos (kept 90 days after the rental) and search alerts.</li><li>2026-11: first version.</li></ul>
 `;
 }
 
@@ -113,7 +117,7 @@ website. By creating an account you accept them.</p>
 <h2>1. What Quickett is</h2>
 <p>Quickett is a listing service. People who want to give things on rent ("listers") post them; people looking for
 things ("seekers") find them and talk to the lister on WhatsApp. <strong>Quickett is not a party to any rental.</strong>
-We do not own, inspect, deliver or insure items, and we do not hold deposits. Rent, deposit, dates and condition are
+We do not own, inspect, deliver or insure items, and we do not hold deposits (section 5). Rent, deposit, dates and condition are
 agreed directly between the two people.</p>
 
 <h2>2. Your account</h2>
@@ -149,25 +153,48 @@ specific case or where the law requires it. Payments we cannot match are rejecte
 limited, so a boost may wait in a queue before it starts.</li>
 </ul>
 
-<h2>5. Safety</h2>
+<h2>5. Rentals: condition, deposit and damage</h2>
+<ul class="plain">
+<li><strong>Security deposit.</strong> Every item has a refundable security deposit set by the lister and shown on the
+item page. The renter gives it to the lister at handover, and the lister gives it back in full when the item comes
+back in the same condition. The deposit is paid and returned directly between the two people; Quickett does not hold it.</li>
+<li><strong>Photos are the record of condition.</strong> At handover the lister takes at least two photos of the item
+in the app, and the renter can add their own within 48 hours. At return the lister records the condition with photos.
+These time-stamped photos are the record both people agree to rely on.</li>
+<li><strong>Return it as you got it.</strong> The renter must return the item on the agreed date, in the same condition
+as in the handover photos, apart from normal wear from careful use.</li>
+<li><strong>Loss or damage.</strong> If the item comes back damaged, with parts missing, or does not come back, the renter
+must pay the lister the reasonable cost of repair or, if it cannot be repaired, replacement. This may first be taken
+from the deposit; the renter pays any amount above the deposit. The lister must show the damage with photos and,
+when asked, a repair bill or quote.</li>
+<li><strong>When the two people disagree.</strong> Either person can use "Report a problem" on the rental. Our team looks
+at both people's photos, notes and the rental record and tells both people what it found. Quickett is not a court and
+does not pay for losses, but this decision and the record can be shared with the police, a court or a lawyer when the
+law allows.</li>
+<li><strong>Not paying, not returning.</strong> A renter who keeps the item, refuses to pay for damage they caused, or does
+not return a deposit that is owed may face legal action by the other person under Indian law, including a police
+complaint for keeping goods that are not theirs. Quickett may block such accounts.</li>
+</ul>
+
+<h2>6. Safety</h2>
 <p>Meet in a public place, check the item before paying, agree everything in writing on WhatsApp, and never pay an
 advance to someone you have not met. Report anything suspicious from the item page.</p>
 
-<h2>6. Liability</h2>
+<h2>7. Liability</h2>
 <p>We work to keep Quickett safe and available, but we provide it "as is". To the extent the law allows, Quickett is
 not liable for any loss, damage, injury or dispute arising from a rental arranged through the app, including damage
-to or loss of items and unreturned deposits. Our total liability to you for anything else is limited to the amount
+to or loss of items and unreturned deposits (section 5 says how these are settled between the two people). Our total liability to you for anything else is limited to the amount
 you paid us in the three months before the claim.</p>
 
-<h2>7. Ending your account</h2>
+<h2>8. Ending your account</h2>
 <p>You can delete your account at any time from the app or at <a href="${esc(v.deleteUrl)}">${esc(v.deleteUrl)}</a>.
 Any running plan ends with it and is not refunded.</p>
 
-<h2>8. Law and disputes</h2>
+<h2>9. Law and disputes</h2>
 <p>These terms are governed by the laws of India. Please write to our Grievance Officer first
 (<a href="mailto:${esc(v.grievanceEmail)}">${esc(v.grievanceEmail)}</a>); most issues are settled that way.</p>
 
 <h3>Changes to these terms</h3>
-<ul class="plain"><li>${esc(v.termsVersion)}: first version.</li></ul>
+<ul class="plain"><li>2026-12: section 5 added (deposit, condition photos, damage and loss).</li><li>2026-11: first version.</li></ul>
 `;
 }

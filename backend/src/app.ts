@@ -41,6 +41,8 @@ import adminGeoRoutes from './modules/admin/geo.ts';
 import adminBannerRoutes from './modules/admin/banners.ts';
 import adminActivityRoutes from './modules/admin/activity.ts';
 import bannerRoutes from './modules/banners.ts';
+import alertRoutes from './modules/alerts.ts';
+import adminRentalIssueRoutes from './modules/admin/rental-issues.ts';
 import publicPages from './public-pages/routes.ts';
 
 // Log redaction: none of these may ever reach the log files (section 21).
@@ -162,7 +164,7 @@ export async function buildApp(deps: Deps, opts: { logger?: boolean } = {}): Pro
     authRoutes, meRoutes, catalogueRoutes, uploadRoutes, listingRoutes, engagementRoutes, notificationRoutes, requestRoutes,
     planRoutes, paymentRoutes, referralRoutes, shopRoutes, idVerificationRoutes, shareCardRoutes, chatRoutes, rentalRoutes,
     adminAuthRoutes, adminCatalogueRoutes, adminModerationRoutes, adminUserRoutes, adminPlanRoutes, adminPaymentRoutes,
-    adminCouponRoutes, adminOpsRoutes, adminGeoRoutes, adminReferralRoutes, adminBannerRoutes, adminActivityRoutes, bannerRoutes, publicPages,
+    adminCouponRoutes, adminOpsRoutes, adminGeoRoutes, adminReferralRoutes, adminBannerRoutes, adminActivityRoutes, adminRentalIssueRoutes, bannerRoutes, alertRoutes, publicPages,
   ]) {
     await app.register(async (scope) => routes(scope, deps));
   }

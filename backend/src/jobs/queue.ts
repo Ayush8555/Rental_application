@@ -11,7 +11,10 @@ export type JobName =
   | 'broadcast'
   | 'city-opened'
   | 'daily-summary'
-  | 'rental-reminders';
+  | 'rental-reminders'
+  | 'reply-stats'
+  | 'alert-match'
+  | 'rental-photo-purge';
 
 export interface Jobs {
   enqueue(name: JobName, data: Record<string, unknown>): Promise<void>;

@@ -53,6 +53,17 @@ export const settingSchemas = {
       faqsHi: z.array(z.object({ q: z.string().max(150), a: z.string().max(800) }).strict()).max(30),
     })
     .strict(),
+  // Tap-to-fill lines above the chat box. Never numbers (digit runs refused).
+  quickReplies: z
+    .object(
+      Object.fromEntries(
+        ['seeker', 'seekerHi', 'owner', 'ownerHi'].map((k) => [
+          k,
+          z.array(z.string().trim().min(2).max(60).refine((t) => !/\d{5,}/.test(t), 'No phone numbers')).max(6),
+        ]),
+      ) as Record<'seeker' | 'seekerHi' | 'owner' | 'ownerHi', z.ZodArray<z.ZodString>>,
+    )
+    .strict(),
   legal: z
     .object({
       privacyVersion: z.string().max(20),
@@ -65,7 +76,7 @@ export const settingSchemas = {
 export type SettingKey = keyof typeof settingSchemas;
 export type SettingValue<K extends SettingKey> = z.infer<(typeof settingSchemas)[K]>;
 
-export const SUPER_ADMIN_ONLY_KEYS: SettingKey[] = ['upi', 'company', 'legal'];
+export const SUPER_ADMIN_ONLY_KEYS: SettingKey[] = ['upi', 'company', 'legal', 'quickReplies'];
 
 export const defaults: { [K in SettingKey]: SettingValue<K> } = {
   upi: { vpa: 'quickett@okaxis', payeeName: 'Quickett Rentals', qrKey: null },
@@ -132,7 +143,13 @@ export const defaults: { [K in SettingKey]: SettingValue<K> } = {
       },
     ],
   },
-  legal: { privacyVersion: '2026-12', termsVersion: '2026-11', effectiveDate: '2026-12-04' },
+  quickReplies: {
+    seeker: ['Is this available?', 'Can I pick it up tomorrow?', 'How much is the deposit?', 'Can you do a lower rent for a week?'],
+    seekerHi: ['क्या यह उपलब्ध है?', 'क्या मैं कल ले सकता हूँ?', 'डिपॉज़िट कितना है?', 'एक हफ़्ते के लिए किराया कुछ कम हो सकता है?'],
+    owner: ['Yes, it is available.', 'Which dates do you need it?', 'The deposit is refundable on return.', 'Sorry, it is booked on those dates.'],
+    ownerHi: ['हाँ, उपलब्ध है।', 'आपको किन तारीख़ों के लिए चाहिए?', 'डिपॉज़िट लौटाने पर वापस मिल जाता है।', 'माफ़ कीजिए, उन तारीख़ों पर बुक है।'],
+  },
+  legal: { privacyVersion: '2026-12', termsVersion: '2026-12', effectiveDate: '2026-12-05' },
 };
 
 const CACHE_MS = 30_000;

@@ -8,7 +8,7 @@ import { clampLimit, decodeCursor, encodeCursor } from '../lib/cursor.ts';
 import { hasMobileNumber } from '../lib/phone-guard.ts';
 import { DAY_MS, istDay } from '../lib/time.ts';
 import { parse } from '../lib/validate.ts';
-import { Prisma, type Rental } from '../services/db.ts';
+import { Prisma, type Rental, type RentalIssueKind } from '../services/db.ts';
 
 type Tx = Prisma.TransactionClient;
 import { claimUploads } from './uploads.ts';
@@ -23,6 +23,29 @@ export const MAX_DAYS = 90;
 export const BOOK_AHEAD_DAYS = 180;
 const REVIEW_WINDOW_DAYS = 30;
 export const OPEN: Rental['status'][] = ['CONFIRMED', 'ACTIVE'];
+// The seeker can say "all good" or "problem" for 48 hours after handover.
+export const CHECK_WINDOW_MS = 48 * 3600 * 1000;
+export const ISSUE_WINDOW_DAYS = 30;
+export const MIN_HANDOVER_PHOTOS = 2;
+export const LATE_DAYS = [1, 3, 7];
+export const PHOTO_KEEP_DAYS = 90;
+/** Hour of the day in India (UTC+5:30). */
+export const istHour = (d: Date) => new Date(d.getTime() + 330 * 60_000).getUTCHours();
+
+/** Which problems this person can report on this rental right now. */
+export function issueKinds(r: Rental & { issues: Array<{ kind: RentalIssueKind; raisedById: string }> }, me: 'owner' | 'seeker', viewerId: string, now = Date.now()): RentalIssueKind[] {
+  const today = todayIst().getTime();
+  const recent = (d: Date | null) => !!d && now - d.getTime() < ISSUE_WINDOW_DAYS * DAY_MS;
+  const out: RentalIssueKind[] = [];
+  if (me === 'owner') {
+    if (r.status === 'ACTIVE' && r.endDate.getTime() < today) out.push('NOT_RETURNED');
+    if (r.status === 'RETURNED' && recent(r.returnedAt)) out.push('DAMAGE');
+  } else {
+    if ((r.status === 'ACTIVE' || r.status === 'RETURNED') && recent(r.handedAt)) out.push('NOT_AS_SHOWN');
+    if (r.status === 'RETURNED' && r.depositPaise > 0 && recent(r.returnedAt)) out.push('DEPOSIT_NOT_RETURNED');
+  }
+  return out.filter((k) => !r.issues.some((i) => i.kind === k && i.raisedById === viewerId));
+}
 
 export const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use a date like 2026-12-24');
 export const asDate = (d: string) => new Date(`${d}T00:00:00.000Z`);
@@ -68,7 +91,16 @@ export default async function rentalRoutes(app: FastifyInstance, deps: Deps) {
 
   const photoUrls = (keys: string[]) => Promise.all(keys.map((k) => deps.storage.signGet('private', k, 3600)));
 
-  async function serialize(r: Rental & { listing: { id: string; title: string }; owner: { name: string | null }; seeker: { name: string | null }; reviews: Array<{ authorId: string; rating: number; text: string | null }> }, viewerId: string) {
+  async function serialize(
+    r: Rental & {
+      listing: { id: string; title: string };
+      owner: { name: string | null };
+      seeker: { name: string | null };
+      reviews: Array<{ authorId: string; rating: number; text: string | null }>;
+      issues: Array<{ id: string; kind: RentalIssueKind; raisedById: string; status: string; adminNote: string | null; createdAt: Date }>;
+    },
+    viewerId: string,
+  ) {
     const me = r.ownerId === viewerId ? 'owner' : 'seeker';
     const mine = r.reviews.find((x) => x.authorId === viewerId);
     const theirs = r.reviews.find((x) => x.authorId !== viewerId);
@@ -93,6 +125,22 @@ export default async function rentalRoutes(app: FastifyInstance, deps: Deps) {
       // Private photos, signed for an hour, only ever sent to the two people in the rental.
       handoverPhotos: await photoUrls(r.handoverPhotos),
       returnPhotos: await photoUrls(r.returnPhotos),
+      // The seeker's own check after handover.
+      seekerCheck: r.seekerCheck,
+      seekerCheckAt: r.seekerCheckAt?.toISOString() ?? null,
+      seekerNote: r.seekerNote,
+      seekerPhotos: await photoUrls(r.seekerPhotos),
+      returnCondition: r.returnCondition,
+      depositReturned: r.depositReturned,
+      photosRemoved: !!r.photosPurgedAt,
+      issues: r.issues.map((i) => ({
+        id: i.id,
+        kind: i.kind,
+        mine: i.raisedById === viewerId,
+        status: i.status,
+        adminNote: i.status === 'RESOLVED' ? i.adminNote : null,
+        createdAt: i.createdAt.toISOString(),
+      })),
       myReview: mine ? { rating: mine.rating, text: mine.text } : null,
       theirReview: theirs ? { rating: theirs.rating, text: theirs.text } : null,
       can: {
@@ -102,6 +150,8 @@ export default async function rentalRoutes(app: FastifyInstance, deps: Deps) {
         handover: me === 'owner' && r.status === 'CONFIRMED' && r.startDate.getTime() - todayIst().getTime() <= DAY_MS,
         markReturned: me === 'owner' && r.status === 'ACTIVE',
         review: reviewOpen,
+        check: me === 'seeker' && r.status === 'ACTIVE' && !r.seekerCheck && !!r.handedAt && Date.now() - r.handedAt.getTime() < CHECK_WINDOW_MS,
+        report: issueKinds(r, me, viewerId),
       },
     };
   }
@@ -111,6 +161,7 @@ export default async function rentalRoutes(app: FastifyInstance, deps: Deps) {
     owner: { select: { name: true } },
     seeker: { select: { name: true } },
     reviews: { select: { authorId: true, rating: true, text: true } },
+    issues: { select: { id: true, kind: true, raisedById: true, status: true, adminNote: true, createdAt: true }, orderBy: { createdAt: 'asc' as const } },
   } satisfies Prisma.RentalInclude;
 
   async function load(id: string, userId: string) {
@@ -234,35 +285,53 @@ export default async function rentalRoutes(app: FastifyInstance, deps: Deps) {
 
   // ------------------------------------------------------------ handover and return (owner)
 
-  const stepBody = z.object({ note: z.string().max(600).optional(), photoIds: z.array(z.uuid()).max(4).default([]) }).strict();
+  const handoverBody = z
+    .object({
+      note: z.string().max(600).optional(),
+      // At least two photos of the item as it leaves the owner (proof of condition).
+      photoIds: z.array(z.uuid()).min(MIN_HANDOVER_PHOTOS, `Add at least ${MIN_HANDOVER_PHOTOS} photos of the item`).max(4),
+    })
+    .strict();
+  const returnBody = z
+    .object({
+      note: z.string().max(600).optional(),
+      photoIds: z.array(z.uuid()).max(4).default([]),
+      condition: z.enum(['OK', 'DAMAGE', 'MISSING']),
+      depositReturned: z.boolean().optional(),
+    })
+    .strict();
 
-  async function step(id: string, userId: string, body: z.infer<typeof stepBody>, from: Rental['status'], to: Rental['status']) {
+  /** Marks uploads as used; every id must be this user's READY handover photo. */
+  async function attachPhotos(tx: Tx, userId: string, ids: string[]) {
+    if (!ids.length) return [];
+    const uploads = await claimUploads(deps, userId, ids, 'handover');
+    if (uploads.some((u) => u.status === 'ATTACHED')) throw badRequest('A photo is already used', 'UPLOAD_USED');
+    const res = await tx.upload.updateMany({ where: { id: { in: ids }, userId, status: 'READY' }, data: { status: 'ATTACHED' } });
+    if (res.count !== ids.length) throw badRequest('A photo is already used', 'UPLOAD_USED');
+    return uploads.map((u) => u.finalKey!);
+  }
+
+  async function ownerStep(id: string, userId: string, from: Rental['status']) {
     const r0 = await load(id, userId);
     if (r0.ownerId !== userId) throw forbidden('Only the owner of the item does this', 'OWNER_ONLY');
     if (r0.status !== from) throw badRequest('This rental cannot be changed now', 'BAD_STATE');
-    if (to === 'ACTIVE' && r0.startDate.getTime() - todayIst().getTime() > DAY_MS) throw badRequest('Hand over on the start date or the day before', 'TOO_EARLY');
-    const note = cleanNote(body.note);
-    const uploads = await claimUploads(deps, userId, body.photoIds, 'handover');
-    if (uploads.some((u) => u.status === 'ATTACHED')) throw badRequest('A photo is already used', 'UPLOAD_USED');
-    const keys = uploads.map((u) => u.finalKey!);
-    return deps.db.$transaction(async (tx) => {
-      if (body.photoIds.length) {
-        const res = await tx.upload.updateMany({ where: { id: { in: body.photoIds }, status: 'READY' }, data: { status: 'ATTACHED' } });
-        if (res.count !== body.photoIds.length) throw badRequest('A photo is already used', 'UPLOAD_USED');
-      }
-      const now = new Date();
-      const data: Prisma.RentalUpdateManyMutationInput =
-        to === 'ACTIVE' ? { status: 'ACTIVE', handedAt: now, handoverNote: note, handoverPhotos: keys } : { status: 'RETURNED', returnedAt: now, closedAt: now, returnNote: note, returnPhotos: keys };
-      const u = await tx.rental.updateMany({ where: { id, status: from }, data });
-      if (u.count !== 1) throw badRequest('This rental cannot be changed now', 'BAD_STATE');
-      return tx.rental.findUniqueOrThrow({ where: { id }, include });
-    });
+    return r0;
   }
 
   app.post('/rentals/:id/handover', { preHandler: [requireUser, appCheck] }, async (req) => {
     const user = currentUser(req);
     const { id } = parse(idParams, req.params);
-    const r = await step(id, user.id, parse(stepBody, req.body), 'CONFIRMED', 'ACTIVE');
+    const body = parse(handoverBody, req.body);
+    await enforceLimit(deps, 'rental-step', user.id, 60, 3600);
+    const r0 = await ownerStep(id, user.id, 'CONFIRMED');
+    if (r0.startDate.getTime() - todayIst().getTime() > DAY_MS) throw badRequest('Hand over on the start date or the day before', 'TOO_EARLY');
+    const note = cleanNote(body.note);
+    const r = await deps.db.$transaction(async (tx) => {
+      const keys = await attachPhotos(tx, user.id, body.photoIds);
+      const u = await tx.rental.updateMany({ where: { id, status: 'CONFIRMED' }, data: { status: 'ACTIVE', handedAt: new Date(), handoverNote: note, handoverPhotos: keys } });
+      if (u.count !== 1) throw badRequest('This rental cannot be changed now', 'BAD_STATE');
+      return tx.rental.findUniqueOrThrow({ where: { id }, include });
+    });
     await tell(r, r.seekerId, 'RENTAL_HANDED', { item: r.listing.title, date: ymd(r.endDate) });
     return serialize(r, user.id);
   });
@@ -270,8 +339,106 @@ export default async function rentalRoutes(app: FastifyInstance, deps: Deps) {
   app.post('/rentals/:id/return', { preHandler: [requireUser, appCheck] }, async (req) => {
     const user = currentUser(req);
     const { id } = parse(idParams, req.params);
-    const r = await step(id, user.id, parse(stepBody, req.body), 'ACTIVE', 'RETURNED');
+    const body = parse(returnBody, req.body);
+    await enforceLimit(deps, 'rental-step', user.id, 60, 3600);
+    const r0 = await ownerStep(id, user.id, 'ACTIVE');
+    const note = cleanNote(body.note);
+    if (body.condition !== 'OK' && body.photoIds.length < 1) throw badRequest('Add a photo of the damage or what is missing', 'PHOTO_NEEDED');
+    if (body.condition !== 'OK' && !note) throw badRequest('Say what is damaged or missing', 'NOTE_NEEDED');
+    if (r0.depositPaise > 0 && body.depositReturned === undefined) throw badRequest('Say whether you gave the deposit back', 'DEPOSIT_ANSWER_NEEDED');
+    const r = await deps.db.$transaction(async (tx) => {
+      const keys = await attachPhotos(tx, user.id, body.photoIds);
+      const now = new Date();
+      const u = await tx.rental.updateMany({
+        where: { id, status: 'ACTIVE' },
+        data: {
+          status: 'RETURNED',
+          returnedAt: now,
+          closedAt: now,
+          returnNote: note,
+          returnPhotos: keys,
+          returnCondition: body.condition,
+          depositReturned: r0.depositPaise > 0 ? body.depositReturned! : null,
+        },
+      });
+      if (u.count !== 1) throw badRequest('This rental cannot be changed now', 'BAD_STATE');
+      // Damage or missing parts go straight to the team with the return photos.
+      if (body.condition !== 'OK') {
+        await tx.rentalIssue.create({ data: { rentalId: id, raisedById: user.id, kind: 'DAMAGE', note: note!, photos: keys } });
+      }
+      return tx.rental.findUniqueOrThrow({ where: { id }, include });
+    });
     await Promise.all([tell(r, r.seekerId, 'RENTAL_RETURNED', { item: r.listing.title }), tell(r, r.ownerId, 'RENTAL_RETURNED', { item: r.listing.title })]);
+    if (body.condition !== 'OK') await tell(r, r.seekerId, 'RENTAL_ISSUE_RAISED', { item: r.listing.title, name: firstName(r.owner.name) });
+    return serialize(r, user.id);
+  });
+
+  // ------------------------------------------------------------ seeker's check after handover
+
+  app.post('/rentals/:id/received', { preHandler: [requireUser, appCheck] }, async (req) => {
+    const user = currentUser(req);
+    const { id } = parse(idParams, req.params);
+    const body = parse(z.object({ ok: z.boolean(), note: z.string().max(600).optional(), photoIds: z.array(z.uuid()).max(4).default([]) }).strict(), req.body);
+    await enforceLimit(deps, 'rental-step', user.id, 60, 3600);
+    const r0 = await load(id, user.id);
+    if (r0.seekerId !== user.id) throw forbidden('Only the person renting does this', 'SEEKER_ONLY');
+    if (r0.status !== 'ACTIVE' || !r0.handedAt) throw badRequest('This rental cannot be changed now', 'BAD_STATE');
+    if (r0.seekerCheck) throw conflict('You have already answered', 'ALREADY_CHECKED');
+    if (Date.now() - r0.handedAt.getTime() > CHECK_WINDOW_MS) throw badRequest('This check closes 48 hours after handover. Use "Report a problem".', 'CHECK_CLOSED');
+    const note = cleanNote(body.note);
+    if (!body.ok && body.photoIds.length < 1) throw badRequest('Add a photo that shows the problem', 'PHOTO_NEEDED');
+    if (!body.ok && !note) throw badRequest('Say what is wrong', 'NOTE_NEEDED');
+    const r = await deps.db.$transaction(async (tx) => {
+      const keys = await attachPhotos(tx, user.id, body.photoIds);
+      const u = await tx.rental.updateMany({
+        where: { id, status: 'ACTIVE', seekerCheck: null },
+        data: { seekerCheck: body.ok ? 'OK' : 'PROBLEM', seekerCheckAt: new Date(), seekerNote: note, seekerPhotos: keys },
+      });
+      if (u.count !== 1) throw conflict('You have already answered', 'ALREADY_CHECKED');
+      if (!body.ok) await tx.rentalIssue.create({ data: { rentalId: id, raisedById: user.id, kind: 'NOT_AS_SHOWN', note: note!, photos: keys } });
+      return tx.rental.findUniqueOrThrow({ where: { id }, include });
+    });
+    if (!body.ok) await tell(r, r.ownerId, 'RENTAL_CHECK_PROBLEM', { item: r.listing.title, name: firstName(r.seeker.name) });
+    return serialize(r, user.id);
+  });
+
+  // ------------------------------------------------------------ report a problem (goes to the team)
+
+  app.post('/rentals/:id/issue', { preHandler: [requireUser, appCheck] }, async (req) => {
+    const user = currentUser(req);
+    const { id } = parse(idParams, req.params);
+    const body = parse(
+      z
+        .object({
+          kind: z.enum(['DAMAGE', 'NOT_RETURNED', 'NOT_AS_SHOWN', 'DEPOSIT_NOT_RETURNED']),
+          note: z.string().trim().min(10, 'Tell us a little more (10+ letters)').max(600),
+          photoIds: z.array(z.uuid()).max(4).default([]),
+        })
+        .strict(),
+      req.body,
+    );
+    await enforceLimit(deps, 'rental-issue', user.id, 5, 86400, 'You can report 5 problems a day.');
+    const r0 = await load(id, user.id);
+    const me = r0.ownerId === user.id ? 'owner' : 'seeker';
+    if (!issueKinds(r0, me, user.id).includes(body.kind)) {
+      if (r0.issues.some((i) => i.kind === body.kind && i.raisedById === user.id)) throw conflict('You have already reported this', 'ISSUE_EXISTS');
+      throw badRequest('You cannot report this on this rental now', 'ISSUE_NOT_ALLOWED');
+    }
+    if (body.kind === 'DAMAGE' && body.photoIds.length < 1) throw badRequest('Add a photo of the damage', 'PHOTO_NEEDED');
+    const note = cleanNote(body.note)!;
+    let r;
+    try {
+      r = await deps.db.$transaction(async (tx) => {
+        const keys = await attachPhotos(tx, user.id, body.photoIds);
+        await tx.rentalIssue.create({ data: { rentalId: id, raisedById: user.id, kind: body.kind, note, photos: keys } });
+        return tx.rental.findUniqueOrThrow({ where: { id }, include });
+      });
+    } catch (e) {
+      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') throw conflict('You have already reported this', 'ISSUE_EXISTS');
+      throw e;
+    }
+    const other = me === 'owner' ? r.seekerId : r.ownerId;
+    await tell(r, other, 'RENTAL_ISSUE_RAISED', { item: r.listing.title, name: firstName(me === 'owner' ? r.owner.name : r.seeker.name) });
     return serialize(r, user.id);
   });
 
@@ -380,24 +547,41 @@ export async function runRentalReminders(deps: Deps, now = new Date()) {
     await deps.notifier.toUser(r.seekerId, type, { item: r.listing.title, name: firstName(r.owner.name), ...extra }, data).catch(() => undefined);
     await deps.notifier.toUser(r.ownerId, type, { item: r.listing.title, name: firstName(r.seeker.name), ...extra }, data).catch(() => undefined);
   };
-  const out = { start: 0, ret: 0, late: 0, review: 0, expired: 0, stale: 0 };
+  const out = { start: 0, eve: 0, ret: 0, late: 0, review: 0, expired: 0, stale: 0, quiet: false };
+  // No pushes at night (9 pm to 9 am IST); the hourly run picks them up in the morning.
+  const hour = istHour(now);
+  out.quiet = hour < 9 || hour >= 21;
 
-  // Each flag is flipped with a conditional update first, so a second worker run never sends twice.
-  for (const r of await deps.db.rental.findMany({ where: { status: 'CONFIRMED', startDate: tomorrow, remindedStart: false }, include, take: 500 })) {
-    if ((await deps.db.rental.updateMany({ where: { id: r.id, remindedStart: false }, data: { remindedStart: true } })).count) { await both(r, 'REMIND_START'); out.start++; }
-  }
-  for (const r of await deps.db.rental.findMany({ where: { status: 'ACTIVE', endDate: today, remindedEnd: false }, include, take: 500 })) {
-    if ((await deps.db.rental.updateMany({ where: { id: r.id, remindedEnd: false }, data: { remindedEnd: true } })).count) { await both(r, 'REMIND_RETURN'); out.ret++; }
-  }
-  for (const r of await deps.db.rental.findMany({ where: { status: 'ACTIVE', endDate: { lt: today }, remindedLate: false }, include, take: 500 })) {
-    if ((await deps.db.rental.updateMany({ where: { id: r.id, remindedLate: false }, data: { remindedLate: true } })).count) { await both(r, 'REMIND_LATE', { date: ymd(r.endDate) }); out.late++; }
-  }
-  for (const r of await deps.db.rental.findMany({ where: { status: 'RETURNED', returnedAt: { lte: new Date(now.getTime() - DAY_MS) }, remindedReview: false }, include, take: 500 })) {
-    if (!(await deps.db.rental.updateMany({ where: { id: r.id, remindedReview: false }, data: { remindedReview: true } })).count) continue;
-    const data = { rentalId: r.id, ...(r.chatId ? { chatId: r.chatId } : {}) };
-    if (!r.reviews.some((x) => x.authorId === r.seekerId)) await deps.notifier.toUser(r.seekerId, 'REMIND_REVIEW', { name: firstName(r.owner.name) }, data).catch(() => undefined);
-    if (!r.reviews.some((x) => x.authorId === r.ownerId)) await deps.notifier.toUser(r.ownerId, 'REMIND_REVIEW', { name: firstName(r.seeker.name) }, data).catch(() => undefined);
-    out.review++;
+  if (!out.quiet) {
+    // Each flag is flipped with a conditional update first, so a second worker run never sends twice.
+    for (const r of await deps.db.rental.findMany({ where: { status: 'CONFIRMED', startDate: tomorrow, remindedStart: false }, include, take: 500 })) {
+      if ((await deps.db.rental.updateMany({ where: { id: r.id, remindedStart: false }, data: { remindedStart: true } })).count) { await both(r, 'REMIND_START'); out.start++; }
+    }
+    // The evening before the return day (from 6 pm).
+    if (hour >= 18) {
+      for (const r of await deps.db.rental.findMany({ where: { status: 'ACTIVE', endDate: tomorrow, remindedEndEve: false }, include, take: 500 })) {
+        if ((await deps.db.rental.updateMany({ where: { id: r.id, remindedEndEve: false }, data: { remindedEndEve: true } })).count) { await both(r, 'REMIND_RETURN_EVE'); out.eve++; }
+      }
+    }
+    for (const r of await deps.db.rental.findMany({ where: { status: 'ACTIVE', endDate: today, remindedEnd: false }, include, take: 500 })) {
+      if ((await deps.db.rental.updateMany({ where: { id: r.id, remindedEnd: false }, data: { remindedEnd: true } })).count) { await both(r, 'REMIND_RETURN'); out.ret++; }
+    }
+    // Late: one reminder on day 1, 3 and 7 after the return date (only the latest one due).
+    for (const r of await deps.db.rental.findMany({ where: { status: 'ACTIVE', endDate: { lt: today } }, include, take: 500 })) {
+      const late = Math.round((today.getTime() - r.endDate.getTime()) / DAY_MS);
+      const due = LATE_DAYS.filter((d) => d <= late && !r.lateReminders.includes(d));
+      if (!due.length) continue;
+      const mark = due[due.length - 1]!;
+      const u = await deps.db.rental.updateMany({ where: { id: r.id, NOT: { lateReminders: { has: mark } } }, data: { lateReminders: { set: [...new Set([...r.lateReminders, ...due])] } } });
+      if (u.count) { await both(r, 'REMIND_LATE', { date: ymd(r.endDate), days: String(late) }); out.late++; }
+    }
+    for (const r of await deps.db.rental.findMany({ where: { status: 'RETURNED', returnedAt: { lte: new Date(now.getTime() - DAY_MS) }, remindedReview: false }, include, take: 500 })) {
+      if (!(await deps.db.rental.updateMany({ where: { id: r.id, remindedReview: false }, data: { remindedReview: true } })).count) continue;
+      const data = { rentalId: r.id, ...(r.chatId ? { chatId: r.chatId } : {}) };
+      if (!r.reviews.some((x) => x.authorId === r.seekerId)) await deps.notifier.toUser(r.seekerId, 'REMIND_REVIEW', { name: firstName(r.owner.name) }, data).catch(() => undefined);
+      if (!r.reviews.some((x) => x.authorId === r.ownerId)) await deps.notifier.toUser(r.ownerId, 'REMIND_REVIEW', { name: firstName(r.seeker.name) }, data).catch(() => undefined);
+      out.review++;
+    }
   }
   // Proposals nobody answered in 3 days, or whose start date passed.
   out.expired = (await deps.db.rental.updateMany({ where: { status: 'PROPOSED', OR: [{ proposedAt: { lte: new Date(now.getTime() - 3 * DAY_MS) } }, { startDate: { lt: today } }] }, data: { status: 'EXPIRED', closedAt: now } })).count;
@@ -406,3 +590,29 @@ export async function runRentalReminders(deps: Deps, now = new Date()) {
   return out;
 }
 
+
+// ---------------------------------------------------------------- photo clean-up (worker, nightly)
+
+/**
+ * Handover, return and check photos are kept 90 days after a rental closes,
+ * longer only while one of its problems is still open with the team.
+ */
+export async function runRentalPhotoPurge(deps: Deps, now = new Date()) {
+  const before = new Date(now.getTime() - PHOTO_KEEP_DAYS * DAY_MS);
+  const rows = await deps.db.rental.findMany({
+    where: { closedAt: { lt: before }, photosPurgedAt: null, issues: { none: { status: 'OPEN' } } },
+    select: { id: true, handoverPhotos: true, returnPhotos: true, seekerPhotos: true, issues: { select: { photos: true } } },
+    take: 500,
+  });
+  let purged = 0;
+  for (const r of rows) {
+    const keys = new Set([...r.handoverPhotos, ...r.returnPhotos, ...r.seekerPhotos, ...r.issues.flatMap((i) => i.photos)]);
+    for (const k of keys) await deps.storage.remove('private', k).catch(() => undefined);
+    await deps.db.$transaction([
+      deps.db.rental.update({ where: { id: r.id }, data: { handoverPhotos: [], returnPhotos: [], seekerPhotos: [], photosPurgedAt: now } }),
+      deps.db.rentalIssue.updateMany({ where: { rentalId: r.id }, data: { photos: [] } }),
+    ]);
+    purged++;
+  }
+  return { purged };
+}

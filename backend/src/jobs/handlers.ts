@@ -1,7 +1,8 @@
 // Background work. Every handler is idempotent: running it twice, or after a
 // restart that missed a few runs, gives the same result as running it once.
 
-import { runRentalReminders } from '../modules/rentals.ts';
+import { runRentalPhotoPurge, runRentalReminders } from '../modules/rentals.ts';
+import { runAlertMatch } from '../modules/alerts.ts';
 import type { Deps } from '../deps.ts';
 import { addDays, DAY_MS, istDay } from '../lib/time.ts';
 import { audit } from '../services/audit.ts';
@@ -287,6 +288,49 @@ export async function runDailySummary(deps: Deps, now = new Date()) {
   return { rows: summary.length };
 }
 
+// ---------------------------------------------------------------- owner reply time (nightly)
+
+/**
+ * For each owner: of the chats started in the last 60 days, how many got a
+ * reply within a day, and the median minutes to that first reply. Needs 3+
+ * chats; everyone else (and anyone not in this run) gets no badge.
+ */
+export async function runReplyStats(deps: Deps, now = new Date()) {
+  const since = new Date(now.getTime() - 60 * DAY_MS);
+  const rows = await deps.db.$queryRaw<Array<{ ownerId: string; chats: number; replied: number; median: number | null }>>`
+    WITH firsts AS (
+      SELECT c.id, c."ownerId",
+        (SELECT min(m."createdAt") FROM "ChatMessage" m WHERE m."chatId" = c.id AND m."senderId" = c."seekerId") AS asked
+      FROM "Chat" c WHERE c."createdAt" > ${since}
+    ), replies AS (
+      SELECT f."ownerId", f.asked,
+        (SELECT min(m."createdAt") FROM "ChatMessage" m WHERE m."chatId" = f.id AND m."senderId" = f."ownerId" AND m."createdAt" >= f.asked) AS answered
+      FROM firsts f WHERE f.asked IS NOT NULL
+    )
+    SELECT "ownerId"::text AS "ownerId",
+      count(*)::int AS chats,
+      (count(*) FILTER (WHERE answered IS NOT NULL AND answered - asked <= interval '24 hours'))::int AS replied,
+      (percentile_cont(0.5) WITHIN GROUP (ORDER BY extract(epoch FROM answered - asked) / 60)
+        FILTER (WHERE answered IS NOT NULL AND answered - asked <= interval '24 hours'))::float AS median
+    FROM replies GROUP BY "ownerId"`;
+  let updated = 0;
+  for (const r of rows) {
+    const ok = r.chats >= 3;
+    await deps.db.user.update({
+      where: { id: r.ownerId },
+      data: {
+        replyRate: ok ? Math.round((r.replied * 100) / r.chats) : null,
+        replyMinutes: ok && r.median !== null ? Math.max(1, Math.round(r.median)) : null,
+        replyStatsAt: now,
+      },
+    });
+    updated++;
+  }
+  // Owners with no new chats in 60 days lose the badge.
+  const cleared = (await deps.db.user.updateMany({ where: { replyStatsAt: { lt: now } }, data: { replyRate: null, replyMinutes: null, replyStatsAt: null } })).count;
+  return { updated, cleared };
+}
+
 export function makeRunner(deps: Deps) {
   return async (name: JobName, data: Record<string, unknown>) => {
     switch (name) {
@@ -310,6 +354,12 @@ export function makeRunner(deps: Deps) {
         return runDailySummary(deps);
       case 'rental-reminders':
         return runRentalReminders(deps);
+      case 'reply-stats':
+        return runReplyStats(deps);
+      case 'alert-match':
+        return runAlertMatch(deps, String(data.listingId));
+      case 'rental-photo-purge':
+        return runRentalPhotoPurge(deps);
     }
   };
 }
@@ -325,4 +375,6 @@ export const SCHEDULES: Array<{ name: JobName; pattern: string }> = [
   { name: 'daily-summary', pattern: '0 9 * * *' },
   // Rental reminders: start tomorrow, return today, late, rate it.
   { name: 'rental-reminders', pattern: '25 * * * *' },
+  { name: 'reply-stats', pattern: '10 4 * * *' },
+  { name: 'rental-photo-purge', pattern: '50 3 * * *' },
 ];

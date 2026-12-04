@@ -9,7 +9,7 @@ import { cleanListingText } from '../lib/text-filter.ts';
 import { parse } from '../lib/validate.ts';
 import { claimUploads } from './uploads.ts';
 import { activeSubscription } from './subscription-state.ts';
-import { cardInclude, imageUrl, serializeCard } from './serializers.ts';
+import { cardInclude, imageUrl, serializeCard, replyBadge } from './serializers.ts';
 
 const shopBody = z
   .object({
@@ -82,7 +82,7 @@ export default async function shopRoutes(app: FastifyInstance, deps: Deps) {
   // Public. Visible only while the owner's Business plan is active.
   app.get('/shops/:id', async (req) => {
     const { id } = parse(z.object({ id: z.string().regex(/^[A-Z0-9]{10}$/) }).strict(), req.params);
-    const shop = await deps.db.shopProfile.findUnique({ where: { shortId: id }, include: { area: true, user: { select: { id: true, status: true, idVerified: true, createdAt: true } } } });
+    const shop = await deps.db.shopProfile.findUnique({ where: { shortId: id }, include: { area: true, user: { select: { id: true, status: true, idVerified: true, createdAt: true, replyMinutes: true, replyRate: true } } } });
     if (!shop || shop.user.status !== 'ACTIVE' || !(await shopIsActive(deps, shop.userId))) throw notFound('Shop not found');
     const items = await deps.db.listing.findMany({
       where: { userId: shop.userId, status: 'LIVE', city: { isOpen: true } },
@@ -97,6 +97,7 @@ export default async function shopRoutes(app: FastifyInstance, deps: Deps) {
       timings: shop.timings,
       about: shop.about,
       verified: shop.user.idVerified,
+      reply: replyBadge(shop.user),
       memberSince: shop.user.createdAt.toISOString().slice(0, 7),
       logo: shop.logoKey ? await imageUrl(deps.storage, shop.logoKey) : null,
       shareLink: `${deps.env.PUBLIC_WEB_URL}/s/${shop.shortId}`,
