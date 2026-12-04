@@ -1361,5 +1361,7 @@
     }
   },
   "strengthTrusted": "You're a Trusted lister. Renters see this on your items.",
-  "you": "You"
+  "you": "You",
+  "boostNoCredits": "Boosts come with some plans. You have no boost credits right now.",
+  "earnIdleShareHint": "Share it on WhatsApp so more people nearby see it."
 }

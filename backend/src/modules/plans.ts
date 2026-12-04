@@ -3,7 +3,7 @@ import type { FastifyInstance } from 'fastify';
 import type { Deps } from '../deps.ts';
 import { currentUser, makeAppCheckGuard, requireUser } from '../plugins/auth.ts';
 import { enforceLimit } from '../plugins/limits.ts';
-import { badRequest, notFound, tooMany } from '../lib/errors.ts';
+import { badRequest, forbidden, notFound, tooMany } from '../lib/errors.ts';
 import { newPaymentRef } from '../lib/ids.ts';
 import { paiseToUpiAmount } from '../lib/money.ts';
 import { daysLeft } from '../lib/time.ts';
@@ -129,13 +129,18 @@ async function createPayment(deps: Deps, user: User, data: { purpose: 'PLAN' | '
   throw new Error('could not allocate payment reference');
 }
 
+/** Paid plans and paid boosts are off unless an admin turns them on (Google Play billing rules). */
+export const paidPlansOn = async (deps: Deps) => (await getSetting(deps.db, 'features')).paidPlans;
+const paidOff = () => forbidden('Paid plans are not available right now.', 'PAID_PLANS_OFF');
+
 export default async function planRoutes(app: FastifyInstance, deps: Deps) {
   const appCheck = makeAppCheckGuard(deps);
 
   app.get('/plans', { preHandler: requireUser }, async (req) => {
     const user = currentUser(req);
     const plans = await deps.db.plan.findMany({ where: { visibility: 'PUBLIC' }, orderBy: [{ sortOrder: 'asc' }, { pricePaise: 'asc' }] });
-    const visible = plans.filter((p) => planOnSale(p, user.cityId));
+    const paidOn = await paidPlansOn(deps);
+    const visible = plans.filter((p) => planOnSale(p, user.cityId) && (paidOn || isFreePlan(p)));
     const items = await Promise.all(visible.map(async (p) => serializePlan(p, user.language, await timesTaken(deps.db, p, user.id, req.deviceId))));
     // Free and trial offers first (A-16), then paid.
     items.sort((a, b) => Number(a.pricePaise > 0) - Number(b.pricePaise > 0));
@@ -148,6 +153,7 @@ export default async function planRoutes(app: FastifyInstance, deps: Deps) {
     const body = parse(subscribeBody.required({ couponCode: true }), req.body);
     const plan = await deps.db.plan.findUnique({ where: { id: body.planId } });
     if (!plan || !planOnSale(plan, user.cityId)) throw notFound('Plan not found');
+    if (!(await paidPlansOn(deps))) throw paidOff();
     const { discountPaise } = await checkCoupon(deps.db, body.couponCode, plan, user);
     return { discountPaise, totalPaise: plan.pricePaise - discountPaise };
   });
@@ -182,6 +188,7 @@ export default async function planRoutes(app: FastifyInstance, deps: Deps) {
       return { subscription: serializeSubscription(sub), payment: null };
     }
 
+    if (!(await paidPlansOn(deps))) throw paidOff();
     await assertEligible(deps.db, plan, user, req.deviceId);
     await assertPendingRoom(deps, user.id);
     const coupon = body.couponCode ? await checkCoupon(deps.db, body.couponCode, plan, user) : null;
@@ -256,6 +263,7 @@ export default async function planRoutes(app: FastifyInstance, deps: Deps) {
       return { boost: { id: result.boostId, status: result.status, endsAt: result.endsAt?.toISOString() ?? null }, payment: null };
     }
 
+    if (!(await paidPlansOn(deps))) throw paidOff();
     await assertPendingRoom(deps, user.id);
     const boost = await deps.db.boost.create({ data: { listingId: id, cityId: listing.cityId, userId: user.id, days: body.days } });
     const payment = await createPayment(deps, user, { purpose: 'BOOST', listPricePaise: option.pricePaise, discountPaise: 0, couponId: null, boostId: boost.id });

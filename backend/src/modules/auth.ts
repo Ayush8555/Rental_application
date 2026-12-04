@@ -159,9 +159,15 @@ export default async function authRoutes(app: FastifyInstance, deps: Deps) {
     if (fresh !== 'OK') throw tooMany('Please wait a few seconds before asking for a new code', 'OTP_COOLDOWN');
     await enforceLimit(deps, 'otp-phone', k, OTP_PER_PHONE_PER_HOUR, 3600, 'Too many codes for this number. Try again in an hour.');
 
-    const code = sms.fixedCode ?? String(randomInt(0, 1_000_000)).padStart(6, '0');
+    // The Play review number gets its fixed code and no SMS. Same limits, tries and expiry as everyone else.
+    const review = !!deps.env.REVIEW_LOGIN_PHONE && !!deps.env.REVIEW_LOGIN_CODE && safeEqual(phone, deps.env.REVIEW_LOGIN_PHONE);
+    const code = review ? deps.env.REVIEW_LOGIN_CODE! : (sms.fixedCode ?? String(randomInt(0, 1_000_000)).padStart(6, '0'));
     await deps.redis.set(`otp:${k}`, codeHash(e164, code), 'EX', OTP_TTL_SEC);
     await deps.redis.del(`otp-n:${k}`);
+    if (review) {
+      req.log.info({ reviewLogin: true }, 'review login code issued');
+      return { ok: true, resendInSec: OTP_RESEND_SEC, expiresInSec: OTP_TTL_SEC };
+    }
     if (!(await sms.send(e164, code))) {
       await deps.redis.del(`otp:${k}`, `otp-cd:${k}`);
       throw new AppError(503, 'SMS_FAILED', 'We could not send the SMS. Please try again.');

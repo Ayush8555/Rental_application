@@ -1085,15 +1085,19 @@ class _ItemBodyState extends ConsumerState<_ItemBody> {
     ]);
 
     final whatsappOn = ref.watch(settingsProvider).value?.whatsappButton ?? true;
+    // Only the owner's bar has Boost; guests never trigger the lister summary call.
+    final canBoost = d.isOwner && ref.watch(canBoostProvider);
     final bar = SafeArea(
       child: Container(
         padding: const EdgeInsets.fromLTRB(S.screen, S.s3, S.screen, S.s3),
         decoration: const BoxDecoration(color: C.surface, border: Border(top: BorderSide(color: C.line))),
         child: d.isOwner
             ? Row(children: [
-                Expanded(child: Btn(l.share, kind: BtnKind.secondary, icon: PhosphorIconsRegular.shareNetwork, onPressed: () => context.push('/share/${d.id}'))),
-                const SizedBox(width: S.s2),
-                Expanded(child: Btn(l.boost, icon: PhosphorIconsRegular.lightning, onPressed: () => context.push('/boost/${d.id}'))),
+                Expanded(child: Btn(l.share, kind: canBoost ? BtnKind.secondary : BtnKind.primary, icon: PhosphorIconsRegular.shareNetwork, onPressed: () => context.push('/share/${d.id}'))),
+                if (canBoost) ...[
+                  const SizedBox(width: S.s2),
+                  Expanded(child: Btn(l.boost, icon: PhosphorIconsRegular.lightning, onPressed: () => context.push('/boost/${d.id}'))),
+                ],
               ])
             : Row(children: [
                 Expanded(flex: 5, child: Btn(l.chatInApp, dense: true, kind: BtnKind.secondary, icon: PhosphorIconsRegular.chatCircleDots, loading: _openingChat, onPressed: _openChat)),

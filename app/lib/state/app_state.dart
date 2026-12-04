@@ -102,6 +102,13 @@ final listingProvider = FutureProvider.family<ListingDetail, String>((ref, id) =
 final favoritesProvider = FutureProvider<Page<ListingCard>>((ref) => ref.watch(repoProvider).favorites());
 final myListingsProvider = FutureProvider<Page<OwnListing>>((ref) => ref.watch(repoProvider).mine());
 final listerSummaryProvider = FutureProvider<Json>((ref) => ref.watch(repoProvider).listerSummary());
+
+/// Boost shows when paid boosts are on, or when the lister has free boost credits from a plan.
+final canBoostProvider = Provider<bool>((ref) {
+  if (ref.watch(settingsProvider).value?.paidPlans ?? false) return true;
+  final credits = ((ref.watch(listerSummaryProvider).value?['plan'] as Json?)?['boostCreditsLeft'] as num?)?.toInt() ?? 0;
+  return credits > 0;
+});
 final plansProvider = FutureProvider<List<Plan>>((ref) => ref.watch(repoProvider).plans());
 final paymentsProvider = FutureProvider<List<Payment>>((ref) => ref.watch(repoProvider).myPayments());
 final paymentProvider = FutureProvider.family<Payment, String>((ref, id) => ref.watch(repoProvider).payment(id));

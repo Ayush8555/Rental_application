@@ -37,7 +37,9 @@ export const settingSchemas = {
     .strict(),
   moderation: z.object({ reviewNewItems: z.boolean() }).strict(),
   // Switches the admin can flip without an app update.
-  features: z.object({ whatsappButton: z.boolean() }).strict(),
+  // paidPlans: paid plans and paid boosts in the app. Off by default: Google
+  // Play wants its own billing for digital items bought in an Android app.
+  features: z.object({ whatsappButton: z.boolean(), paidPlans: z.boolean().default(false) }).strict(),
   app: z
     .object({ minVersion: z.string().regex(/^\d+\.\d+\.\d+$/), latestVersion: z.string().regex(/^\d+\.\d+\.\d+$/) })
     .strict(),
@@ -76,7 +78,7 @@ export const settingSchemas = {
 export type SettingKey = keyof typeof settingSchemas;
 export type SettingValue<K extends SettingKey> = z.infer<(typeof settingSchemas)[K]>;
 
-export const SUPER_ADMIN_ONLY_KEYS: SettingKey[] = ['upi', 'company', 'legal', 'quickReplies'];
+export const SUPER_ADMIN_ONLY_KEYS: SettingKey[] = ['upi', 'company', 'legal', 'quickReplies', 'features'];
 
 export const defaults: { [K in SettingKey]: SettingValue<K> } = {
   upi: { vpa: 'quickett@okaxis', payeeName: 'Quickett Rentals', qrKey: null },
@@ -96,7 +98,7 @@ export const defaults: { [K in SettingKey]: SettingValue<K> } = {
     broadcastsPerDay: 3,
   },
   moderation: { reviewNewItems: true },
-  features: { whatsappButton: true },
+  features: { whatsappButton: true, paidPlans: false },
   app: { minVersion: '1.0.0', latestVersion: '1.0.0' },
   boostOptions: [
     { days: 3, pricePaise: 4900 },

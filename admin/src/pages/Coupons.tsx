@@ -4,6 +4,7 @@ import { api, ApiError } from '../lib/api';
 import { confetti } from '../lib/confetti';
 import { date, rupees } from '../lib/format';
 import { PageHead } from '../components/Layout';
+import { PaidPlansNotice } from '../components/PaidPlansNotice';
 import { Button, Checkbox, Dialog, Empty, ErrorNote, Field, Input, Pill, Select, SkeletonRows, useToast } from '../components/ui';
 import { useCities } from './Dashboard';
 
@@ -136,6 +137,7 @@ export function CouponsPage() {
       <PageHead title="Coupons" sub="Checked when the lister pays and again when you approve the payment.">
         <Button onClick={() => setEditing('new')}>New coupon</Button>
       </PageHead>
+      <PaidPlansNotice what="coupons for paid plans cannot be used" />
       {q.isError && <ErrorNote error={q.error} />}
       <div className="card card-tight">
         {q.isLoading ? (

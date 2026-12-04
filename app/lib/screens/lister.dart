@@ -599,6 +599,7 @@ class _OwnItem extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = L.of(context);
+    final canBoost = ref.watch(canBoostProvider);
     final canGoLive = i.status == 'DRAFT' || (i.status == 'HIDDEN' && i.hiddenReason != 'PAUSED' && i.hiddenReason != 'ADMIN' && i.hiddenReason != 'REPORTS');
     return CardBox(
       padding: const EdgeInsets.all(S.s3),
@@ -655,8 +656,10 @@ class _OwnItem extends ConsumerWidget {
             if (i.status == 'RENTED_OUT') _SoftAction(l.markAvailable, fg: C.ink, bg: C.background, onTap: () => _act(context, ref, 'available')),
             if (i.status == 'LIVE' || i.status == 'RENTED_OUT') ...[
               const SizedBox(width: S.s2),
-              _SoftAction(l.boost, fg: C.primary, bg: C.primarySoft, onTap: () => context.push('/boost/${i.id}')),
-              const SizedBox(width: S.s2),
+              if (canBoost) ...[
+                _SoftAction(l.boost, fg: C.primary, bg: C.primarySoft, onTap: () => context.push('/boost/${i.id}')),
+                const SizedBox(width: S.s2),
+              ],
               _SoftAction(l.share, fg: C.primary, bg: C.primarySoft, onTap: () => context.push('/share/${i.id}')),
             ],
           ]),
@@ -729,6 +732,7 @@ class _BoostState extends ConsumerState<BoostScreen> {
     final l = L.of(context);
     final settings = ref.watch(settingsProvider).value;
     final credits = ((ref.watch(listerSummaryProvider).value?['plan'] as Json?)?['boostCreditsLeft'] as num?)?.toInt() ?? 0;
+    final paid = settings?.paidPlans ?? false;
     return Scaffold(
       appBar: AppBar(title: Text(l.boostTitle)),
       body: ListView(padding: const EdgeInsets.all(S.screen), children: [
@@ -743,7 +747,7 @@ class _BoostState extends ConsumerState<BoostScreen> {
                 Icon(_days == o.days ? PhosphorIconsFill.radioButton : PhosphorIconsRegular.circle, color: _days == o.days ? C.primary : C.ink2),
                 const SizedBox(width: S.s3),
                 Expanded(child: Text(l.boostDays(o.days), style: T.strong)),
-                Text(rupees(o.pricePaise), style: T.price),
+                if (paid) Text(rupees(o.pricePaise), style: T.price),
               ]),
             ),
           ),
@@ -752,7 +756,8 @@ class _BoostState extends ConsumerState<BoostScreen> {
           Btn(l.useCredit(credits), kind: BtnKind.secondary, onPressed: _days == null || _busy ? null : () => _go(credit: true)),
           const SizedBox(height: S.s2),
         ],
-        Btn(
+        if (credits == 0 && !paid) Text(l.boostNoCredits, style: T.secondary),
+        if (paid) Btn(
           _days == null ? l.boost : l.payViaUpi(rupees(settings!.boostOptions.firstWhere((o) => o.days == _days).pricePaise)),
           loading: _busy,
           onPressed: _days == null ? null : () => _go(credit: false),

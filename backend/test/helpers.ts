@@ -184,3 +184,10 @@ export async function setReview(deps: Deps, reviewNewItems: boolean) {
   await deps.db.setting.upsert({ where: { key: 'moderation' }, create: { key: 'moderation', value: { reviewNewItems } }, update: { value: { reviewNewItems } } });
   clearSettingsCache();
 }
+
+// Paid plans and boosts are off by default (Google Play billing). Billing tests switch them on.
+export async function setPaidPlans(deps: Deps, paidPlans: boolean) {
+  const value = { whatsappButton: true, paidPlans };
+  await deps.db.setting.upsert({ where: { key: 'features' }, create: { key: 'features', value }, update: { value } });
+  clearSettingsCache();
+}

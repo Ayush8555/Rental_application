@@ -228,7 +228,7 @@ describe('rentals in a chat', () => {
   });
 
   it('the WhatsApp button switch reaches the app', async () => {
-    expect((await ctx.http().get('/settings/public')).body.features).toEqual({ whatsappButton: true });
+    expect((await ctx.http().get('/settings/public')).body.features).toEqual({ whatsappButton: true, paidPlans: false });
   });
 });
 

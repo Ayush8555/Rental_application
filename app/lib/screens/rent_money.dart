@@ -734,6 +734,7 @@ class _EarningsScreenState extends ConsumerState<EarningsScreen> {
   Widget build(BuildContext context) {
     final l = L.of(context);
     final e = ref.watch(earningsProvider(_month));
+    final canBoost = ref.watch(canBoostProvider);
     final lang = _lang(context);
     final now = DateTime.now();
     final thisMonth = '${now.year}-${now.month.toString().padLeft(2, '0')}';
@@ -863,7 +864,7 @@ class _EarningsScreenState extends ConsumerState<EarningsScreen> {
               if (idle.isNotEmpty) ...[
                 const SizedBox(height: S.s5),
                 Text(l.earnIdle, style: T.h3),
-                Text(l.earnIdleHint, style: T.secondary),
+                Text(canBoost ? l.earnIdleHint : l.earnIdleShareHint, style: T.secondary),
                 const SizedBox(height: S.s2),
                 for (final it in idle)
                   Padding(
@@ -882,7 +883,9 @@ class _EarningsScreenState extends ConsumerState<EarningsScreen> {
                         const SizedBox(width: S.s2),
                         it['boosted'] == true
                             ? Tag(l.earnBoosted)
-                            : Btn(l.boost, full: false, dense: true, kind: BtnKind.secondary, icon: PhosphorIconsRegular.lightning, onPressed: () => context.push('/boost/${it['id']}')),
+                            : canBoost
+                                ? Btn(l.boost, full: false, dense: true, kind: BtnKind.secondary, icon: PhosphorIconsRegular.lightning, onPressed: () => context.push('/boost/${it['id']}'))
+                                : Btn(l.share, full: false, dense: true, kind: BtnKind.secondary, icon: PhosphorIconsRegular.shareNetwork, onPressed: () => context.push('/share/${it['id']}')),
                       ]),
                     ),
                   ),

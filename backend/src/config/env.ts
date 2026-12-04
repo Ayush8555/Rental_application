@@ -49,6 +49,10 @@ const schema = z
     SMS_PROVIDER: z.enum(['msg91', 'dev', 'off']).default('dev'),
     MSG91_AUTH_KEY: z.string().optional(),
     MSG91_TEMPLATE_ID: z.string().optional(),
+    // Google Play review login: one test number whose OTP is fixed and never sent by SMS.
+    // Set both or neither; turn it off (empty) after review. The code is a secret.
+    REVIEW_LOGIN_PHONE: z.string().regex(/^[6-9]\d{9}$/, '10-digit Indian mobile number').optional().or(z.literal('').transform(() => undefined)),
+    REVIEW_LOGIN_CODE: z.string().regex(/^\d{6}$/, '6 digits').optional().or(z.literal('').transform(() => undefined)),
 
     STORAGE_DRIVER: z.enum(['s3', 'local']).default('local'),
     STORAGE_LOCAL_DIR: z.string().default('./.data/storage'),
@@ -87,6 +91,12 @@ const schema = z
     RATE_LIMIT_SEARCH_PER_MIN: z.coerce.number().int().default(60),
   })
   .superRefine((env, ctx) => {
+    if (!!env.REVIEW_LOGIN_PHONE !== !!env.REVIEW_LOGIN_CODE) {
+      ctx.addIssue({ code: 'custom', path: ['REVIEW_LOGIN_CODE'], message: 'set REVIEW_LOGIN_PHONE and REVIEW_LOGIN_CODE together' });
+    }
+    if (env.REVIEW_LOGIN_CODE && isWeakCode(env.REVIEW_LOGIN_CODE)) {
+      ctx.addIssue({ code: 'custom', path: ['REVIEW_LOGIN_CODE'], message: 'too easy to guess; use 6 random digits' });
+    }
     const live = env.NODE_ENV === 'production' || env.NODE_ENV === 'staging';
     if (!live) return;
     if (env.DEV_APP_ORIGIN) {
@@ -138,6 +148,13 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
     throw new Error(`Invalid environment:\n${problems}`);
   }
   return parsed.data;
+}
+
+/** Same digit six times, or a straight run like 123456 / 987654. */
+export function isWeakCode(code: string) {
+  const d = code.split('').map(Number);
+  const steps = d.slice(1).map((x, i) => x - d[i]!);
+  return steps.every((x) => x === 0) || steps.every((x) => x === 1) || steps.every((x) => x === -1);
 }
 
 export const isLive = (env: Env) => env.NODE_ENV === 'production' || env.NODE_ENV === 'staging';

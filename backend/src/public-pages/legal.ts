@@ -29,7 +29,7 @@ why we need it, how long we keep it and how you can control it. We follow the Di
 <h2>1. What we collect</h2>
 <table>
 <tr><th>Data</th><th>Why</th><th>Who can see it</th></tr>
-<tr><td>Mobile number</td><td>To sign you in with an OTP and to let people reach you on WhatsApp about your item</td><td>Only a signed-in person who taps "Chat on WhatsApp" on your item. It is never shown in lists or search.</td></tr>
+<tr><td>Mobile number</td><td>To sign you in (by SMS OTP, or by Truecaller if you choose it) and to let people reach you on WhatsApp about your item</td><td>Only a signed-in person who taps "Chat on WhatsApp" on your item. It is never shown in lists or search.</td></tr>
 <tr><td>Name</td><td>Shown on your items (first name only)</td><td>Everyone using the app</td></tr>
 <tr><td>City and area</td><td>To show items near you and to place your items</td><td>Area name is shown on your items</td></tr>
 <tr><td>Approximate location (optional)</td><td>Only when you tap "Near me", to sort by distance. Rounded to about 500 m and not stored.</td><td>No one</td></tr>
@@ -37,13 +37,19 @@ why we need it, how long we keep it and how you can control it. We follow the Di
 <tr><td>Payment proof (UTR number, optional screenshot)</td><td>To check your plan payment against our bank statement</td><td>Our admin team only</td></tr>
 <tr><td>ID photo (optional)</td><td>Only if you ask for the verified badge</td><td>Our Super admin only</td></tr>
 <tr><td>Device data (push token, an app-specific device id)</td><td>To send notifications and to stop misuse of free offers</td><td>No one</td></tr>
-<tr><td>Crash reports and usage counts</td><td>To fix bugs and to see which searches find nothing</td><td>Our team, in aggregate</td></tr>
+<tr><td>Error reports from our servers and usage counts</td><td>To fix bugs and to see which searches find nothing. Personal data is removed from error reports.</td><td>Our team, in aggregate</td></tr>
 <tr><td>What you do in the app: sign-ins, searches, items you open or save, who you start a chat with and about which item, booking requests, reports</td><td>To help you when you contact support, to stop scams and misuse, and to understand what people look for</td><td>Our admin team. Numbers typed into search are removed before saving.</td></tr>
 <tr><td>Rental photos and notes: the lister's handover and return photos, the renter's photos after handover, and photos added to a reported problem (with the time they were added)</td><td>A shared record of the item's condition, so damage or loss can be settled fairly</td><td>Only the two people in the rental. If one of them reports a problem, our admin team. The record may be shared with the police, a court or a lawyer when the law allows (Terms, section 5).</td></tr>
 <tr><td>Search alerts you save (city, category, words, highest rent)</td><td>To tell you when a matching item is listed</td><td>No one. Numbers typed into the words are removed before saving.</td></tr>
+<tr><td>Your UPI ID and the name on it (listers, optional)</td><td>So renters can pay you rent from their own UPI app</td><td>Renters in your confirmed bookings, on the pay screen. Our admin team sees it partly hidden (for example ra****@okaxis). We refuse UPI IDs that contain a mobile number.</td></tr>
+<tr><td>Rent and deposit records: amount, cash or UPI, the UPI reference number (UTR) the renter types, and when it was marked paid and received</td><td>So both people know what is paid, and to make the rental receipt</td><td>Only the two people in the rental. If one of them reports a problem, our admin team, who see only the last 4 digits of the UTR.</td></tr>
+<tr><td>Rental agreement record: item, dates, rent, deposit, both people's names and city, the agreement version, the time the renter agreed, and a fingerprint of the text</td><td>A record of what both people agreed when the booking was confirmed</td><td>Only the two people in the rental, and anyone they choose to share the PDF with. Our admin team if a problem is reported. It may be shared as in Terms section 5. Phone numbers are never put in the agreement or receipt.</td></tr>
+<tr><td>Trust level and earnings, worked out from data above: ID badge, rentals completed, ratings, reply rate, member since, and rent you marked as received</td><td>To show renters how trusted a lister is, and to show listers what they earned</td><td>The trust level and its facts are shown on your items and shop. Your earnings are shown only to you.</td></tr>
 <tr><td>Chat messages</td><td>So the two of you can talk about an item</td><td>Only the two people in the chat. If one of you reports the other, our Super admin may read that chat to check the report; each time is recorded with the reason.</td></tr>
 </table>
-<p>We do <strong>not</strong> collect Aadhaar or PAN numbers, date of birth, bank details, contacts, SMS or call logs.
+<p>We do <strong>not</strong> collect Aadhaar or PAN numbers, date of birth, bank account or card numbers, UPI PINs,
+contacts, SMS or call logs. Rent is paid in your own UPI app or in cash; Quickett never receives, holds or sees that money,
+your bank balance or your PIN.
 Search counts for insights are kept without your user id; your own search history is kept with your account for 180 days (section 5).</p>
 
 <h2>2. Consent</h2>
@@ -52,14 +58,21 @@ withdraw consent at any time by deleting your account (section 6). If we change 
 app will ask you to accept the new version.</p>
 
 <h2>3. Sharing</h2>
-<p>We do not sell personal data. We use a few service providers who process data for us under contract:
-Google Firebase (OTP sign-in, notifications, app integrity checks), our cloud hosting and storage provider in India,
-and an error-tracking service (with personal data removed). We share data with authorities only when Indian law
-requires it.</p>
+<p>We do not sell personal data and we do not show ads. We use a few service providers who process data for us under contract:</p>
+<ul class="plain">
+<li>Google Firebase: notifications and app integrity checks.</li>
+<li>MSG91: sends the sign-in OTP by SMS (gets your mobile number only).</li>
+<li>Truecaller: only if you choose "Continue with Truecaller". Truecaller confirms your number and shares it with us. We do not take your Truecaller name or photo. Truecaller's own privacy policy applies to what you share with them.</li>
+<li>Our cloud hosting and storage provider in India, and an error-tracking service (with personal data removed).</li>
+</ul>
+<p>When you tap Pay, Share on WhatsApp or Open, the app hands over to your UPI app, WhatsApp or browser. What you do
+there is covered by that app's own policy; we only pass the amount, the UPI ID and a short note, or the document link.
+We share data with authorities only when Indian law requires it.</p>
 
 <h2>4. Where and how we keep data</h2>
 <p>Data is stored on servers in India. Connections use HTTPS. Payment proofs and ID photos are stored in a separate
-private storage area and are opened only through short-lived links. Every admin action is recorded in an audit log.</p>
+private storage area and are opened only through short-lived links. Rental agreement and receipt PDFs are made only
+for the two people in the rental, through links that stop working after 10 minutes. Every admin action is recorded in an audit log.</p>
 
 <h2>5. How long we keep it</h2>
 <table>
@@ -72,6 +85,8 @@ private storage area and are opened only through short-lived links. Every admin 
 <tr><td>Search logs (no user id)</td><td>12 months</td></tr>
 <tr><td>Your app activity (sign-ins, searches, items opened, chats started)</td><td>180 days, or until you delete your account</td></tr>
 <tr><td>Rental photos and notes</td><td>90 days after the rental ends; longer only while a reported problem is still open</td></tr>
+<tr><td>Your UPI ID for rent</td><td>Until you remove it (Profile → UPI for rent) or delete your account</td></tr>
+<tr><td>Rent and deposit records, rental agreements and receipts</td><td>Kept with the rental so either person can show what was agreed and paid. When you delete your account your name is removed from them</td></tr>
 <tr><td>Search alerts</td><td>90 days, or until you delete the alert or your account</td></tr>
 <tr><td>Backups</td><td>30 days rolling</td></tr>
 </table>
@@ -102,7 +117,7 @@ ${esc(v.grievanceAddress)}</p>
 <p>${esc(v.company)}, ${esc(v.address)}${v.supportEmail ? ` · <a href="mailto:${esc(v.supportEmail)}">${esc(v.supportEmail)}</a>` : ''}</p>
 
 <h3>Changes to this policy</h3>
-<ul class="plain"><li>2026-12: added app activity (kept 180 days), when reported chats can be read, rental condition photos (kept 90 days after the rental) and search alerts.</li><li>2026-11: first version.</li></ul>
+<ul class="plain"><li>2026-12: added rent payments in the app (UPI ID for rent, rent and deposit records, agreements and receipts), trust level and earnings, Truecaller and SMS providers.</li><li>2026-12: added app activity (kept 180 days), when reported chats can be read, rental condition photos (kept 90 days after the rental) and search alerts.</li><li>2026-11: first version.</li></ul>
 `;
 }
 
@@ -116,7 +131,7 @@ website. By creating an account you accept them.</p>
 
 <h2>1. What Quickett is</h2>
 <p>Quickett is a listing service. People who want to give things on rent ("listers") post them; people looking for
-things ("seekers") find them and talk to the lister on WhatsApp. <strong>Quickett is not a party to any rental.</strong>
+things ("seekers", also called renters) find them and talk to the lister in the app chat or on WhatsApp. <strong>Quickett is not a party to any rental.</strong>
 We do not own, inspect, deliver or insure items, and we do not hold deposits (section 5). Rent, deposit, dates and condition are
 agreed directly between the two people.</p>
 
@@ -138,7 +153,8 @@ government ID documents, and anything illegal in India.</li>
 
 <h2>4. Plans and payments</h2>
 <ul class="plain">
-<li>Searching and contacting listers is free. Listers need an active plan for their items to be visible.</li>
+<li>Searching and contacting listers is free. Listers need an active plan for their items to be visible. Free and trial
+plans are shown in the app; paid plans and paid boosts are offered only when they are shown in the app.</li>
 <li>Plans are paid by UPI directly to the company's UPI ID shown in the app. You then enter the UTR number so we can
 match the payment with our bank statement. A plan starts when we confirm the payment.</li>
 <li>Plan price, duration and item limit are shown before you pay. Changes to a plan never affect a plan you have
@@ -153,8 +169,16 @@ specific case or where the law requires it. Payments we cannot match are rejecte
 limited, so a boost may wait in a queue before it starts.</li>
 </ul>
 
-<h2>5. Rentals: condition, deposit and damage</h2>
+<h2>5. Rentals: agreement, payment, condition, deposit and damage</h2>
 <ul class="plain">
+<li><strong>Rental agreement.</strong> A booking is confirmed only when the renter reads and accepts the rental agreement
+in the app. The agreement is between the lister and the renter; Quickett is not a party to it. The words agreed are saved
+with the booking and do not change later.</li>
+<li><strong>Paying rent.</strong> The renter pays the lister directly, by UPI from their own UPI app or in cash. Quickett
+does not collect, hold, refund or charge a fee on this money. The renter can mark a UPI payment as paid; the payment counts
+only when the lister marks it as received. The lister must mark money as received only when it has really reached them.</li>
+<li><strong>Rental receipt.</strong> When the lister marks the rent as received, the app makes a rental receipt for both people.
+It records a payment between them; it is not a tax invoice from Quickett.</li>
 <li><strong>Security deposit.</strong> Every item has a refundable security deposit set by the lister and shown on the
 item page. The renter gives it to the lister at handover, and the lister gives it back in full when the item comes
 back in the same condition. The deposit is paid and returned directly between the two people; Quickett does not hold it.</li>
@@ -177,7 +201,7 @@ complaint for keeping goods that are not theirs. Quickett may block such account
 </ul>
 
 <h2>6. Safety</h2>
-<p>Meet in a public place, check the item before paying, agree everything in writing on WhatsApp, and never pay an
+<p>Meet in a public place, check the item before paying, agree everything in writing in the app chat, and never pay an
 advance to someone you have not met. Report anything suspicious from the item page.</p>
 
 <h2>7. Liability</h2>
@@ -195,6 +219,6 @@ Any running plan ends with it and is not refunded.</p>
 (<a href="mailto:${esc(v.grievanceEmail)}">${esc(v.grievanceEmail)}</a>); most issues are settled that way.</p>
 
 <h3>Changes to these terms</h3>
-<ul class="plain"><li>2026-12: section 5 added (deposit, condition photos, damage and loss).</li><li>2026-11: first version.</li></ul>
+<ul class="plain"><li>2026-12: section 5 now covers the rental agreement, paying rent in the app and the rental receipt; section 4 explains that paid plans are offered only when shown in the app.</li><li>2026-12: section 5 added (deposit, condition photos, damage and loss).</li><li>2026-11: first version.</li></ul>
 `;
 }

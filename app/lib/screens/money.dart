@@ -82,7 +82,9 @@ class _PlansState extends ConsumerState<PlansScreen> {
     final l = L.of(context);
     final plans = ref.watch(plansProvider);
     return Scaffold(
-      appBar: AppBar(title: Text(l.plansTitle), actions: [TextButton(onPressed: () => context.push('/payments'), child: Text(l.myPayments))]),
+      appBar: AppBar(title: Text(l.plansTitle), actions: [
+        if (ref.watch(settingsProvider).value?.paidPlans ?? false) TextButton(onPressed: () => context.push('/payments'), child: Text(l.myPayments)),
+      ]),
       body: plans.when(
         loading: () => const ListSkeleton(rows: 4),
         error: (e, _) => ErrorRetry(error: e, onRetry: () => ref.invalidate(plansProvider)),

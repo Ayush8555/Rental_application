@@ -13,7 +13,7 @@ interface Values {
   company: { legalName: string; address: string };
   limits: Record<string, number>;
   moderation: { reviewNewItems: boolean };
-  features: { whatsappButton: boolean };
+  features: { whatsappButton: boolean; paidPlans: boolean };
   app: { minVersion: string; latestVersion: string };
   boostOptions: Array<{ days: number; pricePaise: number }>;
   help: { safetyTips: string[]; safetyTipsHi: string[]; faqs: Array<{ q: string; a: string }>; faqsHi: Array<{ q: string; a: string }> };
@@ -144,8 +144,18 @@ export function SettingsPage() {
               {v.length < 6 && <Button size="sm" variant="secondary" onClick={() => set([...v, { days: 30, pricePaise: 29900 }])}>Add option</Button>}
             </div>
           )} />
-        <Section title="WhatsApp button" name="features" initial={s.features} editable
-          render={(v, set) => <Checkbox label="Show the Chat on WhatsApp button on item pages (in-app chat always shows; turning this off keeps owners' numbers fully hidden)" checked={v.whatsappButton} onChange={(x) => set({ whatsappButton: x })} />} />
+        <Section title="App switches" sub="Change what the app shows without an app update." name="features" initial={s.features} editable={isSuper} superOnly
+          render={(v, set) => (
+            <div className="stack">
+              <Checkbox label="Show the Chat on WhatsApp button on item pages (in-app chat always shows; turning this off keeps owners' numbers fully hidden)" checked={v.whatsappButton} onChange={(x) => set({ ...v, whatsappButton: x })} />
+              <Checkbox label="Sell paid plans and paid boosts in the app" checked={v.paidPlans} onChange={(x) => set({ ...v, paidPlans: x })} />
+              {v.paidPlans ? (
+                <div className="notice notice-warn">Keep this off on the Play Store app until Google Play Billing is added. Google asks Android apps to sell digital extras (plans, boosts) through Play Billing; UPI to our account can get the app rejected or removed. Changing this asks for your 2-step code.</div>
+              ) : (
+                <p className="muted">Off: the app shows only free and trial plans, and boosts only from plan credits. Payments already started can still be finished and approved.</p>
+              )}
+            </div>
+          )} />
         <Section title="Item review" name="moderation" initial={s.moderation} editable
           render={(v, set) => <Checkbox label="New items wait for review before going live" checked={v.reviewNewItems} onChange={(x) => set({ reviewNewItems: x })} />} />
         <Section title="App version" sub="Phones below the minimum see a full-screen “Please update”." name="app" initial={s.app} editable={isSuper} superOnly

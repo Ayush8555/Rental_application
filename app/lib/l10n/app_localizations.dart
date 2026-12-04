@@ -4110,6 +4110,18 @@ abstract class L {
   /// In en, this message translates to:
   /// **'You'**
   String get you;
+
+  /// No description provided for @boostNoCredits.
+  ///
+  /// In en, this message translates to:
+  /// **'Boosts come with some plans. You have no boost credits right now.'**
+  String get boostNoCredits;
+
+  /// No description provided for @earnIdleShareHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Share it on WhatsApp so more people nearby see it.'**
+  String get earnIdleShareHint;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

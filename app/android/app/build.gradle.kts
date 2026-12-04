@@ -74,6 +74,11 @@ android {
             isMinifyEnabled = true // R8
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            // Never ship a debug-signed build: Play rejects it. Without key.properties a
+            // release build stops here (debug and profile builds are unaffected).
+            if (keyProps.isEmpty() && gradle.startParameter.taskNames.any { it.contains("Release", ignoreCase = true) }) {
+                throw GradleException("android/key.properties is missing: a release build must be signed with the upload key.")
+            }
             signingConfig = if (keyProps.isNotEmpty()) signingConfigs.getByName("release") else signingConfigs.getByName("debug")
         }
     }

@@ -2362,4 +2362,12 @@ class LEn extends L {
 
   @override
   String get you => 'You';
+
+  @override
+  String get boostNoCredits =>
+      'Boosts come with some plans. You have no boost credits right now.';
+
+  @override
+  String get earnIdleShareHint =>
+      'Share it on WhatsApp so more people nearby see it.';
 }

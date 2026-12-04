@@ -2321,4 +2321,12 @@ class LHi extends L {
 
   @override
   String get you => 'आप';
+
+  @override
+  String get boostNoCredits =>
+      'बूस्ट कुछ प्लान के साथ मिलते हैं। अभी आपके पास कोई बूस्ट क्रेडिट नहीं है।';
+
+  @override
+  String get earnIdleShareHint =>
+      'इसे WhatsApp पर शेयर करें, ताकि आस-पास के ज़्यादा लोग इसे देखें।';
 }

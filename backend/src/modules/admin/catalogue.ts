@@ -174,6 +174,8 @@ export default async function adminCatalogueRoutes(app: FastifyInstance, deps: D
     if (key === 'upi') await requireStepUp(req);
     const value = parse(settingSchemas[key], req.body);
     const before = (await getSettings(deps.db))[key];
+    // Turning paid plans on or off changes what people can buy: ask for the 2FA code again.
+    if (key === 'features' && (value as { paidPlans: boolean }).paidPlans !== (before as { paidPlans: boolean }).paidPlans) await requireStepUp(req);
     if (key === 'upi') {
       const qrKey = (value as { qrKey: string | null }).qrKey;
       if (qrKey && !qrKey.startsWith('listing/') && !qrKey.startsWith('logo/')) throw badRequest('Upload the QR image again', 'BAD_QR');

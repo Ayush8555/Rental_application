@@ -9,7 +9,7 @@ import { cleanListingText, scamHits } from '../src/lib/text-filter.ts';
 import { addDays } from '../src/lib/time.ts';
 import { render } from '../src/services/notify.ts';
 import { decrypt, encrypt } from '../src/lib/crypto.ts';
-import { adminLogin, closeCtx, giveActivePlan, login, loginWithProfile, makeListing, makePlan, makeUserDirect, resetDb, seedBasics, setupCtx, stepUp, type AdminSessionInfo, type Ctx } from './helpers.ts';
+import { adminLogin, closeCtx, giveActivePlan, login, loginWithProfile, makeListing, makePlan, makeUserDirect, resetDb, seedBasics, setPaidPlans, setupCtx, stepUp, type AdminSessionInfo, type Ctx } from './helpers.ts';
 
 let ctx: Ctx;
 let base: Awaited<ReturnType<typeof seedBasics>>;
@@ -22,6 +22,7 @@ beforeEach(async () => {
   await resetDb(ctx.deps);
   base = await seedBasics(ctx.deps);
   admin = await adminLogin(ctx);
+  await setPaidPlans(ctx.deps, true);
 });
 
 describe('small helpers', () => {

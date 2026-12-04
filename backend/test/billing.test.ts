@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { runPlanExpiry, runPaymentsCleanup } from '../src/jobs/handlers.ts';
 import { addDays } from '../src/lib/time.ts';
-import { adminLogin, closeCtx, login, loginWithProfile, makeListing, makePlan, newDevice, resetDb, seedBasics, setupCtx, stepUp, type AdminSessionInfo, type Ctx, type Session } from './helpers.ts';
+import { adminLogin, closeCtx, login, loginWithProfile, makeListing, makePlan, newDevice, resetDb, seedBasics, setPaidPlans, setupCtx, stepUp, type AdminSessionInfo, type Ctx, type Session } from './helpers.ts';
 
 let ctx: Ctx;
 let base: Awaited<ReturnType<typeof seedBasics>>;
@@ -15,6 +15,7 @@ beforeEach(async () => {
   await resetDb(ctx.deps);
   base = await seedBasics(ctx.deps);
   admin = await adminLogin(ctx, 'ADMIN');
+  await setPaidPlans(ctx.deps, true);
 });
 
 async function buy(s: Session, planId: string, couponCode?: string) {
@@ -460,5 +461,51 @@ describe('referrals', () => {
     expect((await ctx.deps.db.referral.findFirstOrThrow()).status).toBe('REWARDED');
     const u = await ctx.deps.db.user.findUniqueOrThrow({ where: { id: referrer.userId } });
     expect(u.rewardDaysBank).toBe(15);
+  });
+});
+
+describe('paid plans switch (off by default for Google Play)', () => {
+  it('when off: only free plans are listed; paid plans, coupons and paid boosts are refused on the server', async () => {
+    await setPaidPlans(ctx.deps, false);
+    const paid = await makePlan(ctx.deps, { pricePaise: 79900 });
+    const trial = await makePlan(ctx.deps, { name: 'Free trial', type: 'TRIAL', pricePaise: 0, durationDays: 15, listingLimit: 1 });
+    const s = await loginWithProfile(ctx, base.city.id);
+    const list = await ctx.http().get('/plans').set(s.auth);
+    expect(list.body.items.map((p: { id: string }) => p.id)).toEqual([trial.id]);
+    const b = await buy(s, paid.id);
+    expect(b.status).toBe(403);
+    expect(b.body.error.code).toBe('PAID_PLANS_OFF');
+    expect(await ctx.deps.db.payment.count()).toBe(0);
+    expect(await ctx.deps.db.subscription.count()).toBe(0);
+    const c = await ctx.http().post('/coupons/validate').set(s.auth).send({ planId: paid.id, couponCode: 'ANY10' });
+    expect(c.body.error.code).toBe('PAID_PLANS_OFF');
+    const l = await makeListing(ctx.deps, s.userId, { cityId: base.city.id, areaId: base.area.id, categoryId: base.cameras.id });
+    const boost = await ctx.http().post(`/listings/${l.id}/boost`).set(s.auth).send({ days: 3 });
+    expect(boost.body.error.code).toBe('PAID_PLANS_OFF');
+    expect(await ctx.deps.db.boost.count()).toBe(0);
+    // Free plans still work.
+    expect((await buy(s, trial.id)).status).toBe(200);
+    expect((await ctx.http().get('/settings/public')).body.features.paidPlans).toBe(false);
+  });
+
+  it('only a Super admin can switch it, with the 2-step code again, and it is audited', async () => {
+    const body = { whatsappButton: true, paidPlans: false };
+    expect((await ctx.http().put('/admin/settings/features').set(admin.headers).send({ ...body, paidPlans: true })).status).toBe(403);
+    await setPaidPlans(ctx.deps, false);
+    const sup = await adminLogin(ctx, 'SUPER_ADMIN');
+    await ctx.deps.db.adminSession.updateMany({ where: { adminId: sup.id }, data: { stepUpAt: new Date(Date.now() - 10 * 60_000) } });
+    // Saving without changing the switch needs no extra code; changing it does.
+    expect((await ctx.http().put('/admin/settings/features').set(sup.headers).send(body)).status).toBe(200);
+    const noCode = await ctx.http().put('/admin/settings/features').set(sup.headers).send({ ...body, paidPlans: true });
+    expect(noCode.body.error.code).toBe('STEP_UP_REQUIRED');
+    expect((await ctx.http().get('/settings/public')).body.features.paidPlans).toBe(false);
+    await stepUp(ctx, sup);
+    expect((await ctx.http().put('/admin/settings/features').set(sup.headers).send({ ...body, paidPlans: true })).status).toBe(200);
+    expect((await ctx.http().get('/settings/public')).body.features.paidPlans).toBe(true);
+    const log = await ctx.deps.db.auditLog.findFirstOrThrow({ where: { action: 'settings.features', after: { path: ['paidPlans'], equals: true } } });
+    expect(log.actorId).toBe(sup.id);
+    expect(log.before).toMatchObject({ paidPlans: false });
+    // Extra fields are refused.
+    expect((await ctx.http().put('/admin/settings/features').set(sup.headers).send({ ...body, x: 1 })).status).toBe(400);
   });
 });

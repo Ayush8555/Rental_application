@@ -4,6 +4,7 @@ import { api, ApiError } from '../lib/api';
 import { confetti } from '../lib/confetti';
 import { date, rupees } from '../lib/format';
 import { PageHead } from '../components/Layout';
+import { PaidPlansNotice } from '../components/PaidPlansNotice';
 import { Button, Checkbox, ConfirmDialog, Dialog, Empty, ErrorNote, Field, Input, Pill, Select, SkeletonRows, useToast } from '../components/ui';
 import { useCities } from './Dashboard';
 
@@ -274,6 +275,7 @@ export function PlansPage() {
       <PageHead title="Plans" sub="Every plan in the app comes from here. Edits never change what people already bought.">
         <Button onClick={() => setEditing('new')}>New plan</Button>
       </PageHead>
+      <PaidPlansNotice what="paid plans here are not sold" />
       {q.isError && <ErrorNote error={q.error} onRetry={() => q.refetch()} />}
       <div className="card card-tight">
         {q.isLoading ? (

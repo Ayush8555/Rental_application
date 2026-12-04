@@ -242,6 +242,8 @@ class PublicSettings {
         playStoreUrl = _s(j['playStoreUrl']),
         // Admin switch; missing on older servers means "show it".
         whatsappButton = ((j['features'] as Json?)?['whatsappButton'] as bool?) ?? true,
+        // Paid plans and paid boosts (Google Play billing). Missing means off.
+        paidPlans = ((j['features'] as Json?)?['paidPlans'] as bool?) ?? false,
         // Off unless the server has a Truecaller client id.
         truecallerLogin = ((j['login'] as Json?)?['truecaller'] as bool?) ?? false,
         quickReplies = ((j['quickReplies'] as Json?) ?? const {}).map((k, v) => MapEntry(k, ((v as List?) ?? const []).cast<String>())),
@@ -251,7 +253,7 @@ class PublicSettings {
   final List<String> safetyTips, safetyTipsHi;
   final List<({String q, String a})> faqs, faqsHi;
   final List<({int days, int pricePaise})> boostOptions;
-  final bool whatsappButton, truecallerLogin;
+  final bool whatsappButton, truecallerLogin, paidPlans;
   /// Chat quick replies: keys seeker, seekerHi, owner, ownerHi.
   final Map<String, List<String>> quickReplies;
   final Json raw;

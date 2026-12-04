@@ -50,6 +50,12 @@ AppBanner banner(String title, {String type = 'CATEGORY', String? value = 'c1', 
     });
 
 void main() {
+  test('paid plans are off unless the server turns them on', () {
+    expect(PublicSettings.fromJson({}).paidPlans, isFalse);
+    expect(PublicSettings.fromJson({'features': {'whatsappButton': true}}).paidPlans, isFalse);
+    expect(PublicSettings.fromJson({'features': {'whatsappButton': true, 'paidPlans': true}}).paidPlans, isTrue);
+  });
+
   group('banners', () {
     test('a banner without a link is not tappable', () {
       expect(banner('a').hasLink, isTrue);
