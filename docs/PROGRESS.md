@@ -275,3 +275,22 @@ camera may fall back to a file picker.
 - App: people who accepted an older version see a new "We updated our privacy policy" screen at start (and any navigation sends them back to it). It explains the two changes in English and Hindi, links to the full policy, and has "I agree, continue" (`POST /me/consents`) or "Sign out instead". Back button does nothing there. New sign-ins accept the current version on the login screen, as before.
 - Tested: backend 214 tests (new: old-version user gets `consentRequired: true`, old version refused with `OLD_VERSION`, extra fields 400, new version accepted, policy page shows 2026-12); app analyze clean, 14 tests; web preview: old consent → policy screen → agree → Home, ConsentLog row `2026-12` saved.
 - Note: if an admin ever saved the Legal block in Settings, that saved value wins over the default; then change Privacy version there to `2026-12`.
+
+## Rental condition photos, return reminders, search alerts, reply time, recently viewed, similar items
+Migration `20261205090000_trust_alerts`.
+- Handover photos: lister must add at least 2 photos (max 4) and can add a note when handing over (`POST /rentals/:id/handover`). Renter then confirms "All good" or "Something's wrong" with a photo and a note (`POST /rentals/:id/received`).
+- Return: lister picks Same as before / Damaged / Something missing; a problem needs a photo and a note. If there is a deposit, lister says whether it was given back (`POST /rentals/:id/return`). Damage or missing opens a rental problem automatically.
+- Either side can report a problem from the card menu: not as shown, damaged, missing, deposit not given back (`POST /rentals/:id/issue`). Damage needs a photo. Each person can report a kind once per rental, up to 30 days after it closes.
+- Admin → Rental problems (new page, sidebar badge, dashboard row): Open/Closed tabs; detail shows the 3 steps side by side (handover, renter check, return) with photos; "Mark as sorted" needs a note, notifies both people and writes `rental_issue.resolve` to the audit log (`GET /admin/rental-issues`, `GET /admin/rental-issues/:id`, `POST /admin/rental-issues/:id/resolve`).
+- Condition photos are only visible to the two people and admins. They are deleted 90 days after the rental ends unless a problem is open.
+- Return reminders job: start day, evening before, return day, and late notices (to both). Home shows a "Due back" card.
+- Deposit: now required when adding an item (min ₹100). The app suggests one from similar items (`GET /listings/deposit-suggestion`), tap to use.
+- Search alerts: save a search (words or category, max rent, verified only) from Search; daily job sends a notification for new matching items; Profile → My alerts lists and deletes them. Max 10 per person (`POST /alerts`, `GET /alerts/mine`, `DELETE /alerts/:id`).
+- Reply time: lister shows "Usually replies in …" on item page, shop page and chat, from a nightly job (needs at least 3 chats in the last 60 days).
+- Quick replies: tap-to-fill lines above the chat box, different for renter and lister, English and Hindi. Super admin edits them in Settings → Chat quick replies.
+- Recently viewed (home row; guests kept on the phone) and Similar items (item page) (`GET/DELETE /me/recently-viewed`, `GET /listings/cards`, `GET /listings/:id/similar`).
+- Terms section 5 and Privacy policy: renter returns the item in the same condition as the handover photos, pays the lister for loss or damage as settled through Quickett, else legal action; lister sets a refundable deposit. Policy version stays 2026-12 (app not live).
+- Rental notices now show dates like "4 Dec" instead of "2026-12-04" (older saved notices keep the old text).
+- Bug found and fixed: the photo add tile used `Pressable` only (it animates but does not tap). Now wrapped in `InkWell`, with a widget test.
+- Tested: backend 234 tests (`trust-features.test.ts`: another user cannot see or change a rental, its photos or problems; handover with 1 photo refused; extra fields 400; damage without photo refused; admin resolve audited, normal user 403; alerts limited to 10 and only own deleted; page size over 50 refused). Admin typecheck, lint, build clean. App analyze clean, 19 tests. npm audit clean. All screens checked in the web preview with real API data; screenshots for every step.
+- Open: gitleaks is not installed in this container (manual grep of the diff found no secrets). Insurance tie-up is a business step, not built.

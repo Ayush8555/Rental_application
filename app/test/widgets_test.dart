@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -210,5 +211,17 @@ void main() {
     final c = ListingCard.fromJson({'id': 'x', 'shortId': 'x', 'title': 'Canon EOS 1500D with two lenses and bag', 'rentDayPaise': 50000, 'area': {'name': 'Gomti Nagar Extension'}, 'category': {'icon': 'camera'}});
     await t.pumpWidget(wrap(CardRow(title: 'Similar', items: [c]), scale: 1.3));
     expect(t.takeException(), isNull);
+  });
+
+  testWidgets('photo row: tapping the camera tile adds, the x removes', (t) async {
+    var added = 0, removed = -1;
+    await t.pumpWidget(wrap(Material(child: PhotoRow(photos: const [], onAdd: () => added++, onRemove: (i) => removed = i))));
+    await t.tap(find.bySemanticsLabel('Photos of the item (up to 4)'));
+    expect(added, 1);
+    final png = base64Decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==');
+    await t.pumpWidget(wrap(Material(child: PhotoRow(photos: [png, png, png, png], onAdd: () => added++, onRemove: (i) => removed = i))));
+    expect(find.bySemanticsLabel('Photos of the item (up to 4)'), findsNothing); // full at 4
+    await t.tap(find.byType(IconButton).at(1));
+    expect(removed, 1);
   });
 }

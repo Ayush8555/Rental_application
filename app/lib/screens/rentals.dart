@@ -325,13 +325,10 @@ class _CheckPromptState extends ConsumerState<_CheckPrompt> {
         const SizedBox(height: 2),
         Text(l.checkBody(widget.r.otherName), style: T.secondary),
         const SizedBox(height: S.s3),
-        Row(children: [
-          Expanded(child: Btn(l.checkOk, dense: true, loading: _busy, icon: PhosphorIconsRegular.check, onPressed: _ok)),
-          const SizedBox(width: S.s2),
-          Expanded(
-            child: Btn(l.checkProblem, dense: true, kind: BtnKind.secondary, onPressed: _busy ? null : () => showCheckSheet(context, ref, widget.r).then((ok) => ok ? widget.onChanged() : null)),
-          ),
-        ]),
+        // Stacked, so both labels fit in Hindi and at large text sizes.
+        Btn(l.checkOk, loading: _busy, icon: PhosphorIconsRegular.check, onPressed: _ok),
+        const SizedBox(height: S.s1),
+        Btn(l.checkProblem, kind: BtnKind.text, icon: PhosphorIconsRegular.warningCircle, onPressed: _busy ? null : () => showCheckSheet(context, ref, widget.r).then((ok) => ok ? widget.onChanged() : null)),
       ]),
     );
   }
@@ -372,8 +369,8 @@ class _IssueLine extends StatelessWidget {
 }
 
 /// Camera tiles: taken photos with a remove button, and an add tile until [max].
-class _PhotoRow extends StatelessWidget {
-  const _PhotoRow({required this.photos, required this.onAdd, required this.onRemove});
+class PhotoRow extends StatelessWidget {
+  const PhotoRow({super.key, required this.photos, required this.onAdd, required this.onRemove});
   final List<Uint8List> photos;
   final VoidCallback onAdd;
   final ValueChanged<int> onRemove;
@@ -396,13 +393,18 @@ class _PhotoRow extends StatelessWidget {
             ),
           ]),
         if (photos.length < max)
+          // Pressable only animates; the InkWell does the tap.
           Pressable(
             onTap: onAdd,
-            child: Container(
-              width: 72,
-              height: 72,
-              decoration: BoxDecoration(color: C.primarySoft, borderRadius: BorderRadius.circular(R.input), border: Border.all(color: C.primary.withValues(alpha: 0.3))),
-              child: const Icon(PhosphorIconsRegular.camera, color: C.primary),
+            child: InkWell(
+              onTap: onAdd,
+              borderRadius: BorderRadius.circular(R.input),
+              child: Ink(
+                width: 72,
+                height: 72,
+                decoration: BoxDecoration(color: C.primarySoft, borderRadius: BorderRadius.circular(R.input), border: Border.all(color: C.primary.withValues(alpha: 0.3))),
+                child: Icon(PhosphorIconsRegular.camera, color: C.primary, semanticLabel: L.of(context).rentPhotos),
+              ),
             ),
           ),
       ]);
@@ -600,7 +602,7 @@ class _StepSheetState extends ConsumerState<_StepSheet> {
             Text(widget.returned ? l.photoCount(_photos.length) : l.photoCountMin(_photos.length, _minHandoverPhotos), style: T.label),
           ]),
           const SizedBox(height: S.s2),
-          _PhotoRow(photos: _photos, onAdd: _add, onRemove: (i) => setState(() => _photos.removeAt(i))),
+          PhotoRow(photos: _photos, onAdd: _add, onRemove: (i) => setState(() => _photos.removeAt(i))),
           const SizedBox(height: S.s3),
           TextField(
             controller: _note,
@@ -719,7 +721,7 @@ class _ProblemSheetState extends ConsumerState<_ProblemSheet> {
             Text(_photoNeeded ? l.photoCountMin(_photos.length, 1) : l.photoCount(_photos.length), style: T.label),
           ]),
           const SizedBox(height: S.s2),
-          _PhotoRow(photos: _photos, onAdd: _add, onRemove: (i) => setState(() => _photos.removeAt(i))),
+          PhotoRow(photos: _photos, onAdd: _add, onRemove: (i) => setState(() => _photos.removeAt(i))),
           const SizedBox(height: S.s3),
           TextField(
             controller: _note,

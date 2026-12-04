@@ -50,6 +50,8 @@ export function issueKinds(r: Rental & { issues: Array<{ kind: RentalIssueKind; 
 export const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use a date like 2026-12-24');
 export const asDate = (d: string) => new Date(`${d}T00:00:00.000Z`);
 export const ymd = (d: Date) => d.toISOString().slice(0, 10);
+/** Date for people to read in notices and errors, e.g. "4 Dec". Rental dates are stored as UTC midnight. */
+export const dayText = (d: Date) => d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 export const todayIst = () => asDate(istDay());
 const firstName = (n: string | null) => n?.trim().split(/\s+/)[0] ?? '';
 const idParams = z.object({ id: z.uuid() }).strict();
@@ -82,7 +84,7 @@ async function lockAndCheck(tx: Tx, listingId: string, start: Date, end: Date, e
     where: { listingId, status: { in: OPEN }, id: exceptId ? { not: exceptId } : undefined, startDate: { lte: end }, endDate: { gte: start } },
     select: { startDate: true, endDate: true },
   });
-  if (clash) throw conflict(`Already booked from ${ymd(clash.startDate)} to ${ymd(clash.endDate)}`, 'DATES_TAKEN');
+  if (clash) throw conflict(`Already booked from ${dayText(clash.startDate)} to ${dayText(clash.endDate)}`, 'DATES_TAKEN');
 }
 
 export default async function rentalRoutes(app: FastifyInstance, deps: Deps) {
@@ -183,7 +185,7 @@ export default async function rentalRoutes(app: FastifyInstance, deps: Deps) {
     ]);
   }
 
-  const datesText = (r: Rental) => `${ymd(r.startDate)} to ${ymd(r.endDate)}`;
+  const datesText = (r: Rental) => `${dayText(r.startDate)} to ${dayText(r.endDate)}`;
 
   // ------------------------------------------------------------ propose (owner)
 
@@ -332,7 +334,7 @@ export default async function rentalRoutes(app: FastifyInstance, deps: Deps) {
       if (u.count !== 1) throw badRequest('This rental cannot be changed now', 'BAD_STATE');
       return tx.rental.findUniqueOrThrow({ where: { id }, include });
     });
-    await tell(r, r.seekerId, 'RENTAL_HANDED', { item: r.listing.title, date: ymd(r.endDate) });
+    await tell(r, r.seekerId, 'RENTAL_HANDED', { item: r.listing.title, date: dayText(r.endDate) });
     return serialize(r, user.id);
   });
 
@@ -573,7 +575,7 @@ export async function runRentalReminders(deps: Deps, now = new Date()) {
       if (!due.length) continue;
       const mark = due[due.length - 1]!;
       const u = await deps.db.rental.updateMany({ where: { id: r.id, NOT: { lateReminders: { has: mark } } }, data: { lateReminders: { set: [...new Set([...r.lateReminders, ...due])] } } });
-      if (u.count) { await both(r, 'REMIND_LATE', { date: ymd(r.endDate), days: String(late) }); out.late++; }
+      if (u.count) { await both(r, 'REMIND_LATE', { date: dayText(r.endDate), days: String(late) }); out.late++; }
     }
     for (const r of await deps.db.rental.findMany({ where: { status: 'RETURNED', returnedAt: { lte: new Date(now.getTime() - DAY_MS) }, remindedReview: false }, include, take: 500 })) {
       if (!(await deps.db.rental.updateMany({ where: { id: r.id, remindedReview: false }, data: { remindedReview: true } })).count) continue;
