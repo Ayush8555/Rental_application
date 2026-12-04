@@ -349,3 +349,15 @@ describe('admin lists', () => {
     expect((await ctx.http().get('/admin/auth/me').set(sup.headers)).status).toBe(401);
   });
 });
+
+describe('amount in words', () => {
+  it('uses the Indian system', async () => {
+    const { inrInWords } = await import('../src/lib/money.ts');
+    expect(inrInWords(380000)).toBe('Rupees Three Thousand Eight Hundred only');
+    expect(inrInWords(60000)).toBe('Rupees Six Hundred only');
+    expect(inrInWords(12345600)).toBe('Rupees One Lakh Twenty Three Thousand Four Hundred Fifty Six only');
+    expect(inrInWords(100)).toBe('Rupees One only');
+    expect(inrInWords(79950)).toBe('Rupees Seven Hundred Ninety Nine and Fifty Paise only');
+    expect(inrInWords(1500000000)).toBe('Rupees One Crore Fifty Lakh only');
+  });
+});

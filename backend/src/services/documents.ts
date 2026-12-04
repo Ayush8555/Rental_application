@@ -1,7 +1,7 @@
 import PDFDocument from 'pdfkit';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { formatInr } from '../lib/money.ts';
+import { formatInr, inrInWords } from '../lib/money.ts';
 
 // Rental agreement and rental receipt as A4 PDFs, drawn with the app's own
 // fonts and colours. Content comes only from the rental record and settings.
@@ -51,8 +51,12 @@ export interface ReceiptInput {
   startDate: string;
   endDate: string;
   days: number;
+  paidOn: string; // "4 Dec 2026", the last payment
+  methods: string; // "UPI and cash"
   lines: Array<{ label: string; sub: string; amountPaise: number; method: string; when: string }>;
+  pending: Array<{ label: string; amountPaise: number }>;
   totalPaise: number;
+  confirmedBy: string; // lister's first name
   depositNote: string | null;
   company: CompanyInfo;
 }
@@ -201,55 +205,146 @@ export async function agreementPdf(a: AgreementInput): Promise<Buffer> {
   return toBuffer(doc);
 }
 
+/** A small tick drawn as a path, so it never depends on a font glyph. */
+function tick(doc: PDFKit.PDFDocument, x: number, y: number, size: number, color: string) {
+  doc.save().lineWidth(size / 6).lineCap('round').lineJoin('round')
+    .moveTo(x, y + size * 0.55).lineTo(x + size * 0.38, y + size * 0.9).lineTo(x + size, y + size * 0.15).stroke(color).restore();
+}
+
+const initials = (n: string) => n.trim().split(/\s+/).slice(0, 2).map((w) => w[0] ?? '').join('').toUpperCase();
+
 export async function receiptPdf(r: ReceiptInput): Promise<Buffer> {
   const doc = newDoc(`Rental receipt ${r.receiptNo}`, `Receipt for ${r.item}`);
-  header(doc, 'Rental receipt', r.receiptNo, 'Receipt number');
+  const right = M + CW;
+  const full = r.pending.length === 0;
 
-  rows(doc, [
-    ['Issued on', r.issuedAt],
-    ['Booking reference', r.bookingRef],
-  ]);
-  doc.moveDown(0.4);
-  parties(doc, { label: 'Paid to (lister)', p: r.lister }, { label: 'Paid by (renter)', p: r.renter });
+  // ---- Brand band
+  doc.rect(0, 0, W, 150).fill(C.purple);
+  logo(doc, M, 30, 44);
+  doc.font('script').fontSize(22).fillColor('#ffffff').text('Quickett Rentals', M + 56, 34, { lineBreak: false });
+  doc.font('body').fontSize(9).fillColor('#d9c8ec').text('Rent anything near you', M + 57, 62, { lineBreak: false });
+  doc.font('semi').fontSize(9).fillColor('#d9c8ec').text('RENTAL RECEIPT', M, 36, { width: CW, align: 'right', characterSpacing: 1.6 });
+  doc.font('bold').fontSize(13).fillColor('#ffffff').text(r.receiptNo, M, 52, { width: CW, align: 'right' });
 
-  sectionTitle(doc, 'Item');
-  rows(doc, [
-    ['Item', r.item],
-    ['Rental period', `${r.startDate} to ${r.endDate} (${r.days} ${r.days === 1 ? 'day' : 'days'})`],
-  ]);
+  // ---- Amount card, lifted over the band
+  const cy = 96, ch = 104;
+  doc.roundedRect(M + 1, cy + 3, CW, ch, 12).fill('#e9e0d4');
+  doc.roundedRect(M, cy, CW, ch, 12).fill(C.paper);
+  doc.font('body').fontSize(9.5).fillColor(C.muted).text('Amount paid', M + 22, cy + 20, { lineBreak: false });
+  doc.font('bold').fontSize(30).fillColor(C.ink).text(rupees(r.totalPaise), M + 22, cy + 34, { lineBreak: false });
+  doc.font('body').fontSize(8.5).fillColor(C.muted).text(inrInWords(r.totalPaise), M + 22, cy + 76, { width: CW - 220, lineBreak: false, ellipsis: true });
+  // Status pill
+  const pill = full ? 'Paid in full' : 'Rent paid';
+  doc.font('semi').fontSize(10);
+  const pw = doc.widthOfString(pill) + 40, px = right - 22 - pw, py = cy + 22;
+  doc.roundedRect(px, py, pw, 26, 13).fill(full ? '#e3f3ef' : '#fbf0d9');
+  if (full) tick(doc, px + 13, py + 8, 10, C.teal);
+  else doc.circle(px + 18, py + 13, 4).fill('#a86a00');
+  doc.fillColor(full ? C.teal : '#8a5800').text(pill, px + 29, py + 8, { lineBreak: false });
+  doc.font('body').fontSize(8.5).fillColor(C.muted).text(`on ${r.paidOn}`, M, py + 34, { width: CW - 22, align: 'right' });
 
-  sectionTitle(doc, 'Payment');
-  // Table head
-  const c0 = M, c1 = M + 250, c2 = M + 380;
-  let y = doc.y;
-  doc.rect(M, y, CW, 24).fill(C.sand);
-  doc.font('semi').fontSize(8.5).fillColor(C.muted);
-  doc.text('DESCRIPTION', c0 + 10, y + 8, { lineBreak: false });
-  doc.text('PAID BY', c1, y + 8, { lineBreak: false });
-  doc.text('AMOUNT', c2, y + 8, { width: M + CW - c2 - 10, align: 'right', lineBreak: false });
-  y += 32;
+  // ---- Key facts in four columns
+  let y = cy + ch + 22;
+  const facts: Array<[string, string]> = [['Issued on', r.issuedAt], ['Booking reference', r.bookingRef], ['Paid by', r.methods], ['Rental period', `${r.days} ${r.days === 1 ? 'day' : 'days'}`]];
+  const fw = CW / facts.length;
+  facts.forEach(([k, v], i) => {
+    const x = M + i * fw;
+    if (i) doc.moveTo(x - 10, y).lineTo(x - 10, y + 30).lineWidth(0.6).stroke(C.line);
+    doc.font('body').fontSize(8).fillColor(C.muted).text(k.toUpperCase(), x, y, { width: fw - 16, characterSpacing: 0.5, lineBreak: false });
+    doc.font('semi').fontSize(9.5).fillColor(C.ink).text(v, x, y + 14, { width: fw - 16, lineBreak: false, ellipsis: true });
+  });
+  y += 46;
+
+  // ---- From / to
+  const bw = (CW - 14) / 2, bh = 64;
+  for (const [i, s] of ([[0, { label: 'Received by (lister)', p: r.lister }], [1, { label: 'Paid by (renter)', p: r.renter }]] as const)) {
+    const x = M + i * (bw + 14);
+    doc.roundedRect(x, y, bw, bh, 10).fill(C.sand);
+    doc.circle(x + 32, y + bh / 2, 17).fill(i === 0 ? C.purple : C.teal);
+    const ini = initials(s.p.name);
+    doc.font(font(ini, 'semi')).fontSize(11).fillColor('#ffffff').text(ini, x + 15, y + bh / 2 - 7, { width: 34, align: 'center', lineBreak: false });
+    doc.font('body').fontSize(8).fillColor(C.muted).text(s.label, x + 60, y + 13, { width: bw - 72, lineBreak: false });
+    doc.font(font(s.p.name, 'semi')).fontSize(12).fillColor(C.ink).text(s.p.name, x + 60, y + 26, { width: bw - 72, lineBreak: false, ellipsis: true });
+    doc.font('body').fontSize(8.5).fillColor(C.muted).text(s.p.city ?? '', x + 60, y + 43, { width: bw - 72, lineBreak: false });
+  }
+  y += bh + 20;
+
+  // ---- What was rented
+  doc.font('semi').fontSize(9).fillColor(C.purple).text('ITEM RENTED', M, y, { characterSpacing: 0.8 });
+  y += 16;
+  doc.font(font(r.item, 'semi')).fontSize(13).fillColor(C.ink).text(r.item, M, y, { width: CW, lineBreak: false, ellipsis: true });
+  y += 19;
+  doc.font('body').fontSize(9.5).fillColor(C.muted).text(`${r.startDate}  to  ${r.endDate}`, M, y, { lineBreak: false });
+  y += 24;
+
+  // ---- Payment table
+  doc.font('semi').fontSize(9).fillColor(C.purple).text('PAYMENT DETAILS', M, y, { characterSpacing: 0.8 });
+  y += 18;
+  const c1 = M + 252, c2 = M + 392, aw = right - c2 - 12;
+  doc.moveTo(M, y).lineTo(right, y).lineWidth(1.2).stroke(C.ink);
+  y += 8;
+  doc.font('semi').fontSize(8).fillColor(C.muted);
+  doc.text('DESCRIPTION', M + 12, y, { lineBreak: false });
+  doc.text('METHOD', c1, y, { lineBreak: false });
+  doc.text('AMOUNT', c2, y, { width: aw, align: 'right', lineBreak: false });
+  y += 18;
+  doc.moveTo(M, y).lineTo(right, y).lineWidth(0.6).stroke(C.line);
+  y += 12;
   for (const l of r.lines) {
-    doc.font('semi').fontSize(10).fillColor(C.ink).text(l.label, c0 + 10, y, { width: 230, lineBreak: false });
-    doc.font('body').fontSize(8.5).fillColor(C.muted).text(l.sub, c0 + 10, y + 14, { width: 230, lineBreak: false });
-    doc.font('body').fontSize(9.5).fillColor(C.ink).text(l.method, c1, y, { width: 125, lineBreak: false });
-    doc.font('body').fontSize(8.5).fillColor(C.muted).text(l.when, c1, y + 14, { width: 125, lineBreak: false });
-    doc.font('semi').fontSize(10).fillColor(C.ink).text(rupees(l.amountPaise), c2, y, { width: M + CW - c2 - 10, align: 'right', lineBreak: false });
-    y += 36;
-    doc.moveTo(M, y - 6).lineTo(M + CW, y - 6).lineWidth(0.5).stroke(C.line);
+    doc.font('semi').fontSize(10).fillColor(C.ink).text(l.label, M + 12, y, { width: 230, lineBreak: false });
+    doc.font('body').fontSize(8.5).fillColor(C.muted).text(l.sub, M + 12, y + 15, { width: 230, lineBreak: false });
+    doc.font('body').fontSize(9.5).fillColor(C.ink).text(l.method, c1, y, { width: 130, lineBreak: false });
+    doc.font('body').fontSize(8.5).fillColor(C.muted).text(l.when, c1, y + 15, { width: 130, lineBreak: false });
+    doc.font('semi').fontSize(10.5).fillColor(C.ink).text(rupees(l.amountPaise), c2, y, { width: aw, align: 'right', lineBreak: false });
+    y += 37;
+    doc.moveTo(M, y - 9).lineTo(right, y - 9).lineWidth(0.6).stroke(C.line);
   }
-  doc.roundedRect(M + CW - 220, y + 2, 220, 40, 8).fill(C.tint);
-  doc.font('body').fontSize(9.5).fillColor(C.ink).text('Total paid', M + CW - 206, y + 16, { lineBreak: false });
-  doc.font('bold').fontSize(14).fillColor(C.purple).text(rupees(r.totalPaise), M + CW - 120, y + 13, { width: 106, align: 'right', lineBreak: false });
-  doc.y = y + 58;
+  for (const l of r.pending) {
+    doc.font('semi').fontSize(10).fillColor(C.muted).text(l.label, M + 12, y, { width: 230, lineBreak: false });
+    doc.font('body').fontSize(8.5).fillColor(C.muted).text('Not received yet, not counted below', M + 12, y + 15, { width: 230, lineBreak: false });
+    doc.roundedRect(c1, y - 2, 40, 16, 8).fill('#fbf0d9');
+    doc.font('semi').fontSize(8).fillColor('#8a5800').text('Due', c1, y + 2, { width: 40, align: 'center', lineBreak: false });
+    doc.font('body').fontSize(10.5).fillColor(C.muted).text(rupees(l.amountPaise), c2, y, { width: aw, align: 'right', lineBreak: false });
+    y += 37;
+    doc.moveTo(M, y - 9).lineTo(right, y - 9).lineWidth(0.6).stroke(C.line);
+  }
 
-  if (r.depositNote) {
-    doc.font('body').fontSize(9).fillColor(C.muted).text(r.depositNote, M, doc.y, { width: CW });
-    doc.moveDown(0.6);
+  // ---- Totals
+  const tx = M + CW - 250;
+  const sumRow = (k: string, v: string, vColor: string = C.ink) => {
+    doc.font('body').fontSize(9.5).fillColor(C.muted).text(k, tx, y, { lineBreak: false });
+    doc.font('semi').fontSize(9.5).fillColor(vColor).text(v, tx, y, { width: 238, align: 'right', lineBreak: false });
+    y += 18;
+  };
+  y += 2;
+  sumRow('Subtotal', rupees(r.totalPaise));
+  sumRow('Quickett Rentals fee', '₹0 (free)', C.teal);
+  y += 4;
+  doc.roundedRect(tx - 12, y, 262, 42, 10).fill(C.purple);
+  doc.font('semi').fontSize(10.5).fillColor('#ffffff').text('Total paid', tx, y + 14, { lineBreak: false });
+  doc.font('bold').fontSize(16).fillColor('#ffffff').text(rupees(r.totalPaise), tx, y + 11, { width: 238, align: 'right', lineBreak: false });
+  y += 56;
+
+  // ---- Notes
+  const notes = [
+    `${r.confirmedBy} confirmed in the Quickett Rentals app that this money reached them.`,
+    ...(r.depositNote ? [r.depositNote] : []),
+    'The rental agreement for this booking is in the app, under the rental.',
+  ];
+  doc.roundedRect(M, y, CW, 18 + notes.length * 17, 10).fill(C.sand);
+  let ny = y + 12;
+  for (const n of notes) {
+    tick(doc, M + 14, ny + 2, 7, C.teal);
+    doc.font('body').fontSize(8.8).fillColor(C.ink).text(n, M + 30, ny, { width: CW - 44, lineBreak: false, ellipsis: true });
+    ny += 17;
   }
-  doc.font('body').fontSize(9).fillColor(C.ink).text(
-    'The lister confirmed in the Quickett Rentals app that this money reached them. The rental agreement for this booking is available in the app.',
-    M, doc.y, { width: CW, lineGap: 1.5 },
-  );
+  y += 18 + notes.length * 17 + 16;
+
+  // ---- Sign-off, one line (only when it fits above the footer)
+  if (y + 20 < doc.page.height - M - 34) {
+    doc.font('script').fontSize(14).fillColor(C.purple).text('Thank you for renting with Quickett', M, y, { lineBreak: false });
+    doc.font('body').fontSize(8.5).fillColor(C.muted).text('Questions? Write to us from Help in the app.', M, y + 5, { width: CW, align: 'right', lineBreak: false });
+  }
 
   footer(doc, r.company, 'Paid directly to the lister. Quickett Rentals did not collect or hold this money and charges no fee on it. This is a payment receipt, not a tax invoice.');
   return toBuffer(doc);
