@@ -1,0 +1,6 @@
+# Old commits only: a made-up admin password in a test, removed in dd02882
+# (tests now make their passwords at random). Never a real credential.
+fff9504fc1a7cceeacfc36e8a1cba3ca5e13c9f0:backend/test/admin-auth.test.ts:generic-api-key:156
+fff9504fc1a7cceeacfc36e8a1cba3ca5e13c9f0:backend/test/admin-auth.test.ts:generic-api-key:158
+5b0633bcd8db01563c7c64df039881c714b43507:backend/test/admin-auth.test.ts:generic-api-key:156
+5b0633bcd8db01563c7c64df039881c714b43507:backend/test/admin-auth.test.ts:generic-api-key:158
