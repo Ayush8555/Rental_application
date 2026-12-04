@@ -2,7 +2,7 @@ import { randomInt, randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import type { FastifyInstance } from 'fastify';
 import type { Deps } from '../deps.ts';
-import { ACCESS_TTL_SEC, currentUser, makeAppCheckGuard, requireUser, signAccessToken } from '../plugins/auth.ts';
+import { ACCESS_TTL_SEC, currentUser, makeAppCheckGuard, requireDevice, requireUser, signAccessToken } from '../plugins/auth.ts';
 import { enforceLimit } from '../plugins/limits.ts';
 import { hmac, safeEqual } from '../lib/crypto.ts';
 import { AppError, badRequest, tooMany, unauthorized } from '../lib/errors.ts';
@@ -136,6 +136,7 @@ export default async function authRoutes(app: FastifyInstance, deps: Deps) {
   });
 
   app.post('/auth/otp/verify', { preHandler: appCheck }, async (req) => {
+    requireDevice(req);
     await enforceLimit(deps, 'auth-ip', req.ip, deps.env.RATE_LIMIT_AUTH_IP_PER_MIN, 60);
     await enforceLimit(deps, 'auth-dev', req.deviceId, deps.env.RATE_LIMIT_AUTH_DEVICE_PER_MIN, 60);
     const { phone, code } = parse(otpVerifyBody, req.body);
@@ -160,6 +161,7 @@ export default async function authRoutes(app: FastifyInstance, deps: Deps) {
 
   // ---------------------------------------------------------------- Truecaller 1-tap
   app.post('/auth/truecaller', { preHandler: appCheck }, async (req) => {
+    requireDevice(req);
     await enforceLimit(deps, 'auth-ip', req.ip, deps.env.RATE_LIMIT_AUTH_IP_PER_MIN, 60);
     await enforceLimit(deps, 'auth-dev', req.deviceId, deps.env.RATE_LIMIT_AUTH_DEVICE_PER_MIN, 60);
     const body = parse(truecallerBody, req.body);
@@ -171,6 +173,7 @@ export default async function authRoutes(app: FastifyInstance, deps: Deps) {
   });
 
   app.post('/auth/truecaller/number', { preHandler: appCheck }, async (req) => {
+    requireDevice(req);
     await enforceLimit(deps, 'auth-ip', req.ip, deps.env.RATE_LIMIT_AUTH_IP_PER_MIN, 60);
     await enforceLimit(deps, 'auth-dev', req.deviceId, deps.env.RATE_LIMIT_AUTH_DEVICE_PER_MIN, 60);
     const body = parse(truecallerNumberBody, req.body);
@@ -182,6 +185,7 @@ export default async function authRoutes(app: FastifyInstance, deps: Deps) {
   });
 
   app.post('/auth/refresh', async (req) => {
+    const deviceId = requireDevice(req);
     await enforceLimit(deps, 'refresh-ip', req.ip, 30, 60);
     const { refreshToken } = parse(refreshBody, req.body);
     const hash = hashRefresh(deps, refreshToken);
@@ -202,12 +206,13 @@ export default async function authRoutes(app: FastifyInstance, deps: Deps) {
     if (session.user.status !== 'ACTIVE') throw unauthorized('Please sign in again', 'SESSION_EXPIRED');
     // A refresh token works only from the phone it was issued to (the app always
     // sends X-Device-Id). A copied token used elsewhere is refused.
-    if (session.deviceId && req.deviceId !== session.deviceId) {
+    // Old sessions made without a device id cannot be refreshed at all.
+    if (!session.deviceId || deviceId !== session.deviceId) {
       req.log.warn({ userId: session.userId }, 'refresh from a different device refused');
       throw unauthorized('Please sign in again', 'SESSION_EXPIRED');
     }
 
-    const tokens = await issueSession(deps, session.userId, session.deviceId ?? req.deviceId, req.appVersion, session.familyId);
+    const tokens = await issueSession(deps, session.userId, session.deviceId, req.appVersion, session.familyId);
     // Only one of two parallel refreshes may win.
     const won = await deps.db.session.updateMany({
       where: { id: session.id, replacedById: null, revokedAt: null },

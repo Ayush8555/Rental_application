@@ -1,3 +1,4 @@
+import { isIP } from 'node:net';
 import { z } from 'zod';
 
 const bool = z
@@ -22,6 +23,25 @@ const trustProxy = z
 
 /** Allow-list entries that let the whole internet in. */
 export const OPEN_TO_ALL = new Set(['0.0.0.0/0', '::/0', '0.0.0.0', '::', '*']);
+
+/**
+ * True when an allow-list entry is not a valid IP/CIDR, or covers too much of
+ * the internet to count as an office or VPN range: IPv4 wider than /16 or IPv6
+ * wider than /32. Splitting the internet into halves ("0.0.0.0/1,128.0.0.0/1")
+ * is caught too, because each half is far wider than that.
+ */
+export function tooBroadEntry(entry: string): boolean {
+  const [addr = '', bits, extra] = entry.split('/');
+  if (extra !== undefined) return true;
+  const v = isIP(addr);
+  if (v !== 4 && v !== 6) return true;
+  if (v === 4 && (addr === '0.0.0.0')) return true;
+  if (v === 6 && /^[0:]+$/.test(addr)) return true;
+  if (bits === undefined) return false;
+  if (!/^\d{1,3}$/.test(bits)) return true;
+  const n = Number(bits);
+  return v === 4 ? n < 16 || n > 32 : n < 32 || n > 128;
+}
 
 const schema = z
   .object({
@@ -161,6 +181,8 @@ const schema = z
       const allow = env.ADMIN_IP_ALLOWLIST.split(',').map((x) => x.trim()).filter(Boolean);
       if (!allow.length || allow.some((x) => OPEN_TO_ALL.has(x))) {
         ctx.addIssue({ code: 'custom', path: ['ADMIN_IP_ALLOWLIST'], message: 'list the office/VPN addresses that may use the admin panel' });
+      } else if (allow.some(tooBroadEntry)) {
+        ctx.addIssue({ code: 'custom', path: ['ADMIN_IP_ALLOWLIST'], message: 'each entry must be an IP or a CIDR no wider than /16 (IPv4) or /32 (IPv6)' });
       }
       if (!env.APP_CHECK_ENFORCE) {
         ctx.addIssue({ code: 'custom', path: ['APP_CHECK_ENFORCE'], message: 'must be true in production' });

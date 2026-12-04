@@ -261,7 +261,8 @@ describe('forgot password', () => {
   it('OTP + new password: old password dies, every old session is signed out, lock is cleared, user is told', async () => {
     const s = await login(ctx);
     const phone = s.phone.slice(-10);
-    const second = await signin(phone);
+    const secondDevice = newDevice();
+    const second = await signin(phone, TEST_PASSWORD, secondDevice);
     for (let i = 0; i < 5; i++) await signin(phone, `wrong#pass${i}`); // locked now
     expect((await signin(phone)).status).toBe(429);
 
@@ -270,7 +271,7 @@ describe('forgot password', () => {
     expect(r.body.accessToken).toBeTruthy();
 
     expect((await ctx.http().get('/me').set(s.auth)).status).toBe(401);
-    expect((await ctx.http().post('/auth/refresh').send({ refreshToken: second.body.refreshToken })).status).toBe(401);
+    expect((await ctx.http().post('/auth/refresh').set('x-device-id', secondDevice).send({ refreshToken: second.body.refreshToken })).status).toBe(401);
     expect((await signin(phone)).body.error.code).toBe('BAD_LOGIN');
     expect((await signin(phone, 'brand#new99')).status).toBe(200);
     const note = await ctx.deps.db.notification.findFirst({ where: { userId: s.userId, type: 'PASSWORD_CHANGED' } });

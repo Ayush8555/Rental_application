@@ -1,4 +1,4 @@
-import { removeMobileNumbers } from './phone-guard.ts';
+import { removeMobileNumbers, stripInvisible } from './phone-guard.ts';
 
 // Keeps contact details out of listing text. People try to dodge the
 // "contact through the app" flow by writing numbers in creative ways, so the
@@ -23,8 +23,9 @@ export interface CleanResult {
   removed: boolean;
 }
 
+// Also drops invisible and bidi characters (a second line of defence; parse() removes them first).
 export function stripHtml(input: string): string {
-  return input.replace(HTML_TAG, '').replace(/[<>]/g, '');
+  return stripInvisible(input).replace(HTML_TAG, '').replace(/[<>]/g, '');
 }
 
 export function cleanListingText(input: string): CleanResult {

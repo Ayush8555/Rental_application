@@ -6,11 +6,22 @@ import { scamHits } from '../lib/text-filter.ts';
 // They never reject anything on their own.
 export async function moderationFlags(
   db: Db,
-  input: { userId: string; cityId: string; categoryId: string; title: string; description: string; minRentPaise: number; dhashes: string[]; listingId?: string },
+  input: {
+    userId: string;
+    cityId: string;
+    categoryId: string;
+    title: string;
+    description: string;
+    minRentPaise: number;
+    dhashes: string[];
+    listingId?: string;
+    /** The category's extra fields (brand, model...): their text is checked like the description. */
+    extra?: unknown;
+  },
 ): Promise<string[]> {
   const flags: string[] = [];
 
-  if (scamHits(`${input.title}\n${input.description}`).length) flags.push('SCAM_WORDS');
+  if (scamHits(`${input.title}\n${input.description}\n${extraText(input.extra)}`).length) flags.push('SCAM_WORDS');
 
   // Price outlier: compare with the middle price of the same category in the
   // same city. Needs a few samples to mean anything.
@@ -39,4 +50,12 @@ export async function moderationFlags(
   }
 
   return flags;
+}
+
+/** The text values of a listing's extra fields, one per line. */
+export function extraText(extra: unknown): string {
+  if (!extra || typeof extra !== 'object' || Array.isArray(extra)) return '';
+  return Object.values(extra as Record<string, unknown>)
+    .filter((v): v is string => typeof v === 'string')
+    .join('\n');
 }

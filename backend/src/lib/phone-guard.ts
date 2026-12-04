@@ -39,7 +39,21 @@ function enclosedDigits(cp: number): string | null {
 }
 
 // Invisible characters people put between digits, and the keycap parts of 1️⃣.
-const DROP = new Set([0x00ad, 0x034f, 0x180e, 0x200b, 0x200c, 0x200d, 0x2060, 0x2061, 0x2062, 0x2063, 0x2064, 0xfe0e, 0xfe0f, 0xfeff, 0x20e3]);
+// Every format character (\p{Cf}: zero-width spaces and joiners, bidi controls
+// such as U+202E that make "0123456789" DISPLAY as "9876543210") and the
+// Hangul fillers, which are letters that draw nothing.
+const DROP = new Set([0x034f, 0x180b, 0x180c, 0x180d, 0xfe0e, 0xfe0f, 0x20e3, 0x3164, 0x115f, 0x1160, 0xffa0]);
+const FORMAT = /\p{Cf}/u;
+const isDropped = (cp: number) => DROP.has(cp) || FORMAT.test(String.fromCodePoint(cp));
+
+/**
+ * Removes characters that draw nothing or reorder text (bidi controls, zero
+ * width spaces, Hangul fillers, soft hyphen...) from text a person typed.
+ * Zero-width joiner and non-joiner are kept: Indian scripts and emoji need them
+ * to draw correctly, and they cannot reorder or hide text.
+ */
+const INVISIBLE = /(?![\u200c\u200d])[\p{Cf}\u034f\u180b-\u180d\u3164\u115f\u1160\uffa0]/gu;
+export const stripInvisible = (text: string) => text.replace(INVISIBLE, '');
 
 // Cyrillic and Greek letters that look like Latin ones ("ninе" with a Cyrillic е).
 const LOOKALIKE: Record<string, string> = {
@@ -50,20 +64,51 @@ const LOOKALIKE: Record<string, string> = {
 
 // ---------------------------------------------------------------- number words
 
-const WORDS: Record<string, string> = {
-  zero: '0', oh: '0', one: '1', two: '2', three: '3', four: '4', five: '5', six: '6', seven: '7', eight: '8', nine: '9',
-  shunya: '0', sunya: '0', shoonya: '0', ek: '1', do: '2', teen: '3', tin: '3', char: '4', chaar: '4', chār: '4', paanch: '5', panch: '5', panj: '5',
-  chhe: '6', chhah: '6', chah: '6', che: '6', saat: '7', sat: '7', aath: '8', ath: '8', aat: '8', nau: '9', no: '9', nao: '9',
+// Words that almost never mean anything else in chat: always read as digits.
+const STRONG: Record<string, string> = {
+  // English
+  zero: '0', one: '1', two: '2', three: '3', four: '4', five: '5', six: '6', seven: '7', eight: '8', nine: '9',
+  // Hindi / Hinglish
+  shunya: '0', sunya: '0', shoonya: '0', ek: '1', teen: '3', char: '4', chaar: '4', chār: '4', paanch: '5', panch: '5', panj: '5',
+  chhe: '6', chhah: '6', chah: '6', saat: '7', aath: '8', nau: '9', nao: '9',
+  // Marathi
+  don: '2', saha: '6', pach: '5', nou: '9',
+  // Bengali
+  shunyo: '0', shunno: '0', dui: '2', chhoy: '6', choy: '6', noy: '9', aat: '8',
+  // Gujarati
+  tran: '3', chha: '6', nav: '9', aanth: '8',
+  // Punjabi
+  sifar: '0', ikk: '1', tinn: '3', satt: '7', atth: '8',
+  // Tamil
+  poojyam: '0', pujyam: '0', onru: '1', ondru: '1', onnu: '1', irandu: '2', rendu: '2', randu: '2', moonru: '3', munru: '3', moonu: '3', moonnu: '3',
+  naangu: '4', nalu: '4', naalu: '4', ainthu: '5', anju: '5', anchu: '5', aaru: '6', ezhu: '7', elu: '7', ettu: '8', onbathu: '9', ombodu: '9', onpathu: '9',
+  // Telugu / Kannada
+  sunna: '0', sonne: '0', okati: '1', ondu: '1', eradu: '2', moodu: '3', mudu: '3', mooru: '3', naalugu: '4', nalugu: '4', naalku: '4',
+  aidu: '5', edu: '7', enimidi: '8', entu: '8', tommidi: '9', ombattu: '9',
+  // Devanagari
   शून्य: '0', सुन्न: '0', जीरो: '0', ज़ीरो: '0', एक: '1', दो: '2', तीन: '3', चार: '4', पांच: '5', पाँच: '5', छह: '6', छः: '6', छे: '6', छै: '6',
-  सात: '7', आठ: '8', नौ: '9', नो: '9',
+  सात: '7', आठ: '8', नौ: '9', नो: '9', दोन: '2', सहा: '6', पाच: '5',
 };
+// Ordinary words that are also number words or sound like one ("I ate for two
+// days"). Read as digits only inside a run of 3 or more number words, so a
+// normal sentence keeps its meaning.
+const WEAK: Record<string, string> = {
+  oh: '0', o: '0', won: '1', to: '2', too: '2', tu: '2', do: '2', be: '2', tree: '3', tin: '3', for: '4', fore: '4', sex: '6', che: '6',
+  sat: '7', ate: '8', ath: '8', no: '9', nain: '9', sifr: '0',
+};
+const WORDS: Record<string, string> = { ...WEAK, ...STRONG };
 const REPEAT: Record<string, number> = { double: 2, dabal: 2, dubal: 2, triple: 3, tripal: 3, डबल: 2, ट्रिपल: 3 };
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const byLength = (a: string, b: string) => b.length - a.length;
 const WORD_ALT = Object.keys(WORDS).sort(byLength).map(escapeRe).join('|');
-// Words may be glued together ("nineeightseven") but not be part of a longer word ("someone").
-const WORD_RUN_RE = new RegExp(`(?<![\\p{L}\\p{M}])(?:${WORD_ALT})+(?![\\p{L}\\p{M}])`, 'giu');
+// One token: number words glued together ("nineeightseven"), not part of a longer word ("someone").
+const TOKEN = `(?<![\\p{L}\\p{M}])(?:${WORD_ALT})+(?![\\p{L}\\p{M}])`;
+// A run of tokens with spaces, punctuation or emoji between them.
+const WORD_RUN_RE = new RegExp(`${TOKEN}(?:[\\s\\p{P}\\p{S}]{1,6}${TOKEN})*`, 'giu');
 const WORD_ONE_RE = new RegExp(WORD_ALT, 'giu');
+const lookup = (table: Record<string, string>, w: string) => table[w.toLowerCase()] ?? table[w];
+// "n i n e e i g h t": three or more single letters with gaps are read as one word.
+const SPACED_LETTERS_RE = /(?<![\p{L}\p{M}])\p{L}(?:[\s.\-_,*]+\p{L}(?![\p{L}\p{M}])){2,}/gu;
 const REPEAT_RE = new RegExp(`(?<![\\p{L}\\p{M}])(${Object.keys(REPEAT).map(escapeRe).join('|')})[\\s\\-_.]*(\\d)`, 'giu');
 
 // ---------------------------------------------------------------- normalise with a position map
@@ -94,7 +139,7 @@ function normaliseWithMap(input: string): Norm {
   while (i < input.length) {
     const cp = input.codePointAt(i)!;
     const len = cp > 0xffff ? 2 : 1;
-    if (!DROP.has(cp)) {
+    if (!isDropped(cp)) {
       const dv = decimalValue(cp);
       if (dv !== null) push(String(dv), i, i + len);
       else {
@@ -108,8 +153,17 @@ function normaliseWithMap(input: string): Norm {
   }
   let n: Norm = { text: chars.join(''), from, to };
 
-  // Number words to digits.
-  n = replaceMapped(n, WORD_RUN_RE, (m) => m.replace(WORD_ONE_RE, (w) => WORDS[w.toLowerCase()] ?? WORDS[w] ?? w));
+  // Spaced-out letters joined back up.
+  n = replaceMapped(n, SPACED_LETTERS_RE, (m) => m.replace(/[^\p{L}]/gu, ''));
+  // Number words to digits: strong words always, weak ones only in a run of 3+.
+  n = replaceMapped(n, WORD_RUN_RE, (m) => {
+    const many = (m.match(WORD_ONE_RE) ?? []).length >= 3;
+    return m.replace(new RegExp(TOKEN, 'giu'), (tok) => {
+      const words = tok.match(WORD_ONE_RE) ?? [];
+      if (!many && words.some((w) => lookup(STRONG, w) === undefined)) return tok;
+      return words.map((w) => lookup(WORDS, w) ?? w).join('');
+    });
+  });
   // "double 9" -> "99".
   n = replaceMapped(n, REPEAT_RE, (_m, word: string, d: string) => d.repeat(REPEAT[word.toLowerCase()] ?? REPEAT[word] ?? 1));
 
@@ -171,20 +225,32 @@ export function normaliseDigits(text: string): string {
 // forms cannot be used to hide part of a number.
 const DATE_RE = /(?<!\d)(?:(?:0?[1-9]|[12]\d|3[01])[/.-](?:0?[1-9]|1[0-2])[/.-]20[2-3]\d|20[2-3]\d-(?:0?[1-9]|1[0-2])-(?:0?[1-9]|[12]\d|3[01]))(?!\d)/g;
 
-// Between two parts of a number we accept: up to 12 characters with no letters
-// (spaces, dots, commas, slashes, emoji, new lines between messages), or a short
-// word of up to 4 letters ("then", "aur", "a", "x") within 6 characters. Longer
-// text in between ("per day for") means the digits are unrelated.
-const LETTER = /[\p{L}\p{M}]/gu;
-// Marks where one chat message ends and the next begins (a private-use
-// character). Across that break a few more words are allowed ("my number is
-// 98765" … "and the rest 43210"), still only one join per break.
+// Between two parts of a number we accept:
+// - anything without letters (spaces, dots, slashes, emoji, symbols), however long;
+// - one short word of up to 4 letters ("then", "aur", "a", "x");
+// - only "joining" words ("second half is", "and the rest", "baaki");
+// - at most 12 letters across the break between two chat messages.
+// Gaps are measured in letters (code points), after spaces, punctuation,
+// symbols and emoji are dropped. Other text in between ("per day for") means
+// the digits are unrelated.
+const LETTERS = /[\p{L}\p{M}]+/gu;
+const JOINERS = new Set([
+  'first', 'second', 'third', 'half', 'part', 'parts', 'rest', 'remaining', 'last', 'next', 'then', 'and', 'is', 'are', 'the', 'my', 'of',
+  'other', 'digits', 'digit', 'number', 'num', 'no', 'nos', 'continued', 'cont', 'plus',
+  'start', 'starts', 'starting', 'end', 'ends', 'ending', 'with', 'after', 'that',
+  'aur', 'or', 'baki', 'baaki', 'phir', 'fir', 'hai', 'hain', 'ke', 'ka', 'ki', 'baad', 'aage', 'pehla', 'pehle', 'dusra', 'doosra', 'aadha', 'adha',
+]);
+// Marks where one chat message ends and the next begins (a private-use character).
 const MSG_BREAK = '\uE000';
 function joinable(gap: string) {
-  const letters = gap.match(LETTER)?.length ?? 0;
-  if (gap.includes(MSG_BREAK)) return letters <= 12 && gap.length <= 30;
-  if (letters === 0) return gap.length <= 12;
-  return letters <= 4 && gap.length <= 6;
+  const words = gap.match(LETTERS) ?? [];
+  const letters = words.reduce((n, w) => n + [...w].length, 0);
+  if (letters === 0) return true;
+  if (words.length === 1 && letters <= 4) return true;
+  if (words.length <= 6 && words.every((w) => JOINERS.has(w.toLowerCase()))) return true;
+  // Across messages only a few letters may sit between digit groups ("ok",
+  // "then"), so normal chats that mention a few small numbers are not joined.
+  return gap.includes(MSG_BREAK) && letters <= 4;
 }
 
 const MOBILE_EXACT = /^(?:91|0)?[6-9]\d{9}$/;
@@ -200,6 +266,34 @@ interface Run {
 export function findMobileSpans(input: string): Array<[number, number]> {
   const n = normaliseWithMap(input);
   const t = n.text.replace(DATE_RE, (m) => ' '.repeat(m.length));
+  const spans = spansIn(t, n.from, n.to);
+  // The same number written backwards ("0123456789", often shown the right way
+  // round with a right-to-left mark): read the text from the end too.
+  const last = t.length - 1;
+  // Reversed text with the maps reversed and swapped: a span found there comes
+  // back as [end, start] of the original text.
+  const rev = t.split('').reverse().join('');
+  const back = spansIn(rev, n.to.map((_, k) => n.to[last - k]!), n.from.map((_, k) => n.from[last - k]!));
+  for (const [a, b] of back) {
+    const s0 = Math.min(a, b);
+    const s1 = Math.max(a, b);
+    if (!spans.some(([x, y]) => x <= s0 && y >= s1)) spans.push([s0, s1]);
+  }
+  return mergeSpans(spans);
+}
+
+function mergeSpans(spans: Array<[number, number]>): Array<[number, number]> {
+  const sorted = [...spans].sort((x, y) => x[0] - y[0]);
+  const out: Array<[number, number]> = [];
+  for (const sp of sorted) {
+    const prev = out[out.length - 1];
+    if (prev && sp[0] <= prev[1]) prev[1] = Math.max(prev[1], sp[1]);
+    else out.push([sp[0], sp[1]]);
+  }
+  return out;
+}
+
+function spansIn(t: string, from: number[], to: number[]): Array<[number, number]> {
   const runs: Run[] = [];
   for (const m of t.matchAll(/\d+/g)) runs.push({ digits: m[0], start: m.index, end: m.index + m[0].length });
 
@@ -223,7 +317,7 @@ export function findMobileSpans(input: string): Array<[number, number]> {
       if (hitEnd < 0 && MOBILE_EXACT.test(runs[i]!.digits)) hitEnd = i;
     }
     if (hitEnd >= 0) {
-      spans.push([n.from[runs[i]!.start]!, n.to[runs[hitEnd]!.end - 1]!]);
+      spans.push([from[runs[i]!.start]!, to[runs[hitEnd]!.end - 1]!]);
       i = hitEnd + 1;
     } else i++;
   }
@@ -255,6 +349,17 @@ export function removeMobileNumbers(text: string, replacement = '[number removed
   }
   return { text: out, removed: true };
 }
+
+// Money ("₹1,500", "Rs. 2000", "INR 900") is not a contact detail.
+const MONEY_RE = /(?:₹|\brs\.?|\binr)\s*\d[\d,]*(?:\.\d+)?/giu;
+
+/**
+ * Digits that could be part of a phone number: look-alikes and number words
+ * turned into digits, full dates and money amounts left out. Short free text
+ * (item requests, payout names) with 7 or more is refused as a likely number.
+ */
+export const contactDigitCount = (text: string) =>
+  (normaliseDigits(text).replace(DATE_RE, ' ').replace(MONEY_RE, ' ').match(/\d/g) ?? []).length;
 
 /** Digits in the text once look-alikes and number words are turned into digits. */
 export const digitCount = (text: string) => (normaliseDigits(text).match(/\d/g) ?? []).length;

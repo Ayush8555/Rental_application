@@ -20,8 +20,9 @@ Do this once per server (staging and production), Ubuntu LTS, India region.
      `rentnook_app` with the password from `pg_app_password` (see postgres/roles.sql).
    - Admin access: set `ADMIN_ALLOW_IPS` in `infra/.env` (space separated CIDRs, used by
      Caddy for the admin site and for `/admin/*` on the API host) and the same addresses in
-     `ADMIN_IP_ALLOWLIST` in `api.env` (comma separated). Compose and the API refuse to
-     start without them; never use `0.0.0.0/0` or `::/0`.
+     `ADMIN_IP_ALLOWLIST` in `infra/.env` (comma separated; compose passes it to the API).
+     Compose and the API refuse to start without them; never use `0.0.0.0/0` or `::/0`.
+     In production the API also refuses any entry wider than /16 (IPv4) or /32 (IPv6).
    - `TRUST_PROXY` is `1` in compose (Caddy is the only hop). Do not put another proxy or
      CDN in front without changing it to that proxy's hop count or address.
    - The admin panel is served only by Caddy from `/srv/admin` (built into the edge image).

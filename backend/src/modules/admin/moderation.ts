@@ -14,6 +14,7 @@ import { listingCapacity, lockCapacity } from '../subscription-state.ts';
 // Hide reasons an admin may undo with "restore" (moderation and reports; null for old rows).
 const RESTORABLE = new Set(['ADMIN', 'MODERATION', 'REPORTS', '']);
 import { revokeAllSessions } from '../auth.ts';
+import { closeRentalsInTx, tellRentalsCancelled } from '../rentals.ts';
 import { idParams, pageQuery, paging, reason } from './common.ts';
 
 const listQuery = z
@@ -32,15 +33,20 @@ const actionBody = z
 
 export async function blockUser(deps: Deps, userId: string, why: string, actor: ReturnType<typeof actorOf>) {
   const before = await deps.db.user.findUniqueOrThrow({ where: { id: userId } });
-  await deps.db.$transaction(async (tx) => {
+  const cancelled = await deps.db.$transaction(async (tx) => {
     await tx.user.update({ where: { id: userId }, data: { status: 'BLOCKED', blockReason: why } });
+    // Rentals not handed over yet are cancelled (the other person must not meet a
+    // blocked account); handed-over ones keep running without the pickup point.
+    const closed = await closeRentalsInTx(tx, userId, null, userId);
     await tx.listing.updateMany({ where: { userId, status: { in: ['LIVE', 'REVIEW', 'RENTED_OUT'] } }, data: { status: 'HIDDEN', hiddenReason: 'BLOCKED' } });
     // Revoke now: the next request from any of their phones gets 401.
     await revokeAllSessions(tx, userId);
     await tx.deviceToken.deleteMany({ where: { userId } });
-    await audit(tx, actor, 'user.block', 'User', userId, { status: before.status }, { status: 'BLOCKED', reason: why });
+    await audit(tx, actor, 'user.block', 'User', userId, { status: before.status }, { status: 'BLOCKED', reason: why, rentalsCancelled: closed.length });
+    return closed;
   });
   await deps.chatHub.kickEverywhere(userId);
+  await tellRentalsCancelled(deps, cancelled);
 }
 
 export default async function adminModerationRoutes(app: FastifyInstance, deps: Deps) {

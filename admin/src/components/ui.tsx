@@ -41,10 +41,10 @@ export const Input = (p: ComponentProps<'input'>) => <input {...p} className={['
 export const Select = (p: ComponentProps<'select'>) => <select {...p} className={['select', p.className].filter(Boolean).join(' ')} />;
 export const Textarea = (p: ComponentProps<'textarea'>) => <textarea {...p} className={['textarea', p.className].filter(Boolean).join(' ')} />;
 
-export function Checkbox({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
+export function Checkbox({ label, checked, onChange, disabled }: { label: string; checked: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
   return (
     <label className="checkbox">
-      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      <input type="checkbox" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
       {label}
     </label>
   );

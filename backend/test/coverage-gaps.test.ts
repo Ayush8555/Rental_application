@@ -9,7 +9,7 @@ import { cleanListingText, scamHits } from '../src/lib/text-filter.ts';
 import { addDays } from '../src/lib/time.ts';
 import { render } from '../src/services/notify.ts';
 import { decrypt, encrypt } from '../src/lib/crypto.ts';
-import { adminLogin, closeCtx, giveActivePlan, login, loginWithProfile, makeListing, makePlan, makeUserDirect, resetDb, seedBasics, setPaidPlans, setupCtx, stepUp, type AdminSessionInfo, type Ctx } from './helpers.ts';
+import { adminLogin, closeCtx, giveActivePlan, login, loginWithProfile, makeListing, makePlan, makeUserDirect, resetDb, seedBasics, setPaidPlans, setReview, setupCtx, stepUp, type AdminSessionInfo, type Ctx } from './helpers.ts';
 
 let ctx: Ctx;
 let base: Awaited<ReturnType<typeof seedBasics>>;
@@ -138,7 +138,8 @@ describe('catalogue and settings', () => {
 
     const settings = await ctx.http().get('/admin/settings').set(admin.headers);
     expect(settings.body.canEditAll).toBe(false);
-    expect((await ctx.http().put('/admin/settings/moderation').set(admin.headers).send({ reviewNewItems: true })).status).toBe(200);
+    // R2-09: review on/off is a Super admin setting now.
+    expect((await ctx.http().put('/admin/settings/moderation').set(admin.headers).send({ reviewNewItems: true })).status).toBe(403);
     expect((await ctx.http().put('/admin/settings/limits').set(admin.headers).send({})).status).toBe(403);
   });
 
@@ -160,7 +161,7 @@ describe('catalogue and settings', () => {
   });
 
   it('moderation switch sends new items to the review queue', async () => {
-    await ctx.http().put('/admin/settings/moderation').set(admin.headers).send({ reviewNewItems: true });
+    await setReview(ctx.deps, true);
     const s = await loginWithProfile(ctx, base.city.id);
     await giveActivePlan(ctx.deps, s.userId);
     const img = await ctx.deps.db.upload.create({ data: { userId: s.userId, purpose: 'listing', rawKey: 'raw/listing/aa', finalKey: 'listing/aa.webp', status: 'READY', width: 1, height: 1, hash: 'h', dhash: 'ffffffffffffffff', expiresAt: addDays(new Date(), 1) } });

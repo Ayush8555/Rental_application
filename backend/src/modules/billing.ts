@@ -183,6 +183,8 @@ export async function startBoost(tx: Tx, boostId: string, now = new Date()) {
 async function rewardReferral(tx: Tx, refereeId: string, now: Date) {
   const ref = await tx.referral.findUnique({ where: { refereeId } });
   if (!ref || ref.status !== 'PENDING') return null;
+  // Monthly reward cap per referrer: counted under a lock so two approvals at once cannot both pass it.
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`ref-reward:${ref.referrerId}`}))`;
   const settings = await getSetting(tx as unknown as Deps['db'], 'limits');
   const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
   const thisMonth = await tx.referral.count({ where: { referrerId: ref.referrerId, status: 'REWARDED', rewardedAt: { gte: monthStart } } });

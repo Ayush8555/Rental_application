@@ -2,7 +2,7 @@ import { randomInt } from 'node:crypto';
 import { authenticator } from 'otplib';
 import QRCode from 'qrcode';
 import { z } from 'zod';
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { Deps } from '../../deps.ts';
 import {
   actorOf,
@@ -17,6 +17,7 @@ import { decrypt, encrypt, sha256 } from '../../lib/crypto.ts';
 import { AppError, badRequest, forbidden, notFound, unauthorized } from '../../lib/errors.ts';
 import { randomToken } from '../../lib/ids.ts';
 import { parse } from '../../lib/validate.ts';
+import { withLock } from '../../lib/locks.ts';
 import { audit } from '../../services/audit.ts';
 import { hit } from '../../services/redis.ts';
 import { burnTime, hashPassword, passwordProblem, verifyPassword } from './passwords.ts';
@@ -64,9 +65,20 @@ export default async function adminAuthRoutes(app: FastifyInstance, deps: Deps) 
     return Number(pair ?? 0) >= IP_EMAIL_FAILS || Number(all ?? 0) >= IP_FAILS;
   }
 
-  async function registerFailure(email: string, adminId: string | null, ip: string) {
+  // A trusted place: this admin has finished 2-step sign-in before from this
+  // same IP address and browser. The account lock does not apply there and its
+  // typos do not count towards it (the per-IP limits still do), so an attacker
+  // elsewhere cannot lock the admin out of their own office computer.
+  async function trustedPlace(adminId: string | null, req: FastifyRequest) {
+    if (!adminId) return false;
+    const ua = req.headers['user-agent']?.slice(0, 300) ?? null;
+    return (await deps.db.adminSession.count({ where: { adminId, mfaPassed: true, ip: req.ip, userAgent: ua } })) > 0;
+  }
+
+  async function registerFailure(email: string, adminId: string | null, ip: string, trusted = false) {
     await hit(deps.redis, ipEmailKey(ip, email), LOCK_SEC);
     await hit(deps.redis, ipKey(ip), LOCK_SEC);
+    if (trusted) return Number((await deps.redis.get(failKey(email))) ?? 0);
     const n = await hit(deps.redis, failKey(email), LOCK_SEC);
     if (n >= LOCK_AFTER) {
       await deps.redis.set(lockKey(email), '1', 'EX', LOCK_SEC);
@@ -95,7 +107,9 @@ export default async function adminAuthRoutes(app: FastifyInstance, deps: Deps) 
   app.post('/admin/auth/login', async (req, reply) => {
     const body = parse(loginBody, req.body);
     if (await ipBlocked(req.ip, body.email)) throw tooManyFromHere();
-    if (await isLocked(body.email)) {
+    const admin = await deps.db.admin.findUnique({ where: { email: body.email } });
+    const trusted = await trustedPlace(admin?.id ?? null, req);
+    if (!trusted && (await isLocked(body.email))) {
       throw locked();
     }
     const fails = Number((await deps.redis.get(failKey(body.email))) ?? 0);
@@ -104,10 +118,9 @@ export default async function adminAuthRoutes(app: FastifyInstance, deps: Deps) 
       if (!ok) throw badRequest('Please complete the check below', 'CAPTCHA_REQUIRED', { captchaRequired: true });
     }
 
-    const admin = await deps.db.admin.findUnique({ where: { email: body.email } });
     const passOk = admin?.passwordHash ? await verifyPassword(admin.passwordHash, body.password) : (await burnTime(body.password), false);
     if (!admin || !passOk || admin.disabledAt) {
-      const n = await registerFailure(body.email, admin?.id ?? null, req.ip);
+      const n = await registerFailure(body.email, admin?.id ?? null, req.ip, trusted);
       throw new AppError(401, 'BAD_LOGIN', GENERIC, { captchaRequired: n >= CAPTCHA_AFTER && deps.captcha.enabled });
     }
 
@@ -120,7 +133,8 @@ export default async function adminAuthRoutes(app: FastifyInstance, deps: Deps) 
     const admin = currentAdmin(req);
     const session = req.adminSession!;
     if (!admin.totpEnabled || !admin.totpSecretEnc) throw badRequest('Set up the authenticator first', 'TOTP_NOT_SET');
-    if (await isLocked(admin.email, admin.lockedUntil)) throw locked();
+    const trusted = await trustedPlace(admin.id, req);
+    if (!trusted && (await isLocked(admin.email, admin.lockedUntil))) throw locked();
     if (await ipBlocked(req.ip, admin.email)) throw tooManyFromHere();
     const { code } = parse(codeBody, req.body);
 
@@ -139,7 +153,7 @@ export default async function adminAuthRoutes(app: FastifyInstance, deps: Deps) 
       }
     }
     if (!ok) {
-      await registerFailure(admin.email, admin.id, req.ip);
+      await registerFailure(admin.email, admin.id, req.ip, trusted);
       throw unauthorized(GENERIC, 'BAD_CODE');
     }
 
@@ -284,15 +298,20 @@ export default async function adminAuthRoutes(app: FastifyInstance, deps: Deps) 
     const { id } = parse(z.object({ id: z.uuid() }).strict(), req.params);
     const body = parse(z.object({ role: z.enum(['ADMIN', 'SUPER_ADMIN']).optional(), disabled: z.boolean().optional() }).strict(), req.body);
     if (id === currentAdmin(req).id) throw forbidden('You cannot change your own account here');
-    const before = await deps.db.admin.findUnique({ where: { id } });
-    if (!before) throw notFound();
-    if ((body.disabled || body.role === 'ADMIN') && before.role === 'SUPER_ADMIN') {
-      const supers = await deps.db.admin.count({ where: { role: 'SUPER_ADMIN', disabledAt: null } });
-      if (supers <= 1) throw badRequest('There must always be one active Super admin', 'LAST_SUPER');
-    }
-    const after = await deps.db.admin.update({
-      where: { id },
-      data: { role: body.role, disabledAt: body.disabled === undefined ? undefined : body.disabled ? new Date() : null },
+    // One lock for all role changes: two Super admins demoting each other at
+    // the same moment cannot leave none.
+    const { before, after } = await withLock(deps.db, 'admin-roles', async (tx) => {
+      const prev = await tx.admin.findUnique({ where: { id } });
+      if (!prev) throw notFound();
+      if ((body.disabled || body.role === 'ADMIN') && prev.role === 'SUPER_ADMIN') {
+        const supers = await tx.admin.count({ where: { role: 'SUPER_ADMIN', disabledAt: null } });
+        if (supers <= 1) throw badRequest('There must always be one active Super admin', 'LAST_SUPER');
+      }
+      const next = await tx.admin.update({
+        where: { id },
+        data: { role: body.role, disabledAt: body.disabled === undefined ? undefined : body.disabled ? new Date() : null },
+      });
+      return { before: prev, after: next };
     });
     // Disabled staff are thrown out right away, not at their next idle timeout.
     if (body.disabled) await deps.db.adminSession.updateMany({ where: { adminId: id, revokedAt: null }, data: { revokedAt: new Date() } });

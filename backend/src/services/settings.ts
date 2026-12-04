@@ -78,7 +78,7 @@ export const settingSchemas = {
 export type SettingKey = keyof typeof settingSchemas;
 export type SettingValue<K extends SettingKey> = z.infer<(typeof settingSchemas)[K]>;
 
-export const SUPER_ADMIN_ONLY_KEYS: SettingKey[] = ['upi', 'company', 'legal', 'quickReplies', 'features'];
+export const SUPER_ADMIN_ONLY_KEYS: SettingKey[] = ['upi', 'company', 'legal', 'quickReplies', 'features', 'moderation'];
 
 export const defaults: { [K in SettingKey]: SettingValue<K> } = {
   upi: { vpa: 'quickett@okaxis', payeeName: 'Quickett Rentals', qrKey: null },

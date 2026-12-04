@@ -102,6 +102,23 @@ export function allowed(list: BlockList, ip: string): boolean {
   return list.check(ip, type === 6 ? 'ipv6' : 'ipv4');
 }
 
+/**
+ * True for admin API requests. Decided on the matched route AND on the decoded
+ * path, so "/%61dmin/..." (the router decodes it to /admin/...) cannot skip the
+ * allow-list, Origin and session checks.
+ */
+export function isAdminRequest(req: FastifyRequest): boolean {
+  if (req.routeOptions.url?.startsWith('/admin')) return true;
+  const raw = req.url.split('?')[0] ?? '';
+  let path = raw;
+  try {
+    path = decodeURIComponent(raw);
+  } catch {
+    // Broken escapes: treat the raw path as is (the router refuses it anyway).
+  }
+  return path.toLowerCase().replace(/\/{2,}/g, '/').startsWith('/admin');
+}
+
 function routePath(req: FastifyRequest) {
   return (req.routeOptions.url ?? req.url.split('?')[0] ?? '').replace(/\/:[^/]+/g, '');
 }
@@ -114,7 +131,7 @@ export function registerAdminSession(app: FastifyInstance, deps: Deps) {
   const unsafe = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
   app.addHook('onRequest', async (req) => {
-    if (!req.url.startsWith('/admin/')) return;
+    if (!isAdminRequest(req)) return;
     if (allow && !allowed(allow, req.ip)) throw forbidden();
 
     // Cross-site request guard #1: the browser's Origin must be our admin site.

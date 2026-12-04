@@ -7,6 +7,7 @@ import { activeSubscription } from './subscription-state.ts';
 import { enforceLimit } from '../plugins/limits.ts';
 import { makeAppCheckGuard } from '../plugins/auth.ts';
 import { cleanListingText } from '../lib/text-filter.ts';
+import { contactDigitCount } from '../lib/phone-guard.ts';
 import { startOfIstDay, istDay } from '../lib/time.ts';
 import { parse } from '../lib/validate.ts';
 import { getSetting } from '../services/settings.ts';
@@ -36,7 +37,13 @@ export default async function requestRoutes(app: FastifyInstance, deps: Deps) {
     const category = await deps.db.category.findFirst({ where: { id: input.categoryId, isActive: true } });
     if (!category) throw badRequest('Choose a category', 'BAD_CATEGORY');
 
-    const text = cleanListingText(input.text).text;
+    // Requests go out to many listers at once: refuse anything that looks like a
+    // number (or 7+ loose digits) instead of sending a cleaned copy.
+    const cleaned = cleanListingText(input.text);
+    if (cleaned.removed || contactDigitCount(input.text) >= 7) {
+      throw badRequest('Please do not put phone numbers or links in the request. Listers reply in the app.', 'PHONE_NOT_ALLOWED');
+    }
+    const text = cleaned.text;
     const cityId = user.cityId;
     // Count and create under one lock per person, so parallel posts cannot all
     // pass the daily limit (each one sends pushes to up to 200 listers).

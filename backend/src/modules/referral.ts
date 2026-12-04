@@ -6,6 +6,7 @@ import { enforceLimit } from '../plugins/limits.ts';
 import { badRequest, conflict } from '../lib/errors.ts';
 import { DAY_MS } from '../lib/time.ts';
 import { parse } from '../lib/validate.ts';
+import { withLock } from '../lib/locks.ts';
 import { getSetting } from '../services/settings.ts';
 
 const APPLY_WINDOW_DAYS = 14;
@@ -36,14 +37,16 @@ export async function applyReferral(deps: Deps, userId: string, rawCode: string,
 
   const sameDevice = await deps.db.session.count({ where: { userId: referrer.id, deviceId } });
   if (sameDevice) throw badRequest('This code cannot be used on this phone', 'SAME_DEVICE');
-  const deviceUsed = await deps.db.referral.count({ where: { deviceId } });
-  if (deviceUsed) throw badRequest('A referral code was already used on this phone', 'DEVICE_USED');
 
   const { referralRewardDays } = await getSetting(deps.db, 'limits');
-  await deps.db.$transaction([
-    deps.db.referral.create({ data: { referrerId: referrer.id, refereeId: userId, deviceId, rewardDays: referralRewardDays } }),
-    deps.db.user.update({ where: { id: userId }, data: { referredById: referrer.id } }),
-  ]);
+  // "One referral per phone" is checked and written under a lock on the device
+  // id, so two accounts on one phone cannot both pass at the same moment.
+  await withLock(deps.db, `referral-device:${deviceId}`, async (tx) => {
+    if (await tx.referral.count({ where: { deviceId } })) throw badRequest('A referral code was already used on this phone', 'DEVICE_USED');
+    if (await tx.referral.findUnique({ where: { refereeId: userId } })) throw conflict('You have already used a referral code', 'ALREADY_APPLIED');
+    await tx.referral.create({ data: { referrerId: referrer.id, refereeId: userId, deviceId, rewardDays: referralRewardDays } });
+    await tx.user.update({ where: { id: userId }, data: { referredById: referrer.id } });
+  });
   return { ok: true };
 }
 

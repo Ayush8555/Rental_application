@@ -8,6 +8,7 @@ import { ago, count, date, humanize, rentLine, rupees } from '../lib/format';
 import { PageHead } from '../components/Layout';
 import { Button, Checkbox, ConfirmDialog, Empty, ErrorNote, Input, Pager, Pill, Select, SkeletonRows, Tabs, Thumbs, useToast } from '../components/ui';
 import { useCities } from './Dashboard';
+import { useAuth } from '../lib/auth';
 
 interface AdminListing {
   id: string;
@@ -48,6 +49,7 @@ export function ListingsPage() {
   const [cityId, setCityId] = useState('');
   const [acting, setActing] = useState<{ l: AdminListing; action: Action } | null>(null);
   const cities = useCities();
+  const { isSuper, withStepUp } = useAuth();
   const qc = useQueryClient();
   const toast = useToast();
   const q = useQuery({
@@ -66,7 +68,7 @@ export function ListingsPage() {
   };
 
   const toggleModeration = async (v: boolean) => {
-    await api('/admin/settings/moderation', { method: 'PUT', body: { reviewNewItems: v } });
+    await withStepUp(() => api('/admin/settings/moderation', { method: 'PUT', body: { reviewNewItems: v } }));
     void qc.invalidateQueries({ queryKey: ['settings'] });
     toast(v ? 'New items now wait for review' : 'New items go live straight away');
   };
@@ -74,7 +76,7 @@ export function ListingsPage() {
   return (
     <>
       <PageHead title="Listings" sub="Text written by listers is always shown as plain text here.">
-        <Checkbox label="Review new items before they go live" checked={moderationOn} onChange={toggleModeration} />
+        <Checkbox label="Review new items before they go live" checked={moderationOn} onChange={toggleModeration} disabled={!isSuper} />
       </PageHead>
       <Tabs value={tab} onChange={(t) => { setTab(t); setPage(1); }} items={[{ value: 'review', label: 'Review queue' }, { value: 'all', label: 'All items' }, { value: 'hidden', label: 'Hidden' }]} />
       <div className="row" style={{ marginBottom: 'var(--s4)' }}>

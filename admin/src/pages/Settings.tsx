@@ -156,7 +156,7 @@ export function SettingsPage() {
               )}
             </div>
           )} />
-        <Section title="Item review" name="moderation" initial={s.moderation} editable
+        <Section title="Item review" sub="Changing this asks for your 2-step code." name="moderation" initial={s.moderation} editable={isSuper} superOnly
           render={(v, set) => <Checkbox label="New items wait for review before going live" checked={v.reviewNewItems} onChange={(x) => set({ reviewNewItems: x })} />} />
         <Section title="App version" sub="Phones below the minimum see a full-screen “Please update”." name="app" initial={s.app} editable={isSuper} superOnly
           render={(v, set) => (

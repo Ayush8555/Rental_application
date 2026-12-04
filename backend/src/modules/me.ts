@@ -10,7 +10,7 @@ import { nameRule } from '../lib/phone-guard.ts';
 import { getSetting } from '../services/settings.ts';
 import { consentRequired, revokeAllSessions } from './auth.ts';
 import { serializeMe } from './serializers.ts';
-import { NO_PICKUP } from './rentals.ts';
+import { NO_PICKUP, closeRentalsInTx, tellRentalsCancelled, type CancelledRental } from './rentals.ts';
 import { activeSubscription } from './subscription-state.ts';
 
 
@@ -35,20 +35,11 @@ export const DELETION_DAYS = 7;
 export async function startDeletion(deps: Deps, userId: string, source: 'app' | 'web', reason?: string) {
   const existing = await deps.db.deletionRequest.findUnique({ where: { userId } });
   if (existing) return existing;
-  const now = new Date();
   // Rentals not handed over yet cannot go ahead with a deleted account: they are
   // cancelled now (dates freed, pickup point wiped) and the other person is told.
-  const open = await deps.db.rental.findMany({
-    where: { OR: [{ ownerId: userId }, { seekerId: userId }], status: { in: ['PROPOSED', 'CONFIRMED'] } },
-    select: { id: true, ownerId: true, seekerId: true, chatId: true, listing: { select: { title: true } } },
-  });
+  let cancelled: CancelledRental[] = [];
   const req = await deps.db.$transaction(async (tx) => {
-    if (open.length) {
-      await tx.rental.updateMany({
-        where: { id: { in: open.map((r) => r.id) }, status: { in: ['PROPOSED', 'CONFIRMED'] } },
-        data: { status: 'CANCELLED', closedAt: now, closedBy: userId, ...NO_PICKUP },
-      });
-    }
+    cancelled = await closeRentalsInTx(tx, userId, null, userId);
     // A handed-over rental runs to its return, but the exact pickup place goes now.
     await tx.rental.updateMany({ where: { OR: [{ ownerId: userId }, { seekerId: userId }] }, data: NO_PICKUP });
     const created = await tx.deletionRequest.create({
@@ -64,13 +55,7 @@ export async function startDeletion(deps: Deps, userId: string, source: 'app' | 
     return created;
   });
   await deps.chatHub.kickEverywhere(userId);
-  for (const r of open) {
-    const other = r.ownerId === userId ? r.seekerId : r.ownerId;
-    // No name or number of the leaving person, just what happened.
-    await deps.notifier
-      .toUser(other, 'RENTAL_CANCELLED', { name: 'The other person', item: r.listing.title }, { rentalId: r.id, ...(r.chatId ? { chatId: r.chatId } : {}) })
-      .catch(() => undefined);
-  }
+  await tellRentalsCancelled(deps, cancelled);
   // The deletion job itself runs daily and picks this up (jobs/account-deletion.ts).
   return req;
 }

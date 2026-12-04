@@ -49,10 +49,10 @@ describe('phone login', () => {
   });
 
   it('rejects unknown body fields', async () => {
-    const res = await ctx.http().post('/auth/login').set(APP_CHECK).send({ phone: '9812345678', password: TEST_PASSWORD, role: 'ADMIN' });
+    const res = await ctx.http().post('/auth/login').set(APP_CHECK).set('x-device-id', newDevice()).send({ phone: '9812345678', password: TEST_PASSWORD, role: 'ADMIN' });
     expect(res.status).toBe(400);
     expect(res.body.error.details.fields.role).toBe('not allowed');
-    const up = await ctx.http().post('/auth/signup').set(APP_CHECK)
+    const up = await ctx.http().post('/auth/signup').set(APP_CHECK).set('x-device-id', newDevice())
       .send({ phone: '9812345678', phoneToken: 'dev:+919812345678', name: 'A B', password: TEST_PASSWORD, consentVersion: '2026-12', isLister: true });
     expect(up.status).toBe(400);
   });
@@ -133,7 +133,8 @@ describe('refresh tokens', () => {
 
   it('T16: reusing an old refresh token revokes every session', async () => {
     const s = await login(ctx);
-    const other = await ctx.http().post('/auth/login').set(APP_CHECK).set('x-device-id', newDevice()).send({ phone: s.phone.slice(-10), password: TEST_PASSWORD });
+    const otherDevice = newDevice();
+    const other = await ctx.http().post('/auth/login').set(APP_CHECK).set('x-device-id', otherDevice).send({ phone: s.phone.slice(-10), password: TEST_PASSWORD });
     const r1 = await ctx.http().post('/auth/refresh').set('x-device-id', s.device).send({ refreshToken: s.refreshToken });
     expect(r1.status).toBe(200);
     // attacker replays the stolen old token from the same device id
@@ -141,7 +142,7 @@ describe('refresh tokens', () => {
     expect(replay.status).toBe(401);
     // the legitimate new token and the second device are both dead now
     expect((await ctx.http().post('/auth/refresh').set('x-device-id', s.device).send({ refreshToken: r1.body.refreshToken })).status).toBe(401);
-    expect((await ctx.http().post('/auth/refresh').send({ refreshToken: other.body.refreshToken })).status).toBe(401);
+    expect((await ctx.http().post('/auth/refresh').set('x-device-id', otherDevice).send({ refreshToken: other.body.refreshToken })).status).toBe(401);
     expect((await ctx.http().get('/me').set('authorization', `Bearer ${r1.body.accessToken}`)).status).toBe(401);
   });
 

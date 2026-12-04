@@ -8,6 +8,7 @@ import { badRequest, conflict, notFound } from '../lib/errors.ts';
 import { clampLimit, decodeCursor, encodeCursor } from '../lib/cursor.ts';
 import { DAY_MS, istDay } from '../lib/time.ts';
 import { parse } from '../lib/validate.ts';
+import { withLock } from '../lib/locks.ts';
 import { cleanQuery } from '../services/activity.ts';
 import type { Listing } from '../services/db.ts';
 
@@ -78,16 +79,19 @@ export default async function alertRoutes(app: FastifyInstance, deps: Deps) {
       verifiedOnly: body.verified ?? false,
     };
     const now = new Date();
-    const live = await deps.db.searchAlert.count({ where: { userId: user.id, expiresAt: { gt: now } } });
     const key = keyOf(fields);
-    const same = await deps.db.searchAlert.findUnique({ where: { userId_key: { userId: user.id, key } } });
-    if (same && same.expiresAt > now) throw conflict('You already have this alert', 'ALERT_EXISTS');
-    if (live >= MAX_ALERTS) throw badRequest(`You can keep ${MAX_ALERTS} alerts. Delete one first.`, 'ALERT_LIMIT');
-    const expiresAt = new Date(now.getTime() + ALERT_DAYS * DAY_MS);
-    // An expired alert with the same filters is started again.
-    const row = same
-      ? await deps.db.searchAlert.update({ where: { id: same.id }, data: { expiresAt, matchCount: 0, lastNotifiedAt: null, createdAt: now } })
-      : await deps.db.searchAlert.create({ data: { ...fields, userId: user.id, key, expiresAt } });
+    // Count and write under one lock per person: parallel creates cannot pass MAX_ALERTS.
+    const row = await withLock(deps.db, `alerts:${user.id}`, async (tx) => {
+      const live = await tx.searchAlert.count({ where: { userId: user.id, expiresAt: { gt: now } } });
+      const same = await tx.searchAlert.findUnique({ where: { userId_key: { userId: user.id, key } } });
+      if (same && same.expiresAt > now) throw conflict('You already have this alert', 'ALERT_EXISTS');
+      if (live >= MAX_ALERTS) throw badRequest(`You can keep ${MAX_ALERTS} alerts. Delete one first.`, 'ALERT_LIMIT');
+      const expiresAt = new Date(now.getTime() + ALERT_DAYS * DAY_MS);
+      // An expired alert with the same filters is started again.
+      return same
+        ? tx.searchAlert.update({ where: { id: same.id }, data: { expiresAt, matchCount: 0, lastNotifiedAt: null, createdAt: now } })
+        : tx.searchAlert.create({ data: { ...fields, userId: user.id, key, expiresAt } });
+    });
     return serialize(row);
   });
 

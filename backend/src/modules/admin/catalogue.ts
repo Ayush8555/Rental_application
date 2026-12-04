@@ -181,10 +181,12 @@ export default async function adminCatalogueRoutes(app: FastifyInstance, deps: D
 
   app.put('/admin/settings/:key', { preHandler: requireAdmin }, async (req) => {
     const { key } = parse(z.object({ key: z.enum(Object.keys(settingSchemas) as [SettingKey, ...SettingKey[]]) }).strict(), req.params);
-    // W-13 is a Super admin page; ADMIN may only tune moderation on/off and help text.
-    const adminAllowed: SettingKey[] = ['moderation', 'help'];
+    // W-13 is a Super admin page; ADMIN may only change the help text.
+    const adminAllowed: SettingKey[] = ['help'];
     if (req.admin!.role !== 'SUPER_ADMIN' && !adminAllowed.includes(key)) throw forbidden('Only a Super admin can change this', 'SUPER_ADMIN_ONLY');
-    if (key === 'upi') await requireStepUp(req);
+    // UPI changes where money goes; review on/off decides whether new items are
+    // checked before going live. Both ask for the 2FA code again.
+    if (key === 'upi' || key === 'moderation') await requireStepUp(req);
     const value = parse(settingSchemas[key], req.body);
     const before = (await getSettings(deps.db))[key];
     // Turning paid plans on or off changes what people can buy: ask for the 2FA code again.

@@ -8,6 +8,7 @@ import rateLimit from '@fastify/rate-limit';
 import type { Deps } from './deps.ts';
 import { isLive } from './config/env.ts';
 import { registerAdminSession } from './plugins/admin-session.ts';
+import { registerStrictQuery } from './plugins/strict-query.ts';
 import { registerUserAuth } from './plugins/auth.ts';
 import { registerErrorHandler } from './plugins/errors.ts';
 import { registerLocalStorage } from './plugins/local-storage.ts';
@@ -77,6 +78,8 @@ export function logUrl(url: string): string {
   return path;
 }
 
+const ENCODED_UNRESERVED = /%(?:[46][1-9a-f]|[57][0-9a]|3[0-9]|2[de]|5f|7e)/i;
+
 const hopCount = (n: number) => (_addr: string, hop: number) => hop < n;
 
 export async function buildApp(deps: Deps, opts: { logger?: boolean } = {}): Promise<FastifyInstance> {
@@ -110,6 +113,11 @@ export async function buildApp(deps: Deps, opts: { logger?: boolean } = {}): Pro
 
   app.addHook('onRequest', async (req, reply) => {
     reply.header('X-Request-Id', req.id);
+    // No client needs to percent-encode letters, digits or "-._~" in a path;
+    // doing so only hides a path from prefix checks ("/%61dmin").
+    if (ENCODED_UNRESERVED.test(req.url.split('?')[0] ?? '')) {
+      return reply.status(400).send({ error: { code: 'BAD_PATH', message: 'The request could not be read' } });
+    }
   });
 
   await app.register(helmet, {
@@ -169,6 +177,7 @@ export async function buildApp(deps: Deps, opts: { logger?: boolean } = {}): Pro
   });
 
   registerErrorHandler(app);
+  registerStrictQuery(app);
   registerUserAuth(app, deps);
   registerAdminSession(app, deps);
   registerLocalStorage(app, deps);

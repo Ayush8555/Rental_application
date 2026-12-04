@@ -135,6 +135,48 @@ const pickupBody = z
 /** Wipes the pickup point; used whenever a rental stops being open. */
 export const NO_PICKUP = { pickupText: null, pickupLat: null, pickupLng: null, pickupSetAt: null } as const;
 
+export interface CancelledRental {
+  rentalId: string;
+  chatId: string | null;
+  /** The person to tell: the one who did not cause it. */
+  notify: string;
+  item: string;
+}
+
+/**
+ * Ends the rentals of `userId` (only those with `otherId` when given) that can
+ * no longer go ahead, inside the caller's transaction: PROPOSED and CONFIRMED
+ * are cancelled (dates freed, pickup point wiped); ACTIVE ones (the item is
+ * already handed over) run to their return but lose the pickup point.
+ * Used by account deletion, blocking a person and an admin block.
+ */
+export async function closeRentalsInTx(tx: Prisma.TransactionClient, userId: string, otherId: string | null, closedBy: string): Promise<CancelledRental[]> {
+  const pair: Prisma.RentalWhereInput = otherId
+    ? { OR: [{ ownerId: userId, seekerId: otherId }, { ownerId: otherId, seekerId: userId }] }
+    : { OR: [{ ownerId: userId }, { seekerId: userId }] };
+  const open = await tx.rental.findMany({
+    where: { ...pair, status: { in: ['PROPOSED', 'CONFIRMED'] } },
+    select: { id: true, ownerId: true, seekerId: true, chatId: true, listing: { select: { title: true } } },
+  });
+  if (open.length) {
+    await tx.rental.updateMany({
+      where: { id: { in: open.map((r) => r.id) }, status: { in: ['PROPOSED', 'CONFIRMED'] } },
+      data: { status: 'CANCELLED', closedAt: new Date(), closedBy, ...NO_PICKUP },
+    });
+  }
+  await tx.rental.updateMany({ where: { ...pair, status: 'ACTIVE' }, data: NO_PICKUP });
+  return open.map((r) => ({ rentalId: r.id, chatId: r.chatId, notify: r.ownerId === userId ? r.seekerId : r.ownerId, item: r.listing.title }));
+}
+
+/** Tells the other person their rental was cancelled. No name or number of who caused it. */
+export async function tellRentalsCancelled(deps: Deps, list: CancelledRental[]) {
+  for (const r of list) {
+    await deps.notifier
+      .toUser(r.notify, 'RENTAL_CANCELLED', { name: 'The other person', item: r.item }, { rentalId: r.rentalId, ...(r.chatId ? { chatId: r.chatId } : {}) })
+      .catch(() => undefined);
+  }
+}
+
 export default async function rentalRoutes(app: FastifyInstance, deps: Deps) {
   const appCheck = makeAppCheckGuard(deps);
   const hub = deps.chatHub;

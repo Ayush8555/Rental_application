@@ -1,9 +1,9 @@
 import { z } from 'zod';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { Deps } from '../deps.ts';
-import { currentUser, requireUser } from '../plugins/auth.ts';
+import { currentUser, requireDevice, requireUser } from '../plugins/auth.ts';
 import { enforceLimit } from '../plugins/limits.ts';
-import { hmac } from '../lib/crypto.ts';
+import { hmac, sha256 } from '../lib/crypto.ts';
 import { badRequest, conflict, forbidden, notFound, tooMany, unauthorized } from '../lib/errors.ts';
 import { isIndianMobile } from '../lib/phone.ts';
 import { parse } from '../lib/validate.ts';
@@ -103,6 +103,16 @@ export function registerPasswordRoutes(app: FastifyInstance, deps: Deps, appChec
       Number(ip ?? 0) >= deps.env.LOGIN_FAILS_PER_IP_PER_HOUR
     );
   }
+  // Has this device id ever had a session for this user?
+  const NO_USER = '00000000-0000-0000-0000-000000000000';
+  async function knownDevice(userId: string | null, deviceId: string | null) {
+    if (!deviceId) return false;
+    return (await deps.db.session.count({ where: { userId: userId ?? NO_USER, deviceId } })) > 0;
+  }
+
+  // Where a failure came from, for "how many different places are guessing".
+  const failSource = (req: FastifyRequest) => sha256(req.deviceId ? `d:${req.deviceId}` : `i:${req.ip}`).slice(0, 16);
+
   async function countFailure(req: FastifyRequest, phone10: string) {
     const k = failKeys(req, phone10);
     if (k.device) await hit(deps.redis, k.device, FAIL_WINDOW);
@@ -175,6 +185,7 @@ export function registerPasswordRoutes(app: FastifyInstance, deps: Deps, appChec
 
   // ------------------------------------------------------------ 2a. sign in
   app.post('/auth/login', { preHandler: appCheck }, async (req) => {
+    requireDevice(req);
     await authLimits(req);
     const body = parse(loginBody, req.body);
     // Per number, whether or not it has an account, so the limit itself says nothing.
@@ -185,13 +196,21 @@ export function registerPasswordRoutes(app: FastifyInstance, deps: Deps, appChec
     // Known and unknown numbers go down the same path: same lock, same hints,
     // same time taken. Nothing here says whether the number has an account.
     const lid = lockId(body.phone);
-    const locked = await lockedForSec(deps.redis, lid);
-    if (locked) throw tooMany(lockMessage(locked), 'ACCOUNT_LOCKED');
     const user = await deps.db.user.findUnique({ where: { phone: `+91${body.phone}` }, include: { deletion: true } });
+    // A phone that has signed in to this account before is trusted: the account
+    // lock does not apply to it and its typos do not count towards the lock, so
+    // strangers cannot lock the owner out of their own phone. It still has the
+    // per-device failure limit above. Unknown numbers run the same query.
+    const trusted = await knownDevice(user?.id ?? null, req.deviceId);
+    if (!trusted) {
+      const locked = await lockedForSec(deps.redis, lid);
+      if (locked) throw tooMany(lockMessage(locked), 'ACCOUNT_LOCKED');
+    }
     const ok = user?.passwordHash ? await checkUserPassword(user.passwordHash, body.password) : (await burnPasswordTime(body.password), false);
     if (!user || !ok) {
       await countFailure(req, body.phone);
-      const r = await recordWrongPassword(deps.redis, lid);
+      if (trusted) throw unauthorized(BAD_LOGIN, 'BAD_LOGIN');
+      const r = await recordWrongPassword(deps.redis, lid, failSource(req));
       if (r.lockedSec) throw tooMany(lockMessage(r.lockedSec), 'ACCOUNT_LOCKED');
       const hint = r.triesLeft <= 2 ? ` ${r.triesLeft} ${r.triesLeft === 1 ? 'try' : 'tries'} left before a short lock.` : '';
       throw unauthorized(BAD_LOGIN + hint, 'BAD_LOGIN');
@@ -205,6 +224,7 @@ export function registerPasswordRoutes(app: FastifyInstance, deps: Deps, appChec
 
   // ------------------------------------------------------------ 2b. sign up
   app.post('/auth/signup', { preHandler: appCheck }, async (req) => {
+    requireDevice(req);
     await authLimits(req);
     await numberCheckLimits(req);
     const body = parse(signupBody, req.body);
@@ -244,6 +264,7 @@ export function registerPasswordRoutes(app: FastifyInstance, deps: Deps, appChec
   // ------------------------------------------------------------ 2c. forgot password
   // Also how an old account (no password yet) sets its first one.
   app.post('/auth/password/reset', { preHandler: appCheck }, async (req) => {
+    requireDevice(req);
     await authLimits(req);
     await numberCheckLimits(req);
     const body = parse(resetBody, req.body);
@@ -279,7 +300,7 @@ export function registerPasswordRoutes(app: FastifyInstance, deps: Deps, appChec
     const locked = await lockedForSec(deps.redis, lid);
     if (locked) throw tooMany(lockMessage(locked), 'ACCOUNT_LOCKED');
     if (!(await checkUserPassword(user.passwordHash, body.currentPassword))) {
-      const r = await recordWrongPassword(deps.redis, lid);
+      const r = await recordWrongPassword(deps.redis, lid, failSource(req));
       if (r.lockedSec) throw tooMany(lockMessage(r.lockedSec), 'ACCOUNT_LOCKED');
       throw badRequest('Your current password is wrong.', 'WRONG_PASSWORD');
     }

@@ -1,7 +1,8 @@
 import { jwtVerify, SignJWT } from 'jose';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { Deps } from '../deps.ts';
-import { forbidden, unauthorized } from '../lib/errors.ts';
+import { isAdminRequest } from './admin-session.ts';
+import { badRequest, forbidden, unauthorized } from '../lib/errors.ts';
 import { enforceLimit } from './limits.ts';
 import type { User } from '../services/db.ts';
 
@@ -22,6 +23,16 @@ declare module 'fastify' {
 const DEVICE_ID = /^[A-Za-z0-9_-]{8,128}$/;
 const WRITES = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 const APP_VERSION = /^\d{1,3}\.\d{1,3}\.\d{1,3}(\+\d{1,6})?$/;
+
+/**
+ * Sign-in routes and refresh need a valid X-Device-Id: sessions are bound to
+ * the phone that made them, and a session without one could be refreshed from
+ * anywhere. The app always sends it (see app/lib/core/api.dart).
+ */
+export function requireDevice(req: FastifyRequest): string {
+  if (!req.deviceId) throw badRequest('Please update the app and try again', 'DEVICE_REQUIRED');
+  return req.deviceId;
+}
 
 export async function signAccessToken(deps: Deps, userId: string, sessionId: string) {
   const key = new TextEncoder().encode(deps.env.JWT_ACCESS_SECRET);
@@ -67,7 +78,7 @@ export function registerUserAuth(app: FastifyInstance, deps: Deps) {
     const ver = req.headers['x-app-version'];
     if (typeof ver === 'string' && APP_VERSION.test(ver)) req.appVersion = ver;
 
-    if (req.url.startsWith('/admin')) return;
+    if (isAdminRequest(req)) return;
     const claims = await readToken(deps, req.headers.authorization);
     if (!claims) return;
     // Check the session too, so logout and "block user" take effect before

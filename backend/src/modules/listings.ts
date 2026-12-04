@@ -12,6 +12,7 @@ import { normalisePhone } from '../lib/phone.ts';
 import { cleanListingText } from '../lib/text-filter.ts';
 import { DAY_MS, istDay } from '../lib/time.ts';
 import { parse } from '../lib/validate.ts';
+import { withLock } from '../lib/locks.ts';
 import { suggestRent } from './rentals.ts';
 import { Prisma, type Category, type City, type Listing, type ListingStatus } from '../services/db.ts';
 import { getSetting, getSettings } from '../services/settings.ts';
@@ -122,6 +123,8 @@ const minRent = (d?: number | null, w?: number | null, m?: number | null) => {
 // True when an edit changes what people judge the item by.
 function bigChange(existing: Listing, data: Prisma.ListingUpdateInput, categoryId: string | undefined, imagesChanged: boolean) {
   if (imagesChanged) return true;
+  // Extra fields (brand, model, size...) are shown on the item page like the description.
+  if (data.extra !== undefined && JSON.stringify(data.extra) !== JSON.stringify(existing.extra ?? {})) return true;
   if (data.title !== undefined && data.title !== existing.title) return true;
   if (data.description !== undefined && data.description !== existing.description) return true;
   if (categoryId !== undefined && categoryId !== existing.categoryId) return true;
@@ -230,11 +233,21 @@ export default async function listingRoutes(app: FastifyInstance, deps: Deps) {
           description: description.text,
           minRentPaise: low,
           dhashes: uploads.map((u) => u.dhash!).filter(Boolean),
+          extra,
         })
       : [];
     let decision: { status: ListingStatus; reason: string | null } = { status: 'DRAFT', reason: null };
 
     const listing = await deps.db.$transaction(async (tx) => {
+      // First-day allowance of a new account, counted again under a lock so
+      // parallel creates cannot all pass it.
+      if (Date.now() - user.createdAt.getTime() < DAY_MS) {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`new-items:${user.id}`}))`;
+        const { newAccountListingsFirstDay } = await getSetting(deps.db, 'limits');
+        if ((await tx.listing.count({ where: { userId: user.id } })) >= newAccountListingsFirstDay) {
+          throw tooMany('New accounts can add a few items on the first day. Please try again tomorrow.');
+        }
+      }
       if (body.submit) {
         await lockCapacity(tx, user.id);
         decision = await decideStatus(deps, tx, user.id, flags);
@@ -378,6 +391,7 @@ export default async function listingRoutes(app: FastifyInstance, deps: Deps) {
         minRentPaise: low,
         dhashes: newUploads?.map((u) => u.dhash!).filter(Boolean) ?? [],
         listingId: id,
+        extra: data.extra ?? existing.extra,
       });
       data.moderationFlags = flags;
       const cap = await listingCapacity(deps.db, user.id);
@@ -461,12 +475,25 @@ export default async function listingRoutes(app: FastifyInstance, deps: Deps) {
       let msg: string | null = null;
       const goLive = async () => {
         if (!city.isOpen) {
-          return { status: 'DRAFT' as ListingStatus, hiddenReason: 'CITY_CLOSED', msg: DRAFT_MESSAGES.CITY_CLOSED! };
+          return { status: 'DRAFT' as ListingStatus, hiddenReason: 'CITY_CLOSED', moderationFlags: l.moderationFlags, msg: DRAFT_MESSAGES.CITY_CLOSED! };
         }
-        const imgCount = await tx.listingImage.count({ where: { listingId: id } });
-        if (imgCount < 1) throw badRequest('Add at least one photo', 'NO_PHOTOS');
-        const decision = await decideStatus(deps, tx, user.id, l.moderationFlags, id);
-        return { status: decision.status, hiddenReason: decision.reason, msg: decision.reason ? DRAFT_MESSAGES[decision.reason]! : null };
+        const imgs = await tx.listingImage.findMany({ where: { listingId: id }, select: { dhash: true } });
+        if (imgs.length < 1) throw badRequest('Add at least one photo', 'NO_PHOTOS');
+        // The checks run again on what the item says now: a draft or paused item
+        // may have been edited since its flags were last worked out.
+        const flags = await moderationFlags(deps.db, {
+          userId: user.id,
+          cityId: l.cityId,
+          categoryId: l.categoryId,
+          title: l.title,
+          description: l.description,
+          minRentPaise: l.minRentPaise,
+          dhashes: imgs.map((i) => i.dhash).filter((h) => h && h !== '0'),
+          listingId: id,
+          extra: l.extra,
+        });
+        const decision = await decideStatus(deps, tx, user.id, flags, id);
+        return { status: decision.status, hiddenReason: decision.reason, moderationFlags: flags, msg: decision.reason ? DRAFT_MESSAGES[decision.reason]! : null };
       };
 
       if (action === 'rented_out') {
@@ -481,7 +508,7 @@ export default async function listingRoutes(app: FastifyInstance, deps: Deps) {
         else if (l.status === 'REVIEW') next = { afterReview: null }; // stays in review; approval makes it live
         else if (l.status === 'HIDDEN' && l.hiddenReason === 'PAUSED') {
           const r = await goLive();
-          next = { status: r.status, hiddenReason: r.hiddenReason, afterReview: null };
+          next = { status: r.status, hiddenReason: r.hiddenReason, moderationFlags: r.moderationFlags, afterReview: null };
           msg = r.msg;
         } else throw badRequest('This item cannot be made available', 'BAD_STATE');
       } else {
@@ -490,7 +517,7 @@ export default async function listingRoutes(app: FastifyInstance, deps: Deps) {
         if (l.status !== 'DRAFT' && !parked) throw badRequest('Only drafts can be submitted', 'BAD_STATE');
         if (!l.depositPaise) throw badRequest('Add a refundable security deposit first', 'DEPOSIT_NEEDED');
         const r = await goLive();
-        next = { status: r.status, hiddenReason: r.hiddenReason, afterReview: null };
+        next = { status: r.status, hiddenReason: r.hiddenReason, moderationFlags: r.moderationFlags, afterReview: null };
         msg = r.msg;
       }
       const first = next.status === 'LIVE' && !l.publishedAt;
@@ -807,22 +834,21 @@ export default async function listingRoutes(app: FastifyInstance, deps: Deps) {
 
     const settings = await getSettings(deps.db);
     const day = istDay();
-    const already = await deps.db.contactEvent.findUnique({ where: { seekerId_ownerId_day: { seekerId: user.id, ownerId: l.userId, day } } });
-    if (!already) {
-      const owners = await deps.db.contactEvent.count({ where: { seekerId: user.id, day } });
-      if (owners >= settings.limits.contactsPerDay) {
-        req.log.warn({ userId: user.id }, 'contact daily limit hit');
-        await deps.redis.incr(`abuse:contact-limit:${user.id}:${day}`);
-        throw tooMany('You have contacted many owners today. Try again tomorrow.', 'CONTACT_LIMIT');
-      }
-      try {
-        await deps.db.$transaction([
-          deps.db.contactEvent.create({ data: { seekerId: user.id, ownerId: l.userId, listingId: l.id, day } }),
-          deps.db.listing.update({ where: { id }, data: { waClickCount: { increment: 1 } } }),
-        ]);
-      } catch (err) {
-        if (!(err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002')) throw err;
-      }
+    // Check and record under one lock per person, so parallel taps cannot all
+    // pass the daily limit and each get an owner's number.
+    const allowed = await withLock(deps.db, `contact:${user.id}`, async (tx) => {
+      const already = await tx.contactEvent.findUnique({ where: { seekerId_ownerId_day: { seekerId: user.id, ownerId: l.userId, day } } });
+      if (already) return true;
+      const owners = await tx.contactEvent.count({ where: { seekerId: user.id, day } });
+      if (owners >= settings.limits.contactsPerDay) return false;
+      await tx.contactEvent.create({ data: { seekerId: user.id, ownerId: l.userId, listingId: l.id, day } });
+      await tx.listing.update({ where: { id }, data: { waClickCount: { increment: 1 } } });
+      return true;
+    });
+    if (!allowed) {
+      req.log.warn({ userId: user.id }, 'contact daily limit hit');
+      await deps.redis.incr(`abuse:contact-limit:${user.id}:${day}`);
+      throw tooMany('You have contacted many owners today. Try again tomorrow.', 'CONTACT_LIMIT');
     }
 
     track(deps, user.id, 'WHATSAPP_TAP', { listingId: l.id, otherUserId: l.userId });

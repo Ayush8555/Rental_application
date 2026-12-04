@@ -51,6 +51,9 @@ services:
       # under Postgres max_connections (100). Raise both together on a bigger box.
       WEB_CONCURRENCY: "2"
       DB_POOL_MAX: "10"
+      # The API checks the admin allow-list too (comma separated). No default:
+      # the stack refuses to start until it is set in infra/.env.
+      ADMIN_IP_ALLOWLIST: ${ADMIN_IP_ALLOWLIST:?set ADMIN_IP_ALLOWLIST in infra/.env to the same office/VPN addresses, comma separated}
     read_only: true
     tmpfs: [/tmp]
     depends_on:

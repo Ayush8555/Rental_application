@@ -10,6 +10,7 @@ import { audit } from '../../services/audit.ts';
 import type { Prisma } from '../../services/db.ts';
 import { getSetting } from '../../services/settings.ts';
 import { idParams, pageQuery, paging, reason } from './common.ts';
+import { withLock } from '../../lib/locks.ts';
 
 const audienceBody = z
   .object({ audience: z.enum(['all', 'city', 'listers']), cityId: z.uuid().nullable().optional() })
@@ -85,11 +86,14 @@ export default async function adminOpsRoutes(app: FastifyInstance, deps: Deps) {
     );
     if (body.audience === 'city' && !body.cityId) throw badRequest('Choose a city', 'NO_CITY');
     const { broadcastsPerDay } = await getSetting(deps.db, 'limits');
-    const today = await deps.db.broadcast.count({ where: { createdAt: { gte: startOfIstDay() } } });
-    if (today >= broadcastsPerDay) throw tooMany(`Only ${broadcastsPerDay} broadcasts a day`, 'BROADCAST_LIMIT');
     const targetCount = await deps.db.user.count({ where: audienceWhere(body.audience, body.cityId) });
-    const b = await deps.db.broadcast.create({
-      data: { audience: body.audience, cityId: body.cityId ?? null, title: body.title, body: body.body, sentById: req.admin!.id, targetCount },
+    // Count and create under one lock, so two admins sending at once cannot pass the daily limit.
+    const b = await withLock(deps.db, 'broadcasts', async (tx) => {
+      const today = await tx.broadcast.count({ where: { createdAt: { gte: startOfIstDay() } } });
+      if (today >= broadcastsPerDay) throw tooMany(`Only ${broadcastsPerDay} broadcasts a day`, 'BROADCAST_LIMIT');
+      return tx.broadcast.create({
+        data: { audience: body.audience, cityId: body.cityId ?? null, title: body.title, body: body.body, sentById: req.admin!.id, targetCount },
+      });
     });
     await audit(deps.db, actorOf(req), 'push.broadcast', 'Broadcast', b.id, null, { audience: body.audience, cityId: body.cityId, title: body.title, targetCount });
     await deps.jobs.enqueue('broadcast', { broadcastId: b.id });

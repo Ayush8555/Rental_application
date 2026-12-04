@@ -7,10 +7,12 @@ import { clampLimit, decodeCursor, encodeCursor } from '../lib/cursor.ts';
 import { badRequest, conflict, notFound } from '../lib/errors.ts';
 import { stripHtml } from '../lib/text-filter.ts';
 import { parse } from '../lib/validate.ts';
+import { withLock } from '../lib/locks.ts';
 import { Prisma } from '../services/db.ts';
 import { getSetting } from '../services/settings.ts';
 import { cardInclude, serializeCard } from './serializers.ts';
 import { track } from '../services/activity.ts';
+import { closeRentalsInTx, tellRentalsCancelled } from './rentals.ts';
 
 const idParam = z.object({ listingId: z.uuid() }).strict();
 const userParam = z.object({ userId: z.uuid() }).strict();
@@ -57,14 +59,14 @@ export default async function engagementRoutes(app: FastifyInstance, deps: Deps)
     const { listingId } = parse(idParam, req.params);
     const l = await deps.db.listing.findFirst({ where: { id: listingId, status: { in: ['LIVE', 'RENTED_OUT'] } } });
     if (!l) throw notFound('This item is no longer available');
-    const count = await deps.db.favorite.count({ where: { userId: user.id } });
-    if (count >= 500) throw badRequest('Your saved list is full. Remove a few items first.', 'FAVORITES_FULL');
-    try {
-      await deps.db.favorite.create({ data: { userId: user.id, listingId } });
-      track(deps, user.id, 'SAVE_ITEM', { listingId, otherUserId: l.userId });
-    } catch (err) {
-      if (!isDup(err)) throw err;
-    }
+    const added = await withLock(deps.db, `fav:${user.id}`, async (tx) => {
+      if (await tx.favorite.findUnique({ where: { userId_listingId: { userId: user.id, listingId } } })) return false;
+      const count = await tx.favorite.count({ where: { userId: user.id } });
+      if (count >= 500) throw badRequest('Your saved list is full. Remove a few items first.', 'FAVORITES_FULL');
+      await tx.favorite.create({ data: { userId: user.id, listingId } });
+      return true;
+    });
+    if (added) track(deps, user.id, 'SAVE_ITEM', { listingId, otherUserId: l.userId });
     return { ok: true };
   });
 
@@ -119,8 +121,9 @@ export default async function engagementRoutes(app: FastifyInstance, deps: Deps)
       const { reportsToHide } = await getSetting(deps.db, 'limits');
       const updated = await deps.db.listing.update({ where: { id: body.listingId }, data: { reportCount: reporters } });
       if (reporters >= reportsToHide && updated.status === 'LIVE') {
-        await deps.db.listing.update({ where: { id: body.listingId }, data: { status: 'HIDDEN', hiddenReason: 'REPORTS' } });
-        await deps.notifier.toUser(updated.userId, 'LISTING_HIDDEN', { title: updated.title }, { listingId: updated.id });
+        // Only the request that actually hides it tells the owner (parallel reports).
+        const hid = await deps.db.listing.updateMany({ where: { id: body.listingId, status: 'LIVE' }, data: { status: 'HIDDEN', hiddenReason: 'REPORTS' } });
+        if (hid.count === 1) await deps.notifier.toUser(updated.userId, 'LISTING_HIDDEN', { title: updated.title }, { listingId: updated.id });
       }
     }
     track(deps, user.id, 'REPORT', { listingId: body.listingId ?? null, otherUserId: ownerId });
@@ -136,11 +139,15 @@ export default async function engagementRoutes(app: FastifyInstance, deps: Deps)
     if (userId === user.id) throw badRequest('You cannot block yourself');
     const target = await deps.db.user.findUnique({ where: { id: userId } });
     if (!target) throw notFound('Person not found');
-    try {
-      await deps.db.block.create({ data: { blockerId: user.id, blockedId: userId } });
-    } catch (err) {
-      if (!isDup(err)) throw err;
-    }
+    // Blocking ends what the two have not handed over yet: open rentals between
+    // them are cancelled (dates freed, pickup point wiped) and the other person
+    // is told without saying who blocked whom. Handed-over rentals keep running.
+    const cancelled = await deps.db.$transaction(async (tx) => {
+      const exists = await tx.block.findFirst({ where: { blockerId: user.id, blockedId: userId }, select: { blockerId: true } });
+      if (!exists) await tx.block.create({ data: { blockerId: user.id, blockedId: userId } });
+      return closeRentalsInTx(tx, user.id, userId, user.id);
+    });
+    await tellRentalsCancelled(deps, cancelled);
     return { ok: true };
   });
 

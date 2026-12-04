@@ -8,7 +8,8 @@ import { newPaymentRef } from '../lib/ids.ts';
 import { paiseToUpiAmount } from '../lib/money.ts';
 import { daysLeft } from '../lib/time.ts';
 import { parse } from '../lib/validate.ts';
-import type { Payment, Plan, Subscription, User } from '../services/db.ts';
+import { withLock } from '../lib/locks.ts';
+import type { Payment, Plan, Prisma, Subscription, User } from '../services/db.ts';
 import { getSetting, getSettings } from '../services/settings.ts';
 import { assertEligible, checkCoupon, isFreePlan, planOnSale, snapshot, startBoost, startSubscription, timesTaken } from './billing.ts';
 import { activeSubscription, listingCapacity } from './subscription-state.ts';
@@ -97,20 +98,25 @@ export function serializePayment(p: Payment & { subscription?: Subscription | nu
   };
 }
 
-async function assertPendingRoom(deps: Deps, userId: string) {
+// Called inside withLock(`pay:<userId>`), so parallel buys see each other's payments.
+async function assertPendingRoom(deps: Deps, tx: Prisma.TransactionClient, userId: string) {
   const { pendingPaymentsMax } = await getSetting(deps.db, 'limits');
-  const pending = await deps.db.payment.count({ where: { userId, status: { in: ['CREATED', 'PENDING'] } } });
+  const pending = await tx.payment.count({ where: { userId, status: { in: ['CREATED', 'PENDING'] } } });
   if (pending >= pendingPaymentsMax) {
     throw tooMany('You already have payments waiting. Finish or wait for those first.', 'TOO_MANY_PENDING');
   }
 }
 
-async function createPayment(deps: Deps, user: User, data: { purpose: 'PLAN' | 'BOOST'; listPricePaise: number; discountPaise: number; couponId: string | null; subscriptionId?: string; boostId?: string }) {
+async function createPayment(tx: Prisma.TransactionClient, user: User, data: { purpose: 'PLAN' | 'BOOST'; listPricePaise: number; discountPaise: number; couponId: string | null; subscriptionId?: string; boostId?: string }) {
   for (let i = 0; i < 5; i++) {
-    try {
-      return await deps.db.payment.create({
+    // Inside a transaction a failed insert ends the transaction, so the reference
+    // is checked first (a clash is very unlikely anyway).
+    const shortRef = newPaymentRef();
+    if (await tx.payment.findUnique({ where: { shortRef }, select: { id: true } })) continue;
+    {
+      return await tx.payment.create({
         data: {
-          shortRef: newPaymentRef(),
+          shortRef,
           userId: user.id,
           purpose: data.purpose,
           refId: (data.subscriptionId ?? data.boostId)!,
@@ -122,8 +128,6 @@ async function createPayment(deps: Deps, user: User, data: { purpose: 'PLAN' | '
           couponId: data.couponId,
         },
       });
-    } catch (err) {
-      if ((err as { code?: string }).code !== 'P2002') throw err;
     }
   }
   throw new Error('could not allocate payment reference');
@@ -189,20 +193,24 @@ export default async function planRoutes(app: FastifyInstance, deps: Deps) {
     }
 
     if (!(await paidPlansOn(deps))) throw paidOff();
-    await assertEligible(deps.db, plan, user, req.deviceId);
-    await assertPendingRoom(deps, user.id);
-    const coupon = body.couponCode ? await checkCoupon(deps.db, body.couponCode, plan, user) : null;
-
-    // Amount is computed here from the plan and coupon; the app never sends it.
-    const sub = await deps.db.subscription.create({
-      data: { userId: user.id, ...snapshot(plan), status: 'PENDING', deviceId: req.deviceId, source: 'app' },
-    });
-    const payment = await createPayment(deps, user, {
-      purpose: 'PLAN',
-      listPricePaise: plan.pricePaise,
-      discountPaise: coupon?.discountPaise ?? 0,
-      couponId: coupon?.coupon.id ?? null,
-      subscriptionId: sub.id,
+    // Checks (offer limit, pending payments, coupon per person) and the writes
+    // run under one lock per person, so parallel taps are counted one by one.
+    const { sub, payment } = await withLock(deps.db, `pay:${user.id}`, async (tx) => {
+      await assertEligible(tx, plan, user, req.deviceId);
+      await assertPendingRoom(deps, tx, user.id);
+      const coupon = body.couponCode ? await checkCoupon(tx, body.couponCode, plan, user) : null;
+      // Amount is computed here from the plan and coupon; the app never sends it.
+      const created = await tx.subscription.create({
+        data: { userId: user.id, ...snapshot(plan), status: 'PENDING', deviceId: req.deviceId, source: 'app' },
+      });
+      const pay = await createPayment(tx, user, {
+        purpose: 'PLAN',
+        listPricePaise: plan.pricePaise,
+        discountPaise: coupon?.discountPaise ?? 0,
+        couponId: coupon?.coupon.id ?? null,
+        subscriptionId: created.id,
+      });
+      return { sub: created, payment: pay };
     });
     track(deps, user.id, 'PLAN_BUY');
     return { subscription: serializeSubscription(sub), payment: { ...serializePayment({ ...payment, subscription: sub }), upi: await upiDetails(deps, payment) } };
@@ -264,9 +272,12 @@ export default async function planRoutes(app: FastifyInstance, deps: Deps) {
     }
 
     if (!(await paidPlansOn(deps))) throw paidOff();
-    await assertPendingRoom(deps, user.id);
-    const boost = await deps.db.boost.create({ data: { listingId: id, cityId: listing.cityId, userId: user.id, days: body.days } });
-    const payment = await createPayment(deps, user, { purpose: 'BOOST', listPricePaise: option.pricePaise, discountPaise: 0, couponId: null, boostId: boost.id });
+    const { boost, payment } = await withLock(deps.db, `pay:${user.id}`, async (tx) => {
+      await assertPendingRoom(deps, tx, user.id);
+      const b = await tx.boost.create({ data: { listingId: id, cityId: listing.cityId, userId: user.id, days: body.days } });
+      const pay = await createPayment(tx, user, { purpose: 'BOOST', listPricePaise: option.pricePaise, discountPaise: 0, couponId: null, boostId: b.id });
+      return { boost: b, payment: pay };
+    });
     track(deps, user.id, 'BOOST_BUY', { listingId: id });
     return { boost: { id: boost.id, status: boost.status, endsAt: null }, payment: { ...serializePayment(payment), upi: await upiDetails(deps, payment) } };
   });
