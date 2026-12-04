@@ -622,6 +622,7 @@ class _OwnItem extends ConsumerWidget {
             tooltip: l.more,
             onSelected: (v) async {
               if (v == 'edit') return context.push('/edit-item', extra: i).then((_) => ref.invalidate(myListingsProvider));
+              if (v == 'availability') return context.push('/availability/${i.id}', extra: i.title).then((_) {});
               if (v == 'delete') {
                 final ok = await showDialog<bool>(
                   context: context,
@@ -641,6 +642,7 @@ class _OwnItem extends ConsumerWidget {
             },
             itemBuilder: (_) => [
               PopupMenuItem(value: 'edit', child: Text(l.edit)),
+              if (i.status == 'LIVE' || i.status == 'RENTED_OUT' || i.status == 'HIDDEN') PopupMenuItem(value: 'availability', child: Text(l.calManage)),
               if (i.status == 'LIVE') PopupMenuItem(value: 'rented_out', child: Text(l.markRented)),
               if (i.status == 'RENTED_OUT' || (i.status == 'HIDDEN' && i.hiddenReason == 'PAUSED')) PopupMenuItem(value: 'available', child: Text(l.markAvailable)),
               if (i.status == 'LIVE' || i.status == 'RENTED_OUT') PopupMenuItem(value: 'pause', child: Text(l.pause)),

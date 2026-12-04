@@ -11,6 +11,7 @@ import 'package:rentnook/screens/onboarding.dart';
 import 'package:rentnook/screens/password.dart';
 import 'package:rentnook/theme/theme.dart';
 import 'package:rentnook/chat/chat_data.dart';
+import 'package:rentnook/screens/availability.dart';
 import 'package:rentnook/screens/discover.dart';
 import 'package:rentnook/screens/rent_money.dart';
 import 'package:rentnook/screens/rentals.dart';
@@ -332,5 +333,65 @@ void main() {
     expect(find.text('Trusted lister'), findsOneWidget);
     await t.pumpWidget(wrap(TrustChip(trust, name: 'Asha'), locale: const Locale('hi')));
     expect(find.text('भरोसेमंद लिस्टर'), findsOneWidget);
+  });
+
+  test('availability: taken days are spread out, ranges cannot jump over them', () {
+    final busy = busyDays([
+      (start: '2027-01-10', end: '2027-01-12', kind: 'BOOKED'),
+      (start: '2027-01-12', end: '2027-01-13', kind: 'CLOSED'),
+    ]);
+    expect(busy.length, 4);
+    expect(busy[DateTime(2027, 1, 12)], 'BOOKED'); // booked wins when both
+    expect(busy[DateTime(2027, 1, 13)], 'CLOSED');
+    final rule = rangeRule(busy);
+    expect(rule(DateTime(2027, 1, 11), null, null), isFalse);
+    expect(rule(DateTime(2027, 1, 9), null, null), isTrue);
+    expect(rule(DateTime(2027, 1, 15), DateTime(2027, 1, 5), null), isFalse); // would cover 10-13
+    expect(rule(DateTime(2027, 1, 8), DateTime(2027, 1, 5), null), isTrue);
+    expect(rangeFree(busy, DateTime(2027, 1, 8), 2), isTrue);
+    expect(rangeFree(busy, DateTime(2027, 1, 8), 3), isFalse);
+  });
+
+  testWidgets('availability: calendar shows a month with a key, in Hindi too, at 130% text', (t) async {
+    final now = DateTime.now();
+    final busy = {DateTime(now.year, now.month, now.day): 'BOOKED'};
+    await t.pumpWidget(wrap(Material(child: SingleChildScrollView(child: AvailabilityCalendar(busy: busy))), scale: 1.3));
+    expect(t.takeException(), isNull);
+    expect(find.text('Booked'), findsOneWidget);
+    expect(find.text('Not available'), findsOneWidget);
+    expect(find.byTooltip('Previous month'), findsOneWidget);
+    await t.tap(find.byTooltip('Next month'));
+    await t.pump();
+    await t.pumpWidget(wrap(Material(child: SingleChildScrollView(child: AvailabilityCalendar(busy: busy))), locale: const Locale('hi')));
+    expect(find.text('उपलब्ध नहीं'), findsOneWidget);
+  });
+
+  testWidgets('pickup: lister is asked to share it; renter waits; shared point has a Maps button', (t) async {
+    final owner = RentalInfo.fromJson(rentalJson(status: 'CONFIRMED', can: {'setPickup': true}));
+    await t.pumpWidget(wrap(Material(child: SingleChildScrollView(child: PickupBox(owner, onChanged: () {})))));
+    expect(find.text('Share pickup point'), findsOneWidget);
+    final seeker = RentalInfo.fromJson(rentalJson(role: 'seeker', status: 'CONFIRMED'));
+    await t.pumpWidget(wrap(Material(child: SingleChildScrollView(child: PickupBox(seeker, onChanged: () {})))));
+    expect(find.text('Asha will share where to collect it.'), findsOneWidget);
+    final shared = RentalInfo.fromJson({
+      ...rentalJson(role: 'seeker', status: 'ACTIVE'),
+      'pickup': {'text': 'Gate 2, Sector 14 market', 'lat': 26.84, 'lng': 80.94, 'setAt': '2026-12-01T05:00:00.000Z'},
+    });
+    expect(shared.pickupLat, 26.84);
+    await t.pumpWidget(wrap(Material(child: SingleChildScrollView(child: PickupBox(shared, onChanged: () {}))), scale: 1.3));
+    expect(t.takeException(), isNull);
+    expect(find.text('Gate 2, Sector 14 market'), findsOneWidget);
+    expect(find.text('Open in Maps'), findsOneWidget);
+    expect(find.text('Edit'), findsNothing); // only the lister edits
+  });
+
+  testWidgets('rent again: only the renter, only after the return and rating', (t) async {
+    Future<void> show(RentalInfo r) => t.pumpWidget(wrap(Scaffold(body: SingleChildScrollView(child: RentalCard(r, onChanged: () {})))));
+    await show(RentalInfo.fromJson(rentalJson(role: 'seeker', status: 'RETURNED')));
+    expect(find.text('Rent again'), findsOneWidget);
+    await show(RentalInfo.fromJson(rentalJson(role: 'owner', status: 'RETURNED')));
+    expect(find.text('Rent again'), findsNothing);
+    await show(RentalInfo.fromJson(rentalJson(role: 'seeker', status: 'RETURNED', can: {'review': true})));
+    expect(find.text('Rent again'), findsNothing);
   });
 }

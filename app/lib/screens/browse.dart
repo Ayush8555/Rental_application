@@ -20,7 +20,8 @@ import '../widgets/banners.dart';
 import '../widgets/common.dart';
 import 'discover.dart';
 import 'rent_money.dart' show TrustChip;
-import 'rentals.dart' show BookedDates, RatingLine, ReturnsDueCard, returnsDueProvider;
+import 'availability.dart' show ItemCalendar, bookedProvider, busyDays, rangeFree;
+import 'rentals.dart' show RatingLine, ReturnsDueCard, ReviewsPreview, returnsDueProvider;
 import '../widgets/motion.dart';
 import '../widgets/item_card.dart';
 import '../widgets/sign_in_sheet.dart';
@@ -824,7 +825,16 @@ class _ItemBodyState extends ConsumerState<_ItemBody> {
   Future<void> _pickStart() async {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
-    final d = await showDatePicker(context: context, firstDate: today, lastDate: today.add(const Duration(days: 180)), initialDate: _from);
+    // A start day is offered only when the whole stay after it is free.
+    final days = _quote?.days ?? 1;
+    final taken = busyDays(ref.read(bookedProvider(widget.d.id)).value ?? const []);
+    bool ok(DateTime x) => rangeFree(taken, x, days);
+    var first = _from;
+    for (var i = 0; i < 180 && !ok(first); i++) {
+      first = first.add(const Duration(days: 1));
+    }
+    if (!ok(first)) return toast(context, L.of(context).calNoFreeDays);
+    final d = await showDatePicker(context: context, firstDate: today, lastDate: today.add(const Duration(days: 180)), initialDate: first, selectableDayPredicate: ok);
     if (d != null) setState(() => _start = d);
   }
 
@@ -1053,7 +1063,7 @@ class _ItemBodyState extends ConsumerState<_ItemBody> {
           const SizedBox(height: S.s4),
           Text(d.description, style: T.body15),
           const SizedBox(height: S.s5),
-          BookedDates(listingId: d.id),
+          ItemCalendar(listingId: d.id),
           const SizedBox(height: S.s5),
           CardBox(
             onTap: d.shopId == null ? () => context.push('/reviews/${d.ownerId}') : () => context.push('/shop/${d.shopId}'),
@@ -1078,6 +1088,7 @@ class _ItemBodyState extends ConsumerState<_ItemBody> {
               const Icon(PhosphorIconsRegular.caretRight, size: 18, color: C.ink2),
             ]),
           ),
+          if (d.ownerRatingCount > 0) ...[const SizedBox(height: S.s5), ReviewsPreview(userId: d.ownerId, firstName: d.shopName ?? d.ownerFirstName)],
           if (!d.isOwner) ...[const SizedBox(height: S.s5), SimilarRow(listingId: d.id, inset: true)],
           const SizedBox(height: S.s4),
         ]),

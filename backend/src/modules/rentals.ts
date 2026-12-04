@@ -116,7 +116,23 @@ async function lockAndCheck(tx: Tx, listingId: string, start: Date, end: Date, e
     select: { startDate: true, endDate: true },
   });
   if (clash) throw conflict(`Already booked from ${dayText(clash.startDate)} to ${dayText(clash.endDate)}`, 'DATES_TAKEN');
+  const closed = await tx.listingBlock.findFirst({ where: { listingId, startDate: { lte: end }, endDate: { gte: start } }, select: { startDate: true, endDate: true } });
+  if (closed) throw conflict(`The owner has closed ${dayText(closed.startDate)} to ${dayText(closed.endDate)} for this item`, 'DATES_BLOCKED');
 }
+
+/** Most closed-day ranges one item can have ahead at once. */
+export const MAX_BLOCKS = 30;
+// Pickup pin must be inside India (rough box), like every other location we take.
+const pickupBody = z
+  .object({
+    text: z.string().min(1).max(400),
+    lat: z.number().min(6).max(37.6).optional(),
+    lng: z.number().min(68).max(97.5).optional(),
+  })
+  .strict()
+  .refine((b) => (b.lat === undefined) === (b.lng === undefined), { message: 'Send both lat and lng, or neither' });
+/** Wipes the pickup point; used whenever a rental stops being open. */
+export const NO_PICKUP = { pickupText: null, pickupLat: null, pickupLng: null, pickupSetAt: null } as const;
 
 export default async function rentalRoutes(app: FastifyInstance, deps: Deps) {
   const appCheck = makeAppCheckGuard(deps);
@@ -185,6 +201,8 @@ export default async function rentalRoutes(app: FastifyInstance, deps: Deps) {
           receivedAt: p?.receivedAt?.toISOString() ?? null,
         };
       }),
+      // Exact pickup point: only for the two people, only while the rental is on.
+      pickup: OPEN.includes(r.status) && r.pickupText ? { text: r.pickupText, lat: r.pickupLat, lng: r.pickupLng, setAt: r.pickupSetAt?.toISOString() ?? null } : null,
       myReview: mine ? { rating: mine.rating, text: mine.text } : null,
       theirReview: theirs ? { rating: theirs.rating, text: theirs.text } : null,
       can: {
@@ -193,6 +211,7 @@ export default async function rentalRoutes(app: FastifyInstance, deps: Deps) {
         cancel: (me === 'owner' && r.status === 'PROPOSED') || r.status === 'CONFIRMED',
         handover: me === 'owner' && r.status === 'CONFIRMED' && r.startDate.getTime() - todayIst().getTime() <= DAY_MS,
         markReturned: me === 'owner' && r.status === 'ACTIVE',
+        setPickup: me === 'owner' && OPEN.includes(r.status),
         review: reviewOpen,
         check: me === 'seeker' && r.status === 'ACTIVE' && !r.seekerCheck && !!r.handedAt && Date.now() - r.handedAt.getTime() < CHECK_WINDOW_MS,
         report: issueKinds(r, me, viewerId),
@@ -625,7 +644,7 @@ export default async function rentalRoutes(app: FastifyInstance, deps: Deps) {
   });
 
   async function close(id: string, userId: string, to: 'DECLINED' | 'CANCELLED', allowed: Rental['status'][]) {
-    const u = await deps.db.rental.updateMany({ where: { id, status: { in: allowed } }, data: { status: to, closedAt: new Date(), closedBy: userId } });
+    const u = await deps.db.rental.updateMany({ where: { id, status: { in: allowed } }, data: { status: to, closedAt: new Date(), closedBy: userId, ...NO_PICKUP } });
     if (u.count !== 1) throw badRequest('This rental cannot be changed now', 'BAD_STATE');
     return deps.db.rental.findUniqueOrThrow({ where: { id }, include });
   }
@@ -727,6 +746,7 @@ export default async function rentalRoutes(app: FastifyInstance, deps: Deps) {
           returnPhotos: keys,
           returnCondition: body.condition,
           depositReturned: r0.depositPaise > 0 ? body.depositReturned! : null,
+          ...NO_PICKUP,
         },
       });
       if (u.count !== 1) throw badRequest('This rental cannot be changed now', 'BAD_STATE');
@@ -893,8 +913,111 @@ export default async function rentalRoutes(app: FastifyInstance, deps: Deps) {
       take: 50,
       select: { startDate: true, endDate: true },
     });
+    const closed = await deps.db.listingBlock.findMany({
+      where: { listingId: id, endDate: { gte: today }, startDate: { lte: new Date(today.getTime() + BOOK_AHEAD_DAYS * DAY_MS) } },
+      orderBy: { startDate: 'asc' },
+      take: MAX_BLOCKS,
+      select: { startDate: true, endDate: true },
+    });
     reply.header('Cache-Control', 'public, max-age=60');
-    return { items: rows.map((r) => ({ startDate: ymd(r.startDate), endDate: ymd(r.endDate) })) };
+    const items = [
+      ...rows.map((r) => ({ startDate: ymd(r.startDate), endDate: ymd(r.endDate), kind: 'BOOKED' as const })),
+      ...closed.map((b) => ({ startDate: ymd(b.startDate), endDate: ymd(b.endDate), kind: 'CLOSED' as const })),
+    ].sort((a, b) => a.startDate.localeCompare(b.startDate));
+    return { items };
+  });
+
+  // ------------------------------------------------------------ closed days (owner only)
+
+  async function myListing(listingId: string, userId: string) {
+    const l = await deps.db.listing.findUnique({ where: { id: listingId }, select: { id: true, userId: true, deletedAt: true } });
+    // Someone else's item looks like no item at all.
+    if (!l || l.userId !== userId || l.deletedAt) throw notFound('Item not found', 'LISTING_NOT_FOUND');
+    return l;
+  }
+
+  app.get('/listings/:id/blocks', { preHandler: requireUser }, async (req) => {
+    const user = currentUser(req);
+    const { id } = parse(idParams, req.params);
+    const q = parse(z.object({ cursor: z.string().max(200).optional(), limit: z.coerce.number().int().optional() }).strict(), req.query);
+    await myListing(id, user.id);
+    const take = clampLimit(q.limit);
+    const skip = decodeCursor(q.cursor);
+    const rows = await deps.db.listingBlock.findMany({ where: { listingId: id, endDate: { gte: todayIst() } }, orderBy: { startDate: 'asc' }, skip, take: take + 1 });
+    return {
+      items: rows.slice(0, take).map((b) => ({ id: b.id, startDate: ymd(b.startDate), endDate: ymd(b.endDate) })),
+      nextCursor: rows.length > take ? encodeCursor(skip + take) : null,
+    };
+  });
+
+  app.post('/listings/:id/blocks', { preHandler: [requireUser, appCheck] }, async (req) => {
+    const user = currentUser(req);
+    const { id } = parse(idParams, req.params);
+    const body = parse(z.object({ startDate: day, endDate: day }).strict(), req.body);
+    await myListing(id, user.id);
+    await enforceLimit(deps, 'listing-block', user.id, 60, 3600);
+    const start = asDate(body.startDate), end = asDate(body.endDate), today = todayIst();
+    if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || ymd(start) !== body.startDate || ymd(end) !== body.endDate) throw badRequest('Pick real dates', 'BAD_DATES');
+    if (start < today) throw badRequest('The start date has already passed', 'BAD_DATES');
+    if (end < start) throw badRequest('The last day must be on or after the first day', 'BAD_DATES');
+    if (start.getTime() - today.getTime() > BOOK_AHEAD_DAYS * DAY_MS) throw badRequest(`You can close days up to ${BOOK_AHEAD_DAYS} days ahead`, 'BAD_DATES');
+    if (rentalDays(start, end) > BOOK_AHEAD_DAYS) throw badRequest(`Close at most ${BOOK_AHEAD_DAYS} days at a time`, 'BAD_DATES');
+
+    const b = await deps.db.$transaction(async (tx) => {
+      // Same lock as bookings, so a booking and a closed day can never cross.
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${id}))`;
+      const ahead = await tx.listingBlock.count({ where: { listingId: id, endDate: { gte: today } } });
+      if (ahead >= MAX_BLOCKS) throw badRequest(`You can have at most ${MAX_BLOCKS} closed periods. Remove an old one first.`, 'TOO_MANY_BLOCKS');
+      const clash = await tx.rental.findFirst({ where: { listingId: id, status: { in: OPEN }, startDate: { lte: end }, endDate: { gte: start } }, select: { startDate: true, endDate: true } });
+      if (clash) throw conflict(`Already booked from ${dayText(clash.startDate)} to ${dayText(clash.endDate)}`, 'DATES_TAKEN');
+      const same = await tx.listingBlock.findFirst({ where: { listingId: id, startDate: { lte: end }, endDate: { gte: start } }, select: { id: true } });
+      if (same) throw conflict('Some of these days are already closed', 'BLOCK_OVERLAP');
+      return tx.listingBlock.create({ data: { listingId: id, startDate: start, endDate: end } });
+    });
+    return { id: b.id, startDate: ymd(b.startDate), endDate: ymd(b.endDate) };
+  });
+
+  app.delete('/listings/:id/blocks/:blockId', { preHandler: requireUser }, async (req) => {
+    const user = currentUser(req);
+    const { id, blockId } = parse(z.object({ id: z.uuid(), blockId: z.uuid() }).strict(), req.params);
+    await myListing(id, user.id);
+    await enforceLimit(deps, 'listing-block', user.id, 60, 3600);
+    const del = await deps.db.listingBlock.deleteMany({ where: { id: blockId, listingId: id } });
+    if (del.count !== 1) throw notFound('Not found', 'BLOCK_NOT_FOUND');
+    return { ok: true };
+  });
+
+  // ------------------------------------------------------------ pickup point (owner sets, both see)
+
+  app.put('/rentals/:id/pickup', { preHandler: [requireUser, appCheck] }, async (req) => {
+    const user = currentUser(req);
+    const { id } = parse(idParams, req.params);
+    const body = parse(pickupBody, req.body);
+    const r0 = await load(id, user.id);
+    if (r0.ownerId !== user.id) throw forbidden('Only the owner of the item sets the pickup point', 'OWNER_ONLY');
+    await enforceLimit(deps, 'rental-pickup', user.id, 20, 3600);
+    const text = cleanChatText(body.text).slice(0, 200);
+    if (text.length < 3) throw badRequest('Write where to meet, like a landmark or gate number', 'BAD_PICKUP');
+    if (hasMobileNumber(text)) throw badRequest(PHONE_BLOCKED_MESSAGE, 'PHONE_NOT_ALLOWED');
+    // 5 decimals is about 1 metre: enough to find the gate, no fake precision.
+    const round = (n: number | undefined) => (n === undefined ? null : Math.round(n * 1e5) / 1e5);
+    const u = await deps.db.rental.updateMany({
+      where: { id, ownerId: user.id, status: { in: OPEN } },
+      data: { pickupText: text, pickupLat: round(body.lat), pickupLng: round(body.lng), pickupSetAt: new Date() },
+    });
+    if (u.count !== 1) throw badRequest('You can share the pickup point once the rental is confirmed', 'BAD_STATE');
+    const r = await deps.db.rental.findUniqueOrThrow({ where: { id }, include });
+    await tell(r, r.seekerId, 'RENTAL_PICKUP_SET', { name: firstName(user.name) || 'The owner', item: r.listing.title });
+    return serialize(r, user.id);
+  });
+
+  app.delete('/rentals/:id/pickup', { preHandler: requireUser }, async (req) => {
+    const user = currentUser(req);
+    const { id } = parse(idParams, req.params);
+    const r0 = await load(id, user.id);
+    if (r0.ownerId !== user.id) throw forbidden('Only the owner of the item sets the pickup point', 'OWNER_ONLY');
+    await deps.db.rental.updateMany({ where: { id, ownerId: user.id }, data: NO_PICKUP });
+    return serialize(await deps.db.rental.findUniqueOrThrow({ where: { id }, include }), user.id);
   });
 
   app.get('/rentals/:id', { preHandler: requireUser }, async (req) => {

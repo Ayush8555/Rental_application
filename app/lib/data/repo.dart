@@ -157,9 +157,18 @@ class Repo {
       api.post('/chats/$chatId/booking-request', {'clientId': clientId, 'startDate': startDate, 'endDate': endDate}, true);
   Future<Json> rentalAction(String id, String action, [Json body = const {}]) => api.post('/rentals/$id/$action', body, true);
   Future<Json> myRentals({String? cursor}) => api.get('/rentals', query: {'cursor': ?cursor});
-  Future<Json> userReviews(String userId, {String? cursor}) => api.get('/users/$userId/reviews', query: {'cursor': ?cursor});
-  Future<List<({String start, String end})>> booked(String listingId) async =>
-      ((await api.get('/listings/$listingId/booked'))['items'] as List).map((e) => (start: (e as Json)['startDate'] as String, end: e['endDate'] as String)).toList();
+  Future<Json> userReviews(String userId, {String? cursor, int? limit}) => api.get('/users/$userId/reviews', query: {'cursor': ?cursor, 'limit': ?limit});
+  /// Days nobody can book: [kind] is BOOKED (a confirmed rental) or CLOSED (the lister closed them).
+  Future<List<({String start, String end, String kind})>> booked(String listingId) async => ((await api.get('/listings/$listingId/booked'))['items'] as List)
+      .map((e) => (start: (e as Json)['startDate'] as String, end: e['endDate'] as String, kind: (e['kind'] as String?) ?? 'BOOKED'))
+      .toList();
+  Future<Json> closedDays(String listingId, {String? cursor}) => api.get('/listings/$listingId/blocks', query: {'cursor': ?cursor, 'limit': 50});
+  Future<Json> closeDays(String listingId, String startDate, String endDate) => api.post('/listings/$listingId/blocks', {'startDate': startDate, 'endDate': endDate}, true);
+  Future<Json> openDays(String listingId, String blockId) => api.delete('/listings/$listingId/blocks/$blockId', true);
+  /// Only the lister, only while the rental is confirmed or running. [lat]/[lng] go together or not at all.
+  Future<Json> setPickup(String rentalId, String text, {double? lat, double? lng}) =>
+      api.put('/rentals/$rentalId/pickup', {'text': text, if (lat != null && lng != null) ...{'lat': lat, 'lng': lng}}, true);
+  Future<Json> clearPickup(String rentalId) => api.delete('/rentals/$rentalId/pickup', true);
   // ---------------------------------------------------------------- rent payments, documents, earnings, trust
   Future<Json> rentalAgreement(String id) => api.get('/rentals/$id/agreement');
   Future<Json> rentalPay(String id) => api.get('/rentals/$id/pay');

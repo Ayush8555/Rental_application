@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'data/models.dart';
 import 'screens/account.dart';
+import 'screens/availability.dart';
 import 'screens/browse.dart';
 import 'screens/chat.dart';
 import 'screens/discover.dart';
@@ -77,6 +78,11 @@ GoRouter buildRouter(WidgetRef ref) {
       GoRoute(path: '/i/:shortId', builder: (_, s) => _ShortLink(s.pathParameters['shortId']!)),
       GoRoute(path: '/add-item', builder: (_, _) => const EditItemScreen()),
       GoRoute(path: '/edit-item', builder: (_, s) => EditItemScreen(existing: s.extra as OwnListing?)),
+      GoRoute(
+        path: '/availability/:id',
+        redirect: (_, s) => _uuid.hasMatch(s.pathParameters['id'] ?? '') ? null : '/my-items',
+        builder: (_, s) => AvailabilityScreen(listingId: s.pathParameters['id']!, title: s.extra is String ? s.extra! as String : null),
+      ),
       GoRoute(path: '/boost/:id', builder: (_, s) => BoostScreen(listingId: s.pathParameters['id']!)),
       GoRoute(path: '/share/:id', builder: (_, s) => ShareCardScreen(listingId: s.pathParameters['id']!)),
       GoRoute(path: '/plans', builder: (_, _) => const PlansScreen()),

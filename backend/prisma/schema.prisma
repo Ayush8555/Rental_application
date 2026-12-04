@@ -26,40 +26,40 @@ enum Language {
 }
 
 model User {
-  id             String     @id @default(uuid()) @db.Uuid
-  phone          String     @unique // E.164; replaced with a tombstone on deletion
-  name           String?
-  cityId         String?    @db.Uuid
-  city           City?      @relation(fields: [cityId], references: [id])
-  isLister       Boolean    @default(false)
-  status         UserStatus @default(ACTIVE)
-  blockReason    String?
-  language       Language   @default(en)
-  referralCode   String     @unique
-  referredById   String?    @db.Uuid
-  referredBy     User?      @relation("Referrals", fields: [referredById], references: [id])
-  referees       User[]     @relation("Referrals")
-  idVerified     Boolean    @default(false)
+  id                String     @id @default(uuid()) @db.Uuid
+  phone             String     @unique // E.164; replaced with a tombstone on deletion
+  name              String?
+  cityId            String?    @db.Uuid
+  city              City?      @relation(fields: [cityId], references: [id])
+  isLister          Boolean    @default(false)
+  status            UserStatus @default(ACTIVE)
+  blockReason       String?
+  language          Language   @default(en)
+  referralCode      String     @unique
+  referredById      String?    @db.Uuid
+  referredBy        User?      @relation("Referrals", fields: [referredById], references: [id])
+  referees          User[]     @relation("Referrals")
+  idVerified        Boolean    @default(false)
   // Running total of ratings received, so profiles do not count reviews on every view.
-  ratingSum      Int        @default(0)
-  ratingCount    Int        @default(0)
+  ratingSum         Int        @default(0)
+  ratingCount       Int        @default(0)
   // Referral reward days earned while the user had no active plan; added
   // to the next plan that starts.
-  rewardDaysBank Int        @default(0)
-  createdAt      DateTime   @default(now())
-  updatedAt      DateTime   @updatedAt
-  lastSeenAt     DateTime?
+  rewardDaysBank    Int        @default(0)
+  createdAt         DateTime   @default(now())
+  updatedAt         DateTime   @updatedAt
+  lastSeenAt        DateTime?
   // How fast this person answers new chats as an owner (worked out nightly).
-  replyMinutes   Int?
-  replyRate      Int?
-  replyStatsAt   DateTime?
+  replyMinutes      Int?
+  replyRate         Int?
+  replyStatsAt      DateTime?
   // "Clear" on Recently viewed hides views before this time (activity rows stay).
-  recentClearedAt DateTime?
+  recentClearedAt   DateTime?
   // Where renters pay this lister's rent by UPI. Never a UPI ID with a mobile
   // number in it; shown only to the renter of a booking from pickup day.
-  payoutUpi       String?
-  payoutName      String?
-  payoutUpdatedAt DateTime?
+  payoutUpi         String?
+  payoutName        String?
+  payoutUpdatedAt   DateTime?
   // argon2id hash of the user's password. Never sent to any client or log.
   // Null for accounts made before passwords (they set one with an OTP).
   passwordHash      String?
@@ -511,12 +511,25 @@ model Listing {
   rentals   Rental[]
   boosts    Boost[]
   contacts  ContactEvent[]
+  blocks    ListingBlock[]
 
   @@index([cityId, status, publishedAt])
   @@index([userId, status])
   @@index([categoryId])
   // Title search ("cam" finds "Canon camera"). Needs the pg_trgm extension.
   @@index([title(ops: raw("gin_trgm_ops"))], type: Gin, map: "Listing_title_trgm_idx")
+}
+
+// Days the lister has closed on an item (away, in repair, own use). Dates only.
+model ListingBlock {
+  id        String   @id @default(uuid()) @db.Uuid
+  listingId String   @db.Uuid
+  listing   Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  startDate DateTime @db.Date
+  endDate   DateTime @db.Date
+  createdAt DateTime @default(now())
+
+  @@index([listingId, endDate])
 }
 
 model ListingImage {
@@ -902,48 +915,48 @@ enum RentalStatus {
 // A rental agreed inside a chat. RentNook does not take the money; amounts
 // are what the two people agreed, shown so nobody forgets.
 model Rental {
-  id             String       @id @default(uuid()) @db.Uuid
+  id               String           @id @default(uuid()) @db.Uuid
   // Old chats are deleted after 180 days; the rental and its reviews stay.
-  chatId         String?      @db.Uuid
-  chat           Chat?        @relation(fields: [chatId], references: [id], onDelete: SetNull)
-  listingId      String       @db.Uuid
-  listing        Listing      @relation(fields: [listingId], references: [id])
-  ownerId        String       @db.Uuid
-  owner          User         @relation("RentalOwner", fields: [ownerId], references: [id])
-  seekerId       String       @db.Uuid
-  seeker         User         @relation("RentalSeeker", fields: [seekerId], references: [id])
-  startDate      DateTime     @db.Date
-  endDate        DateTime     @db.Date
-  rentPaise      Int
-  depositPaise   Int          @default(0)
-  note           String?
-  status         RentalStatus @default(PROPOSED)
-  proposedAt     DateTime     @default(now())
-  confirmedAt    DateTime?
-  handedAt       DateTime?
-  returnedAt     DateTime?
-  closedAt       DateTime?
-  closedBy       String?      @db.Uuid
-  handoverNote   String?
-  handoverPhotos String[]
-  returnNote     String?
-  returnPhotos   String[]
+  chatId           String?          @db.Uuid
+  chat             Chat?            @relation(fields: [chatId], references: [id], onDelete: SetNull)
+  listingId        String           @db.Uuid
+  listing          Listing          @relation(fields: [listingId], references: [id])
+  ownerId          String           @db.Uuid
+  owner            User             @relation("RentalOwner", fields: [ownerId], references: [id])
+  seekerId         String           @db.Uuid
+  seeker           User             @relation("RentalSeeker", fields: [seekerId], references: [id])
+  startDate        DateTime         @db.Date
+  endDate          DateTime         @db.Date
+  rentPaise        Int
+  depositPaise     Int              @default(0)
+  note             String?
+  status           RentalStatus     @default(PROPOSED)
+  proposedAt       DateTime         @default(now())
+  confirmedAt      DateTime?
+  handedAt         DateTime?
+  returnedAt       DateTime?
+  closedAt         DateTime?
+  closedBy         String?          @db.Uuid
+  handoverNote     String?
+  handoverPhotos   String[]
+  returnNote       String?
+  returnPhotos     String[]
   // Seeker's check after handover: was it as shown?
-  seekerCheck     RentalCheck?
-  seekerCheckAt   DateTime?
-  seekerNote      String?
-  seekerPhotos    String[]
-  returnCondition ReturnCondition?
+  seekerCheck      RentalCheck?
+  seekerCheckAt    DateTime?
+  seekerNote       String?
+  seekerPhotos     String[]
+  returnCondition  ReturnCondition?
   // Owner says the deposit was given back (only when there was one).
-  depositReturned Boolean?
-  remindedStart   Boolean      @default(false)
-  remindedEndEve  Boolean      @default(false)
-  remindedEnd     Boolean      @default(false)
+  depositReturned  Boolean?
+  remindedStart    Boolean          @default(false)
+  remindedEndEve   Boolean          @default(false)
+  remindedEnd      Boolean          @default(false)
   // Days late a reminder was sent for (1, 3, 7).
-  lateReminders   Int[]        @default([])
-  remindedReview  Boolean      @default(false)
+  lateReminders    Int[]            @default([])
+  remindedReview   Boolean          @default(false)
   // Handover / return / check photos removed (90 days after close, no open issue).
-  photosPurgedAt  DateTime?
+  photosPurgedAt   DateTime?
   // The renter agreed to the rental agreement when confirming. Snapshot of the
   // names, item and amounts at that moment; the PDF is built from it.
   agreementVersion String?
@@ -952,10 +965,17 @@ model Rental {
   agreementHash    String?
   agreementData    Json?
   // Quickett rental receipt number, given when the lister confirms the rent.
-  receiptNo        String?      @unique
-  reviews         Review[]
-  issues          RentalIssue[]
-  payments        RentalPayment[]
+  receiptNo        String?          @unique
+  // Where to collect the item. Set by the lister once the rental is confirmed,
+  // shown only to the two people while it is confirmed or active, and wiped
+  // when the rental ends (returned, cancelled) or an account is deleted.
+  pickupText       String?
+  pickupLat        Float?
+  pickupLng        Float?
+  pickupSetAt      DateTime?
+  reviews          Review[]
+  issues           RentalIssue[]
+  payments         RentalPayment[]
 
   @@index([listingId, status, startDate])
   @@index([chatId, proposedAt])
@@ -1066,22 +1086,22 @@ model Review {
 
 // "Tell me when one comes": checked when an item goes live for the first time.
 model SearchAlert {
-  id             String   @id @default(uuid()) @db.Uuid
-  userId         String   @db.Uuid
-  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  cityId         String   @db.Uuid
-  categoryId     String?  @db.Uuid
+  id             String    @id @default(uuid()) @db.Uuid
+  userId         String    @db.Uuid
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  cityId         String    @db.Uuid
+  categoryId     String?   @db.Uuid
   // Search words, cleaned like activity search words (no digit runs).
   query          String?
   maxPaise       Int?
   period         String?
-  verifiedOnly   Boolean  @default(false)
+  verifiedOnly   Boolean   @default(false)
   // Same filters twice is one alert.
   key            String
-  matchCount     Int      @default(0)
+  matchCount     Int       @default(0)
   lastNotifiedAt DateTime?
   expiresAt      DateTime
-  createdAt      DateTime @default(now())
+  createdAt      DateTime  @default(now())
 
   @@unique([userId, key])
   @@index([cityId, expiresAt])

@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../core/format.dart';
 import '../data/models.dart';
 import '../l10n/app_localizations.dart';
@@ -13,6 +15,7 @@ import '../theme/tokens.dart';
 import '../widgets/celebrate.dart';
 import '../widgets/common.dart';
 import '../widgets/motion.dart';
+import 'availability.dart';
 import 'rent_money.dart';
 
 // ---------------------------------------------------------------- model
@@ -54,7 +57,13 @@ class RentalInfo {
         payOpensOn = (j['payOpensOn'] as String?) ?? (j['startDate'] as String),
         agreedAt = _at((j['agreement'] as Json?)?['agreedAt']),
         payments = [for (final p in (j['payments'] as List?) ?? const []) RentPay.fromJson(p as Json)],
+        pickupText = (j['pickup'] as Json?)?['text'] as String?,
+        pickupLat = ((j['pickup'] as Json?)?['lat'] as num?)?.toDouble(),
+        pickupLng = ((j['pickup'] as Json?)?['lng'] as num?)?.toDouble(),
         can = (j['can'] as Json).map((k, v) => MapEntry(k, v == true));
+  /// Where to collect the item. Only the two people see it, only while the rental is on.
+  final String? pickupText;
+  final double? pickupLat, pickupLng;
   /// QK-XXXXXXXX, printed on the agreement and in the UPI note.
   final String bookingRef, payOpensOn;
   final String? receiptNo;
@@ -192,6 +201,9 @@ class _RentalCardState extends ConsumerState<RentalCard> {
       if (r.can['handover'] == true) Expanded(child: Btn(l.rentHandover, icon: PhosphorIconsRegular.camera, onPressed: () => showStepSheet(context, ref, r, returned: false).then((ok) => ok ? widget.onChanged() : null))),
       if (r.can['markReturned'] == true) Expanded(child: Btn(l.rentMarkReturned, icon: PhosphorIconsRegular.camera, onPressed: () => showStepSheet(context, ref, r, returned: true).then((ok) => ok ? widget.onChanged() : null))),
       if (r.can['review'] == true) Expanded(child: Btn(l.rentRate(r.otherName), kind: BtnKind.primary, icon: PhosphorIconsFill.star, onPressed: () => showReviewSheet(context, ref, r).then((ok) => ok ? widget.onChanged() : null))),
+      // The renter can book the same item again: the chat if it is still there, else the item page.
+      if (!r.isOwner && r.status == 'RETURNED' && r.can['review'] != true)
+        Expanded(child: Btn(l.rentAgain, kind: BtnKind.secondary, icon: PhosphorIconsRegular.arrowClockwise, onPressed: () => context.push(r.chatId != null ? '/chat/${r.chatId}' : '/item/${r.listingId}'))),
     ];
     return FadeSlideIn(
       child: Container(
@@ -233,6 +245,7 @@ class _RentalCardState extends ConsumerState<RentalCard> {
             child: Text(label, style: T.label.copyWith(color: fg, fontWeight: FontWeight.w600)),
           ),
           if (r.note != null) Padding(padding: const EdgeInsets.only(top: S.s2), child: Text(r.note!, style: T.secondary)),
+          if (r.status == 'CONFIRMED' || r.status == 'ACTIVE') PickupBox(r, onChanged: widget.onChanged),
           if (r.status == 'CONFIRMED' || r.status == 'ACTIVE' || r.status == 'RETURNED') RentalMoney(r, onChanged: widget.onChanged),
           if (r.handedAt != null) _Proof(l.rentHandedNote, r.handoverNote, r.handoverPhotos, at: r.handedAt),
           if (r.can['check'] == true) _CheckPrompt(r, onChanged: widget.onChanged),
@@ -443,18 +456,19 @@ Future<List<String>> _uploadAll(WidgetRef ref, List<Uint8List> photos) async {
 
 // ---------------------------------------------------------------- sheets
 
-Future<bool> showProposeSheet(BuildContext context, WidgetRef ref, String chatId, String seekerName, {DateTime? start, DateTime? end}) async {
+Future<bool> showProposeSheet(BuildContext context, WidgetRef ref, String chatId, String seekerName, {DateTime? start, DateTime? end, String? listingId}) async {
   // Starts with the dates the seeker asked for, when they asked from the item page.
   final now = DateTime.now();
   final today = DateTime(now.year, now.month, now.day);
   final initial = start != null && end != null && !start.isBefore(today) ? DateTimeRange(start: start, end: end) : null;
-  final ok = await showModalBottomSheet<bool>(context: context, isScrollControlled: true, builder: (_) => _ProposeSheet(chatId: chatId, seekerName: seekerName, initial: initial));
+  final ok = await showModalBottomSheet<bool>(context: context, isScrollControlled: true, builder: (_) => _ProposeSheet(chatId: chatId, seekerName: seekerName, initial: initial, listingId: listingId));
   return ok == true;
 }
 
 class _ProposeSheet extends ConsumerStatefulWidget {
-  const _ProposeSheet({required this.chatId, required this.seekerName, this.initial});
+  const _ProposeSheet({required this.chatId, required this.seekerName, this.initial, this.listingId});
   final String chatId, seekerName;
+  final String? listingId;
   final DateTimeRange? initial;
   @override
   ConsumerState<_ProposeSheet> createState() => _ProposeSheetState();
@@ -471,7 +485,17 @@ class _ProposeSheetState extends ConsumerState<_ProposeSheet> {
   Future<void> _pick() async {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
-    final r = await showDateRangePicker(context: context, firstDate: today, lastDate: today.add(const Duration(days: 180)), initialDateRange: _range);
+    // Days already booked or closed cannot be picked.
+    var taken = const <DateTime, String>{};
+    final id = widget.listingId;
+    if (id != null) {
+      try {
+        taken = busyDays(await ref.read(bookedProvider(id).future));
+      } catch (_) {}
+    }
+    if (!mounted) return;
+    final init = _range != null && rangeFree(taken, _range!.start, _range!.duration.inDays + 1) ? _range : null;
+    final r = await showDateRangePicker(context: context, firstDate: today, lastDate: today.add(const Duration(days: 180)), initialDateRange: init, selectableDayPredicate: rangeRule(taken));
     if (r != null) setState(() => _range = r);
   }
 
@@ -818,36 +842,6 @@ class _ReviewSheetState extends ConsumerState<_ReviewSheet> {
   }
 }
 
-// ---------------------------------------------------------------- booked dates on the item page
-
-final bookedProvider = FutureProvider.autoDispose.family<List<({String start, String end})>, String>((ref, id) => ref.watch(repoProvider).booked(id));
-
-class BookedDates extends ConsumerWidget {
-  const BookedDates({super.key, required this.listingId});
-  final String listingId;
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l = L.of(context);
-    final b = ref.watch(bookedProvider(listingId)).value;
-    if (b == null) return const SizedBox.shrink();
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(l.bookedTitle, style: T.h3),
-      const SizedBox(height: S.s2),
-      if (b.isEmpty)
-        Row(children: [const Icon(PhosphorIconsRegular.calendarBlank, size: 18, color: C.primary), const SizedBox(width: S.s2), Text(l.bookedNone, style: T.secondary)])
-      else
-        Wrap(spacing: S.s2, runSpacing: S.s2, children: [
-          for (final x in b)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: S.s3, vertical: S.s1 + 2),
-              decoration: BoxDecoration(color: C.neutralSoft, borderRadius: BorderRadius.circular(R.pill)),
-              child: Text(_range(context, DateTime.parse(x.start), DateTime.parse(x.end)), style: T.label.copyWith(color: C.ink, fontWeight: FontWeight.w600)),
-            ),
-        ]),
-    ]);
-  }
-}
-
 // ---------------------------------------------------------------- ratings list
 
 final _reviewsProvider = FutureProvider.autoDispose.family<Json, String>((ref, id) => ref.watch(repoProvider).userReviews(id));
@@ -906,7 +900,72 @@ class ReviewsScreen extends ConsumerWidget {
   }
 }
 
+/// The latest two ratings on the item page, with a link to all of them.
+final _previewProvider = FutureProvider.autoDispose.family<Json, String>((ref, id) => ref.watch(repoProvider).userReviews(id, limit: 2));
+
+class ReviewsPreview extends ConsumerWidget {
+  const ReviewsPreview({super.key, required this.userId, required this.firstName});
+  final String userId, firstName;
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = L.of(context);
+    final d = ref.watch(_previewProvider(userId)).value;
+    final items = ((d?['items'] as List?) ?? const []).cast<Json>().take(2).toList();
+    if (items.isEmpty) return const SizedBox.shrink();
+    final count = ((d!['rating'] as Json)['count'] as int?) ?? items.length;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(child: Text(l.reviewsAbout(firstName), style: T.h3)),
+            TextButton(onPressed: () => context.push('/reviews/$userId'), child: Text(l.reviewsSeeAll(count))),
+          ],
+        ),
+        for (final x in items)
+          Padding(
+            padding: const EdgeInsets.only(top: S.s2),
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(S.s3),
+              decoration: BoxDecoration(
+                color: C.surface,
+                borderRadius: BorderRadius.circular(R.input),
+                border: Border.all(color: C.line),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Stars((x['rating'] as int).toDouble(), size: 14),
+                      const SizedBox(width: S.s2),
+                      Expanded(
+                        child: Text(
+                          (x['author'] as String).isEmpty ? l.chatNoName : x['author'] as String,
+                          style: T.label.copyWith(color: C.ink, fontWeight: FontWeight.w600),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      Text(_short(context, DateTime.parse(x['createdAt'] as String).toLocal()), style: T.label),
+                    ],
+                  ),
+                  if (x['text'] != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: S.s1),
+                      child: Text(x['text'] as String, style: T.body15, maxLines: 3, overflow: TextOverflow.ellipsis),
+                    ),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
 // ---------------------------------------------------------------- home: due back today
+
 
 /// Active rentals that end today (or are late), for the home screen.
 final returnsDueProvider = FutureProvider.autoDispose<List<RentalInfo>>((ref) async {
@@ -992,3 +1051,203 @@ class MyRentalsScreen extends ConsumerWidget {
   }
 }
 
+// ---------------------------------------------------------------- pickup point
+
+/// The lister says where to collect the item; the renter sees it with a Maps
+/// button. The server shows it only to these two people and wipes it when the
+/// rental ends.
+class PickupBox extends ConsumerWidget {
+  const PickupBox(this.r, {super.key, required this.onChanged});
+  final RentalInfo r;
+  final VoidCallback onChanged;
+
+  Future<void> _maps(BuildContext context) async {
+    final uri = Uri.https('www.google.com', '/maps/search/', {'api': '1', 'query': '${r.pickupLat},${r.pickupLng}'});
+    final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (!ok && context.mounted) toast(context, L.of(context).somethingWrong);
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = L.of(context);
+    final canSet = r.can['setPickup'] == true;
+    final text = r.pickupText;
+    if (text == null && !canSet) {
+      return Padding(
+        padding: const EdgeInsets.only(top: S.s3),
+        child: Text(l.pickupWaiting(r.otherName), style: T.label),
+      );
+    }
+    return Container(
+      margin: const EdgeInsets.only(top: S.s3),
+      padding: const EdgeInsets.all(S.s3),
+      decoration: BoxDecoration(color: C.background, borderRadius: BorderRadius.circular(R.input)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(PhosphorIconsRegular.mapPin, size: 16, color: C.primary),
+              const SizedBox(width: S.s1 + 2),
+              Expanded(
+                child: Text(
+                  l.pickupTitle,
+                  style: T.label.copyWith(color: C.ink, fontWeight: FontWeight.w600),
+                ),
+              ),
+              if (canSet && text != null)
+                InkWell(
+                  borderRadius: BorderRadius.circular(R.chip),
+                  onTap: () => showPickupSheet(context, ref, r).then((ok) => ok ? onChanged() : null),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: S.s2, vertical: 2),
+                    child: Text(
+                      l.edit,
+                      style: T.label.copyWith(color: C.primary, fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          if (text != null) ...[
+            const SizedBox(height: S.s1),
+            Text(text, style: T.body15),
+            if (r.pickupLat != null && r.pickupLng != null)
+              Padding(
+                padding: const EdgeInsets.only(top: S.s2),
+                child: Btn(l.pickupOpenMaps, kind: BtnKind.secondary, dense: true, full: false, icon: PhosphorIconsRegular.arrowRight, iconAfter: true, onPressed: () => _maps(context)),
+              ),
+            if (canSet)
+              Padding(
+                padding: const EdgeInsets.only(top: S.s1),
+                child: Text(l.pickupOnlyYouTwo(r.otherName), style: T.label),
+              ),
+          ] else ...[
+            const SizedBox(height: S.s1),
+            Text(l.pickupAskOwner(r.otherName), style: T.secondary),
+            const SizedBox(height: S.s2),
+            Btn(l.pickupShare, kind: BtnKind.secondary, icon: PhosphorIconsRegular.mapPin, onPressed: () => showPickupSheet(context, ref, r).then((ok) => ok ? onChanged() : null)),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+Future<bool> showPickupSheet(BuildContext context, WidgetRef ref, RentalInfo r) async =>
+    await showModalBottomSheet<bool>(context: context, isScrollControlled: true, builder: (_) => _PickupSheet(r)) == true;
+
+class _PickupSheet extends ConsumerStatefulWidget {
+  const _PickupSheet(this.r);
+  final RentalInfo r;
+  @override
+  ConsumerState<_PickupSheet> createState() => _PickupSheetState();
+}
+
+class _PickupSheetState extends ConsumerState<_PickupSheet> {
+  late final _text = TextEditingController(text: widget.r.pickupText ?? '');
+  late double? _lat = widget.r.pickupLat, _lng = widget.r.pickupLng;
+  bool _busy = false, _locating = false;
+  String? _error;
+
+  Future<void> _here() async {
+    final l = L.of(context);
+    setState(() => _locating = true);
+    try {
+      var perm = await Geolocator.checkPermission();
+      if (perm == LocationPermission.denied) perm = await Geolocator.requestPermission();
+      if (perm == LocationPermission.whileInUse || perm == LocationPermission.always) {
+        final p = await Geolocator.getCurrentPosition(
+          locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 10)),
+        );
+        setState(() {
+          _lat = p.latitude;
+          _lng = p.longitude;
+        });
+      } else if (mounted) {
+        toast(context, l.pickupLocationOff);
+      }
+    } catch (_) {
+      if (mounted) toast(context, l.pickupLocationOff);
+    } finally {
+      if (mounted) setState(() => _locating = false);
+    }
+  }
+
+  Future<void> _save() async {
+    final l = L.of(context);
+    final t = _text.text.trim();
+    if (t.length < 3) return setState(() => _error = l.pickupTooShort);
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await ref.read(repoProvider).setPickup(widget.r.id, t, lat: _lat, lng: _lng);
+      if (mounted) Navigator.pop(context, true);
+    } catch (e) {
+      setState(() => _error = errorText(l, e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _remove() async {
+    final l = L.of(context);
+    setState(() => _busy = true);
+    try {
+      await ref.read(repoProvider).clearPickup(widget.r.id);
+      if (mounted) Navigator.pop(context, true);
+    } catch (e) {
+      setState(() => _error = errorText(l, e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    final pinned = _lat != null && _lng != null;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(S.screen, 0, S.screen, MediaQuery.viewInsetsOf(context).bottom + S.screen),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(l.pickupTitle, style: T.h2),
+          const SizedBox(height: S.s1),
+          Text(l.pickupSheetBody(widget.r.otherName), style: T.secondary),
+          const SizedBox(height: S.s4),
+          TextField(
+            controller: _text,
+            maxLength: 200,
+            maxLines: 3,
+            minLines: 2,
+            decoration: InputDecoration(hintText: l.pickupHint, counterText: ''),
+          ),
+          const SizedBox(height: S.s3),
+          Row(
+            children: [
+              Icon(pinned ? PhosphorIconsFill.checkCircle : PhosphorIconsRegular.crosshair, size: 18, color: pinned ? C.success : C.ink2),
+              const SizedBox(width: S.s2),
+              Expanded(child: Text(pinned ? l.pickupPinned : l.pickupNoPin, style: T.secondary)),
+              if (pinned)
+                TextButton(onPressed: () => setState(() => _lat = _lng = null), child: Text(l.remove))
+              else
+                TextButton(onPressed: _locating ? null : _here, child: Text(_locating ? l.pickupLocating : l.pickupUseHere)),
+            ],
+          ),
+          if (_error != null)
+            Padding(
+              padding: const EdgeInsets.only(top: S.s1),
+              child: Text(_error!, style: T.secondary.copyWith(color: C.danger)),
+            ),
+          const SizedBox(height: S.s3),
+          Btn(l.pickupSave, loading: _busy, onPressed: _save),
+          if (widget.r.pickupText != null) Btn(l.pickupRemove, kind: BtnKind.text, onPressed: _busy ? null : _remove),
+        ],
+      ),
+    );
+  }
+}

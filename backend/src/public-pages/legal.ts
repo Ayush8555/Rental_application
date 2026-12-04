@@ -46,6 +46,8 @@ why we need it, how long we keep it and how you can control it. We follow the Di
 <tr><td>Rent and deposit records: amount, cash or UPI, the UPI reference number (UTR) the renter types, and when it was marked paid and received</td><td>So both people know what is paid, and to make the rental receipt</td><td>Only the two people in the rental. If one of them reports a problem, our admin team, who see only the last 4 digits of the UTR.</td></tr>
 <tr><td>Rental agreement record: item, dates, rent, deposit, both people's names and city, the agreement version, the time the renter agreed, and a fingerprint of the text</td><td>A record of what both people agreed when the booking was confirmed</td><td>Only the two people in the rental, and anyone they choose to share the PDF with. Our admin team if a problem is reported. It may be shared as in Terms section 5. Phone numbers are never put in the agreement or receipt.</td></tr>
 <tr><td>Trust level and earnings, worked out from data above: ID badge, rentals completed, ratings, reply rate, member since, and rent you marked as received</td><td>To show renters how trusted a lister is, and to show listers what they earned</td><td>The trust level and its facts are shown on your items and shop. Your earnings are shown only to you.</td></tr>
+<tr><td>Pickup point for a rental: the place the lister writes (gate, landmark, shop) and, only if the lister taps "Use where I am", an exact map pin</td><td>So the renter knows where to collect the item</td><td>Only the renter in that rental, and only while the booking is confirmed or the item is out. It is deleted as soon as the rental is returned, cancelled or declined, or either person deletes their account. Our admin team cannot see it. Phone numbers are refused in it. If the renter taps "Open in Maps", the pin is handed to their maps app.</td></tr>
+<tr><td>Days a lister closes on an item (dates only, no reason asked)</td><td>So renters cannot ask for days the item is not available</td><td>Everyone sees those days as "not available" on the item's calendar, without any reason or detail. Booked days are shown the same way, without who booked them.</td></tr>
 <tr><td>Chat messages</td><td>So the two of you can talk about an item</td><td>Only the two people in the chat. If one of you reports the other, our Super admin may read that chat to check the report; each time is recorded with the reason.</td></tr>
 </table>
 <p>We do <strong>not</strong> collect Aadhaar or PAN numbers, date of birth, bank account or card numbers, UPI PINs,
@@ -92,6 +94,8 @@ signs out every other phone, and we send you a notice whenever your password cha
 <tr><td>Rental photos and notes</td><td>90 days after the rental ends; longer only while a reported problem is still open</td></tr>
 <tr><td>Your UPI ID for rent</td><td>Until you remove it (Profile → UPI for rent) or delete your account</td></tr>
 <tr><td>Rent and deposit records, rental agreements and receipts</td><td>Kept with the rental so either person can show what was agreed and paid. When you delete your account your name is removed from them</td></tr>
+<tr><td>Pickup point</td><td>Until the rental is returned, cancelled or declined, or either account is deleted</td></tr>
+<tr><td>Closed days on an item</td><td>Until the days pass, you open them again, or the item or your account is deleted</td></tr>
 <tr><td>Search alerts</td><td>90 days, or until you delete the alert or your account</td></tr>
 <tr><td>Backups</td><td>30 days rolling</td></tr>
 </table>
@@ -122,7 +126,7 @@ ${esc(v.grievanceAddress)}</p>
 <p>${esc(v.company)}, ${esc(v.address)}${v.supportEmail ? ` · <a href="mailto:${esc(v.supportEmail)}">${esc(v.supportEmail)}</a>` : ''}</p>
 
 <h3>Changes to this policy</h3>
-<ul class="plain"><li>2026-12: added sign-in with mobile number and password (only a hash is kept), and OTP for sign-up and password reset.</li><li>2026-12: added rent payments in the app (UPI ID for rent, rent and deposit records, agreements and receipts), trust level and earnings, Truecaller and SMS providers.</li><li>2026-12: added app activity (kept 180 days), when reported chats can be read, rental condition photos (kept 90 days after the rental) and search alerts.</li><li>2026-11: first version.</li></ul>
+<ul class="plain"><li>2026-12: added the pickup point of a rental (seen only by the renter, deleted when the rental ends) and days a lister closes on an item.</li><li>2026-12: added sign-in with mobile number and password (only a hash is kept), and OTP for sign-up and password reset.</li><li>2026-12: added rent payments in the app (UPI ID for rent, rent and deposit records, agreements and receipts), trust level and earnings, Truecaller and SMS providers.</li><li>2026-12: added app activity (kept 180 days), when reported chats can be read, rental condition photos (kept 90 days after the rental) and search alerts.</li><li>2026-11: first version.</li></ul>
 `;
 }
 
@@ -191,6 +195,9 @@ back in the same condition. The deposit is paid and returned directly between th
 <li><strong>Photos are the record of condition.</strong> At handover the lister takes at least two photos of the item
 in the app, and the renter can add their own within 48 hours. At return the lister records the condition with photos.
 These time-stamped photos are the record both people agree to rely on.</li>
+<li><strong>Pickup point and closed days.</strong> After a booking is confirmed the lister can share where to collect the item.
+Meet in a public or well-known place where you can. A lister may close days when the item is not available; closed days cannot
+be booked, but closing days does not cancel a booking that is already confirmed.</li>
 <li><strong>Return it as you got it.</strong> The renter must return the item on the agreed date, in the same condition
 as in the handover photos, apart from normal wear from careful use.</li>
 <li><strong>Loss or damage.</strong> If the item comes back damaged, with parts missing, or does not come back, the renter
@@ -225,6 +232,6 @@ Any running plan ends with it and is not refunded.</p>
 (<a href="mailto:${esc(v.grievanceEmail)}">${esc(v.grievanceEmail)}</a>); most issues are settled that way.</p>
 
 <h3>Changes to these terms</h3>
-<ul class="plain"><li>2026-12: section 2 now covers signing in with a password.</li><li>2026-12: section 5 now covers the rental agreement, paying rent in the app and the rental receipt; section 4 explains that paid plans are offered only when shown in the app.</li><li>2026-12: section 5 added (deposit, condition photos, damage and loss).</li><li>2026-11: first version.</li></ul>
+<ul class="plain"><li>2026-12: section 5 now covers the pickup point and days a lister closes.</li><li>2026-12: section 2 now covers signing in with a password.</li><li>2026-12: section 5 now covers the rental agreement, paying rent in the app and the rental receipt; section 4 explains that paid plans are offered only when shown in the app.</li><li>2026-12: section 5 added (deposit, condition photos, damage and loss).</li><li>2026-11: first version.</li></ul>
 `;
 }

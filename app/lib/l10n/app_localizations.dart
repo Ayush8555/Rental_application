@@ -4356,6 +4356,222 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Forgot the current one? Sign out and tap \"Forgot password?\" on the sign-in screen.'**
   String get changePwNote;
+
+  /// No description provided for @calTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'When it\'s free'**
+  String get calTitle;
+
+  /// No description provided for @calPrev.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous month'**
+  String get calPrev;
+
+  /// No description provided for @calNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next month'**
+  String get calNext;
+
+  /// No description provided for @calBooked.
+  ///
+  /// In en, this message translates to:
+  /// **'Booked'**
+  String get calBooked;
+
+  /// No description provided for @calClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Not available'**
+  String get calClosed;
+
+  /// No description provided for @calFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Free'**
+  String get calFree;
+
+  /// No description provided for @calManage.
+  ///
+  /// In en, this message translates to:
+  /// **'Availability'**
+  String get calManage;
+
+  /// No description provided for @calManageBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Close the days you need the item yourself. Renters can\'t ask for those days, and the calendar on your item shows them as not available. Days already booked stay booked.'**
+  String get calManageBody;
+
+  /// No description provided for @calCloseDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Close some days'**
+  String get calCloseDays;
+
+  /// No description provided for @calCloseHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Days you can\'t lend it'**
+  String get calCloseHelp;
+
+  /// No description provided for @calCloseSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get calCloseSave;
+
+  /// No description provided for @calClosedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Done. Those days are closed.'**
+  String get calClosedToast;
+
+  /// No description provided for @calOpenedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Open again for bookings.'**
+  String get calOpenedToast;
+
+  /// No description provided for @calClosedList.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed by you'**
+  String get calClosedList;
+
+  /// No description provided for @calClosedNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing closed. Every free day can be booked.'**
+  String get calClosedNone;
+
+  /// No description provided for @calOpenAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Open again'**
+  String get calOpenAgain;
+
+  /// No description provided for @calNoFreeDays.
+  ///
+  /// In en, this message translates to:
+  /// **'No free days in the next 6 months for this length.'**
+  String get calNoFreeDays;
+
+  /// No description provided for @reviewsAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'What renters say about {name}'**
+  String reviewsAbout(String name);
+
+  /// No description provided for @reviewsSeeAll.
+  ///
+  /// In en, this message translates to:
+  /// **'See all {count}'**
+  String reviewsSeeAll(int count);
+
+  /// No description provided for @rentAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Rent again'**
+  String get rentAgain;
+
+  /// No description provided for @pickupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pickup point'**
+  String get pickupTitle;
+
+  /// No description provided for @pickupWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} will share where to collect it.'**
+  String pickupWaiting(String name);
+
+  /// No description provided for @pickupAskOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell {name} exactly where to collect it. Only the two of you see this.'**
+  String pickupAskOwner(String name);
+
+  /// No description provided for @pickupShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Share pickup point'**
+  String get pickupShare;
+
+  /// No description provided for @pickupOpenMaps.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in Maps'**
+  String get pickupOpenMaps;
+
+  /// No description provided for @pickupOnlyYouTwo.
+  ///
+  /// In en, this message translates to:
+  /// **'Only you and {name} see this. It goes away when the rental ends.'**
+  String pickupOnlyYouTwo(String name);
+
+  /// No description provided for @pickupSheetBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Write the gate, landmark or shop. {name} sees it in this rental; nobody else does. Please don\'t add phone numbers.'**
+  String pickupSheetBody(String name);
+
+  /// No description provided for @pickupHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Gate 2 of Sector 14 market, next to the chemist'**
+  String get pickupHint;
+
+  /// No description provided for @pickupPinned.
+  ///
+  /// In en, this message translates to:
+  /// **'Exact pin added'**
+  String get pickupPinned;
+
+  /// No description provided for @pickupNoPin.
+  ///
+  /// In en, this message translates to:
+  /// **'No map pin (optional)'**
+  String get pickupNoPin;
+
+  /// No description provided for @pickupUseHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Use where I am'**
+  String get pickupUseHere;
+
+  /// No description provided for @pickupLocating.
+  ///
+  /// In en, this message translates to:
+  /// **'Finding…'**
+  String get pickupLocating;
+
+  /// No description provided for @pickupLocationOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Location is off. You can still write the place.'**
+  String get pickupLocationOff;
+
+  /// No description provided for @pickupTooShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Write a little more so they can find it'**
+  String get pickupTooShort;
+
+  /// No description provided for @pickupSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Share with renter'**
+  String get pickupSave;
+
+  /// No description provided for @pickupRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove pickup point'**
+  String get pickupRemove;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

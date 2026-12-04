@@ -1423,5 +1423,83 @@
   "changePwCurrent": "Current password",
   "changePwNew": "New password",
   "changePwDone": "Password changed. Other phones are signed out.",
-  "changePwNote": "Forgot the current one? Sign out and tap \"Forgot password?\" on the sign-in screen."
+  "changePwNote": "Forgot the current one? Sign out and tap \"Forgot password?\" on the sign-in screen.",
+  "calTitle": "When it's free",
+  "calPrev": "Previous month",
+  "calNext": "Next month",
+  "calBooked": "Booked",
+  "calClosed": "Not available",
+  "calFree": "Free",
+  "calManage": "Availability",
+  "calManageBody": "Close the days you need the item yourself. Renters can't ask for those days, and the calendar on your item shows them as not available. Days already booked stay booked.",
+  "calCloseDays": "Close some days",
+  "calCloseHelp": "Days you can't lend it",
+  "calCloseSave": "Close",
+  "calClosedToast": "Done. Those days are closed.",
+  "calOpenedToast": "Open again for bookings.",
+  "calClosedList": "Closed by you",
+  "calClosedNone": "Nothing closed. Every free day can be booked.",
+  "calOpenAgain": "Open again",
+  "calNoFreeDays": "No free days in the next 6 months for this length.",
+  "reviewsAbout": "What renters say about {name}",
+  "@reviewsAbout": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "reviewsSeeAll": "See all {count}",
+  "@reviewsSeeAll": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "rentAgain": "Rent again",
+  "pickupTitle": "Pickup point",
+  "pickupWaiting": "{name} will share where to collect it.",
+  "@pickupWaiting": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "pickupAskOwner": "Tell {name} exactly where to collect it. Only the two of you see this.",
+  "@pickupAskOwner": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "pickupShare": "Share pickup point",
+  "pickupOpenMaps": "Open in Maps",
+  "pickupOnlyYouTwo": "Only you and {name} see this. It goes away when the rental ends.",
+  "@pickupOnlyYouTwo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "pickupSheetBody": "Write the gate, landmark or shop. {name} sees it in this rental; nobody else does. Please don't add phone numbers.",
+  "@pickupSheetBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "pickupHint": "e.g. Gate 2 of Sector 14 market, next to the chemist",
+  "pickupPinned": "Exact pin added",
+  "pickupNoPin": "No map pin (optional)",
+  "pickupUseHere": "Use where I am",
+  "pickupLocating": "Finding…",
+  "pickupLocationOff": "Location is off. You can still write the place.",
+  "pickupTooShort": "Write a little more so they can find it",
+  "pickupSave": "Share with renter",
+  "pickupRemove": "Remove pickup point"
 }

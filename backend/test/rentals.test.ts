@@ -78,7 +78,7 @@ describe('rentals in a chat', () => {
     expect((await act(seeker, p.body.id, 'confirm')).body.error.code).toBe('BAD_STATE');
 
     const booked = await ctx.http().get(`/listings/${listing.id}/booked`);
-    expect(booked.body.items).toEqual([{ startDate: d(2), endDate: d(4) }]);
+    expect(booked.body.items).toEqual([{ startDate: d(2), endDate: d(4), kind: 'BOOKED' }]);
     expect(JSON.stringify(booked.body)).not.toContain(seeker.userId);
 
     // Another seeker cannot get overlapping dates.

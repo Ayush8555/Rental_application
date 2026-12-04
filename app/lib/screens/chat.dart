@@ -257,7 +257,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
               onSelected: (v) async {
                 if (v == 'item') return context.push('/item/${c.listingId}').then((_) {});
                 if (v == 'dates') {
-                  if (await showProposeSheet(context, ref, widget.chatId, name, start: c.requestStart, end: c.requestEnd)) await _loadRentals();
+                  if (await showProposeSheet(context, ref, widget.chatId, name, start: c.requestStart, end: c.requestEnd, listingId: c.listingId)) await _loadRentals();
                   return;
                 }
                 if (v == 'block') {
@@ -290,7 +290,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
           Padding(
             padding: const EdgeInsets.fromLTRB(S.s3, S.s2, S.s3, 0),
             child: Btn(l.rentSendDates, kind: BtnKind.secondary, icon: PhosphorIconsRegular.calendarBlank, onPressed: () async {
-              if (await showProposeSheet(context, ref, widget.chatId, name, start: c.requestStart, end: c.requestEnd)) await _loadRentals();
+              if (await showProposeSheet(context, ref, widget.chatId, name, start: c.requestStart, end: c.requestEnd, listingId: c.listingId)) await _loadRentals();
             }),
           ),
         Expanded(child: _messages(l, c)),

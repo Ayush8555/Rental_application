@@ -83,6 +83,10 @@ const templates: Record<string, Record<Lang, { title: string; body: string }>> =
     en: { title: 'Rental cancelled', body: '{name} cancelled the rental of {item}.' },
     hi: { title: 'किराया रद्द', body: '{name} ने {item} का किराया रद्द किया।' },
   },
+  RENTAL_PICKUP_SET: {
+    en: { title: 'Pickup point shared', body: '{name} shared where to collect {item}. Open the rental to see it.' },
+    hi: { title: 'लेने की जगह बताई गई', body: '{name} ने {item} लेने की जगह बताई है। देखने के लिए किराया खोलें।' },
+  },
   RENTAL_HANDED: {
     en: { title: 'Item handed over', body: '{item} is with you now. Return it by {date}.' },
     hi: { title: 'सामान मिल गया', body: '{item} अब आपके पास है। {date} तक लौटाएं।' },

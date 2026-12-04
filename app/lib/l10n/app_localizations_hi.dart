@@ -2465,4 +2465,127 @@ class LHi extends L {
   @override
   String get changePwNote =>
       'मौजूदा पासवर्ड भूल गए? साइन आउट करें और साइन-इन स्क्रीन पर \"पासवर्ड भूल गए?\" दबाएं।';
+
+  @override
+  String get calTitle => 'कब ख़ाली है';
+
+  @override
+  String get calPrev => 'पिछला महीना';
+
+  @override
+  String get calNext => 'अगला महीना';
+
+  @override
+  String get calBooked => 'बुक';
+
+  @override
+  String get calClosed => 'उपलब्ध नहीं';
+
+  @override
+  String get calFree => 'ख़ाली';
+
+  @override
+  String get calManage => 'उपलब्धता';
+
+  @override
+  String get calManageBody =>
+      'जिन दिनों आपको सामान ख़ुद चाहिए, वो दिन बंद कर दें। किराएदार उन दिनों के लिए नहीं पूछ पाएंगे, और कैलेंडर पर वो \"उपलब्ध नहीं\" दिखेंगे। पहले से बुक दिन बुक ही रहेंगे।';
+
+  @override
+  String get calCloseDays => 'कुछ दिन बंद करें';
+
+  @override
+  String get calCloseHelp => 'जिन दिनों नहीं दे सकते';
+
+  @override
+  String get calCloseSave => 'बंद करें';
+
+  @override
+  String get calClosedToast => 'हो गया। वो दिन बंद हैं।';
+
+  @override
+  String get calOpenedToast => 'बुकिंग के लिए फिर खुल गया।';
+
+  @override
+  String get calClosedList => 'आपने बंद किए';
+
+  @override
+  String get calClosedNone => 'कुछ बंद नहीं है। हर ख़ाली दिन बुक हो सकता है।';
+
+  @override
+  String get calOpenAgain => 'फिर खोलें';
+
+  @override
+  String get calNoFreeDays =>
+      'अगले 6 महीनों में इतने दिन लगातार ख़ाली नहीं हैं।';
+
+  @override
+  String reviewsAbout(String name) {
+    return 'किराएदार $name के बारे में क्या कहते हैं';
+  }
+
+  @override
+  String reviewsSeeAll(int count) {
+    return 'सभी $count देखें';
+  }
+
+  @override
+  String get rentAgain => 'फिर से किराए पर लें';
+
+  @override
+  String get pickupTitle => 'लेने की जगह';
+
+  @override
+  String pickupWaiting(String name) {
+    return '$name बताएंगे कि सामान कहाँ से लेना है।';
+  }
+
+  @override
+  String pickupAskOwner(String name) {
+    return '$name को ठीक-ठीक बताएं कि सामान कहाँ से लेना है। ये सिर्फ़ आप दोनों देखेंगे।';
+  }
+
+  @override
+  String get pickupShare => 'लेने की जगह बताएं';
+
+  @override
+  String get pickupOpenMaps => 'मैप में खोलें';
+
+  @override
+  String pickupOnlyYouTwo(String name) {
+    return 'ये सिर्फ़ आप और $name देखते हैं। किराया ख़त्म होते ही हट जाएगा।';
+  }
+
+  @override
+  String pickupSheetBody(String name) {
+    return 'गेट, लैंडमार्क या दुकान लिखें। $name इसे इस किराए में देखेंगे, और कोई नहीं। फ़ोन नंबर न लिखें।';
+  }
+
+  @override
+  String get pickupHint =>
+      'जैसे: सेक्टर 14 मार्केट का गेट 2, केमिस्ट के बगल में';
+
+  @override
+  String get pickupPinned => 'मैप पिन जुड़ गया';
+
+  @override
+  String get pickupNoPin => 'मैप पिन नहीं (ज़रूरी नहीं)';
+
+  @override
+  String get pickupUseHere => 'मेरी जगह लें';
+
+  @override
+  String get pickupLocating => 'ढूंढ रहे हैं…';
+
+  @override
+  String get pickupLocationOff => 'लोकेशन बंद है। आप जगह लिख सकते हैं।';
+
+  @override
+  String get pickupTooShort => 'थोड़ा और लिखें ताकि वो ढूंढ सकें';
+
+  @override
+  String get pickupSave => 'किराएदार को भेजें';
+
+  @override
+  String get pickupRemove => 'लेने की जगह हटाएं';
 }

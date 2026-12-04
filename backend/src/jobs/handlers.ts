@@ -196,6 +196,8 @@ export async function runAccountDeletion(deps: Deps, now = new Date()) {
       await tx.report.updateMany({ where: { reporterId: userId }, data: { note: null } });
       // Payments stay for tax records, without the screenshot.
       await tx.payment.updateMany({ where: { userId }, data: { screenshotKey: null, anonymised: true } });
+      // Pickup points are exact places: gone with the account.
+      await tx.rental.updateMany({ where: { OR: [{ ownerId: userId }, { seekerId: userId }] }, data: { pickupText: null, pickupLat: null, pickupLng: null, pickupSetAt: null } });
       // Agreements keep the booking facts but not the deleted person's name.
       const signed = await tx.rental.findMany({ where: { OR: [{ ownerId: userId }, { seekerId: userId }], agreementData: { not: Prisma.AnyNull } }, select: { id: true, ownerId: true, agreementData: true } });
       for (const r of signed) {

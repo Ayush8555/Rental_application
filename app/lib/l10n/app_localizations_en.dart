@@ -2508,4 +2508,128 @@ class LEn extends L {
   @override
   String get changePwNote =>
       'Forgot the current one? Sign out and tap \"Forgot password?\" on the sign-in screen.';
+
+  @override
+  String get calTitle => 'When it\'s free';
+
+  @override
+  String get calPrev => 'Previous month';
+
+  @override
+  String get calNext => 'Next month';
+
+  @override
+  String get calBooked => 'Booked';
+
+  @override
+  String get calClosed => 'Not available';
+
+  @override
+  String get calFree => 'Free';
+
+  @override
+  String get calManage => 'Availability';
+
+  @override
+  String get calManageBody =>
+      'Close the days you need the item yourself. Renters can\'t ask for those days, and the calendar on your item shows them as not available. Days already booked stay booked.';
+
+  @override
+  String get calCloseDays => 'Close some days';
+
+  @override
+  String get calCloseHelp => 'Days you can\'t lend it';
+
+  @override
+  String get calCloseSave => 'Close';
+
+  @override
+  String get calClosedToast => 'Done. Those days are closed.';
+
+  @override
+  String get calOpenedToast => 'Open again for bookings.';
+
+  @override
+  String get calClosedList => 'Closed by you';
+
+  @override
+  String get calClosedNone => 'Nothing closed. Every free day can be booked.';
+
+  @override
+  String get calOpenAgain => 'Open again';
+
+  @override
+  String get calNoFreeDays =>
+      'No free days in the next 6 months for this length.';
+
+  @override
+  String reviewsAbout(String name) {
+    return 'What renters say about $name';
+  }
+
+  @override
+  String reviewsSeeAll(int count) {
+    return 'See all $count';
+  }
+
+  @override
+  String get rentAgain => 'Rent again';
+
+  @override
+  String get pickupTitle => 'Pickup point';
+
+  @override
+  String pickupWaiting(String name) {
+    return '$name will share where to collect it.';
+  }
+
+  @override
+  String pickupAskOwner(String name) {
+    return 'Tell $name exactly where to collect it. Only the two of you see this.';
+  }
+
+  @override
+  String get pickupShare => 'Share pickup point';
+
+  @override
+  String get pickupOpenMaps => 'Open in Maps';
+
+  @override
+  String pickupOnlyYouTwo(String name) {
+    return 'Only you and $name see this. It goes away when the rental ends.';
+  }
+
+  @override
+  String pickupSheetBody(String name) {
+    return 'Write the gate, landmark or shop. $name sees it in this rental; nobody else does. Please don\'t add phone numbers.';
+  }
+
+  @override
+  String get pickupHint =>
+      'e.g. Gate 2 of Sector 14 market, next to the chemist';
+
+  @override
+  String get pickupPinned => 'Exact pin added';
+
+  @override
+  String get pickupNoPin => 'No map pin (optional)';
+
+  @override
+  String get pickupUseHere => 'Use where I am';
+
+  @override
+  String get pickupLocating => 'Finding…';
+
+  @override
+  String get pickupLocationOff =>
+      'Location is off. You can still write the place.';
+
+  @override
+  String get pickupTooShort => 'Write a little more so they can find it';
+
+  @override
+  String get pickupSave => 'Share with renter';
+
+  @override
+  String get pickupRemove => 'Remove pickup point';
 }
