@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { authenticator } from 'otplib';
 import request from 'supertest';
 import type { FastifyInstance } from 'fastify';
@@ -23,7 +23,10 @@ export interface Ctx {
 }
 
 // Shared by every test account; only ever used against the throwaway test database.
-export const TEST_PASSWORD = 'test-only#pass9';
+// Made fresh for every test run, so no password is ever written in the repo.
+export const TEST_PASSWORD = `test#${randomBytes(9).toString('base64url')}`;
+/** A long random password that passes the admin password rules. */
+export const randomAdminPassword = () => `test-${randomUUID()}`;
 export const APP_CHECK = { 'x-firebase-appcheck': 'dev-app-check' };
 export const ADMIN_ORIGIN = 'http://admin.test';
 
@@ -150,7 +153,7 @@ export interface AdminSessionInfo {
 export async function makeAdmin(ctx: Ctx, role: 'ADMIN' | 'SUPER_ADMIN' = 'ADMIN') {
   const secret = authenticator.generateSecret(20);
   const email = `${role.toLowerCase()}-${randomUUID().slice(0, 8)}@rentnook.test`;
-  const password = 'kite-harbour-lantern-92';
+  const password = randomAdminPassword();
   const admin = await ctx.deps.db.admin.create({
     data: { email, name: role === 'ADMIN' ? 'Priya (ops)' : 'Daman Singh', role, passwordHash: await hashPassword(password), totpSecretEnc: encrypt(ctx.deps.env.TOTP_ENC_KEY, secret), totpEnabled: true },
   });

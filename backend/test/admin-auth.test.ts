@@ -1,6 +1,6 @@
 import { authenticator } from 'otplib';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { ADMIN_ORIGIN, adminLogin, closeCtx, login, makeAdmin, resetDb, setupCtx, stepUp, totp, type Ctx } from './helpers.ts';
+import { ADMIN_ORIGIN, adminLogin, randomAdminPassword, closeCtx, login, makeAdmin, resetDb, setupCtx, stepUp, totp, type Ctx } from './helpers.ts';
 
 let ctx: Ctx;
 beforeAll(async () => {
@@ -153,9 +153,10 @@ describe('roles', () => {
     const token = inv.body.inviteUrl.split('#')[1];
     const weak = await ctx.http().post('/admin/auth/accept-invite').set('origin', ADMIN_ORIGIN).send({ token, password: 'password1234' });
     expect(weak.status).toBe(400);
-    const ok = await ctx.http().post('/admin/auth/accept-invite').set('origin', ADMIN_ORIGIN).send({ token, password: 'saffron-kettle-river-41' });
+    const chosen = randomAdminPassword();
+    const ok = await ctx.http().post('/admin/auth/accept-invite').set('origin', ADMIN_ORIGIN).send({ token, password: chosen });
     expect(ok.status).toBe(200);
-    const twice = await ctx.http().post('/admin/auth/accept-invite').set('origin', ADMIN_ORIGIN).send({ token, password: 'saffron-kettle-river-41' });
+    const twice = await ctx.http().post('/admin/auth/accept-invite').set('origin', ADMIN_ORIGIN).send({ token, password: chosen });
     expect(twice.status).toBe(404);
   });
 

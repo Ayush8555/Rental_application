@@ -23,7 +23,9 @@ jobs:
         image: postgres:16.10-bookworm
         env:
           POSTGRES_USER: rentnook
-          POSTGRES_PASSWORD: ci-only-password
+          # Throwaway database that lives only for this job and is reached only
+          # from the runner itself, so it needs no password (and none is stored here).
+          POSTGRES_HOST_AUTH_METHOD: trust
           POSTGRES_DB: rentnook_test
         ports: ["5432:5432"]
         options: >-
@@ -32,8 +34,8 @@ jobs:
         image: redis:7.4.6-alpine
         ports: ["6379:6379"]
     env:
-      TEST_DATABASE_URL: postgresql://rentnook:ci-only-password@localhost:5432/rentnook_test
-      DATABASE_URL: postgresql://rentnook:ci-only-password@localhost:5432/rentnook_test
+      TEST_DATABASE_URL: postgresql://rentnook@localhost:5432/rentnook_test
+      DATABASE_URL: postgresql://rentnook@localhost:5432/rentnook_test
       REDIS_URL: redis://localhost:6379/5
     steps:
       - uses: actions/checkout@v7.0.1

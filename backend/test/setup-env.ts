@@ -1,7 +1,8 @@
 // Test environment. Values here are throwaway and only used against the
 // local test database.
 process.env.NODE_ENV = 'test';
-process.env.DATABASE_URL ??= 'postgresql://rentnook:localdev@localhost:5432/rentnook_test';
+// No password in code: set TEST_DATABASE_URL in your shell if your local role has one.
+process.env.DATABASE_URL ??= 'postgresql://rentnook@localhost:5432/rentnook_test';
 process.env.TEST_DATABASE_URL ??= process.env.DATABASE_URL;
 process.env.DATABASE_URL = process.env.TEST_DATABASE_URL;
 process.env.REDIS_URL ??= 'redis://localhost:6379/5';

@@ -23,8 +23,9 @@ docs/      plan, progress, decisions, security review, handover notes
 You need Node 22, PostgreSQL 16, Redis 7 and (for the app) Flutter 3.50.
 
 ```bash
-# database user for local work
-sudo -u postgres psql -c "CREATE ROLE rentnook LOGIN PASSWORD 'localdev' CREATEDB;"
+# database user for local work (pick your own password; it never goes in the repo)
+read -rsp "Local DB password: " PGPW; echo
+sudo -u postgres psql -c "CREATE ROLE rentnook LOGIN PASSWORD '$PGPW' CREATEDB;"
 sudo -u postgres createdb -O rentnook rentnook_dev
 sudo -u postgres psql -d rentnook_dev -c "CREATE EXTENSION IF NOT EXISTS pg_trgm;"
 ```
@@ -58,6 +59,8 @@ log. The API refuses to start with any of these dev shortcuts when
 ## Tests
 
 ```bash
+# once per shell; uses the password you picked above (never commit it)
+export TEST_DATABASE_URL="postgresql://rentnook:${PGPW}@localhost:5432/rentnook_test"
 cd backend && npm test          # needs Postgres + Redis; uses rentnook_test
 cd admin && npm run lint && npm run build
 cd app && flutter analyze && flutter test
