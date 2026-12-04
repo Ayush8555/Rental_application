@@ -88,6 +88,15 @@ abstract final class PhosphorIconsRegular {
   static const wifiSlash = IconData(0xe4f2, fontFamily: 'PhosphorRegular', matchTextDirection: true);
   static const wrench = IconData(0xe5d4, fontFamily: 'PhosphorRegular', matchTextDirection: true);
   static const x = IconData(0xe4f6, fontFamily: 'PhosphorRegular', matchTextDirection: true);
+  static const money = IconData(0xe588, fontFamily: 'PhosphorRegular', matchTextDirection: true);
+  static const checkSquare = IconData(0xe186, fontFamily: 'PhosphorRegular', matchTextDirection: true);
+  static const scroll = IconData(0xeb7a, fontFamily: 'PhosphorRegular', matchTextDirection: true);
+  static const filePdf = IconData(0xe702, fontFamily: 'PhosphorRegular', matchTextDirection: true);
+  static const circleDashed = IconData(0xe602, fontFamily: 'PhosphorRegular', matchTextDirection: true);
+  static const hourglassMedium = IconData(0xe2b8, fontFamily: 'PhosphorRegular', matchTextDirection: true);
+  static const chartBar = IconData(0xe150, fontFamily: 'PhosphorRegular', matchTextDirection: true);
+  static const qrCode = IconData(0xe3e6, fontFamily: 'PhosphorRegular', matchTextDirection: true);
+  static const calendarCheck = IconData(0xe712, fontFamily: 'PhosphorRegular', matchTextDirection: true);
 }
 
 abstract final class PhosphorIconsFill {
@@ -104,6 +113,8 @@ abstract final class PhosphorIconsFill {
   static const user = IconData(0xe4c2, fontFamily: 'PhosphorFill', matchTextDirection: true);
   static const whatsappLogo = IconData(0xe5d0, fontFamily: 'PhosphorFill', matchTextDirection: true);
   static const xCircle = IconData(0xe4f8, fontFamily: 'PhosphorFill', matchTextDirection: true);
+  static const crown = IconData(0xe614, fontFamily: 'PhosphorFill', matchTextDirection: true);
+  static const shieldCheck = IconData(0xe40c, fontFamily: 'PhosphorFill', matchTextDirection: true);
 }
 
 abstract final class PhosphorIconsBold {

@@ -115,7 +115,12 @@ interface UserDetail {
   subscriptions: Array<{ id: string; planName: string; type: string; status: string; startsAt: string | null; endsAt: string | null; source: string; assignReason: string | null }>;
   payments: Array<{ id: string; reference: string; purpose: string; amountPaise: number; status: string; utrLast4: string | null; createdAt: string }>;
   reports: Array<{ id: string; reason: string; status: string; createdAt: string }>;
+  trust: { level: 'NEW' | 'RISING' | 'TRUSTED'; checks: Array<{ key: string; done: boolean }>; facts: { rentalsDone: number; replyRate: number | null } };
+  payout: { upiMasked: string | null; updatedAt: string | null };
 }
+
+const TRUST = { NEW: 'New lister', RISING: 'Rising lister', TRUSTED: 'Trusted lister' } as const;
+const CHECK: Record<string, string> = { ID: 'ID', RENTALS: '3 rentals', RATING: 'rating', REPLIES: 'replies', MEMBER: '30 days' };
 
 export function UserDetailPage() {
   const { id } = useParams();
@@ -223,6 +228,16 @@ export function UserDetailPage() {
             <dt>Language</dt><dd>{u.language === 'hi' ? 'Hindi' : 'English'}</dd>
             <dt>Type</dt><dd>{u.isLister ? 'Lister' : 'Seeker'}</dd>
             <dt>ID verified</dt><dd>{u.idVerified ? 'Yes' : 'No'}</dd>
+            {u.isLister && (
+              <>
+                <dt>Trust level</dt>
+                <dd>
+                  <span className={`tag ${u.trust.level === 'TRUSTED' ? 'lister' : ''}`}>{TRUST[u.trust.level]}</span>
+                  <span className="small muted"> {u.trust.checks.map((c) => `${c.done ? '✓' : '✗'} ${CHECK[c.key] ?? c.key}`).join(' · ')}</span>
+                </dd>
+                <dt>Rent by UPI</dt><dd className="num">{u.payout.upiMasked ?? <span className="muted">No UPI ID, cash only</span>}</dd>
+              </>
+            )}
             <dt>Last seen</dt><dd>{ago(u.lastSeenAt)}</dd>
             {u.deletion && (<><dt>Deletion</dt><dd>{u.deletion.completedAt ? `Done ${date(u.deletion.completedAt)}` : `Requested, due ${date(u.deletion.dueAt)}`}</dd></>)}
           </dl>

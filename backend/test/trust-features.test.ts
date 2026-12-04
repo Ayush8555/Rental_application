@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { AGREEMENT_VERSION } from '../src/modules/rental-agreement.ts';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { runRentalPhotoPurge, runRentalReminders } from '../src/modules/rentals.ts';
 import { runAlertMatch } from '../src/modules/alerts.ts';
@@ -316,7 +317,8 @@ async function rentalSetup(opts: { deposit?: number } = {}) {
   const chat = (await ctx.http().post('/chats').set(seeker.auth).send({ listingId: listing.id })).body;
   return { owner, seeker, stranger, listing, chatId: chat.id as string };
 }
-const act = (s: Session, id: string, what: string, body: Record<string, unknown> = {}) => ctx.http().post(`/rentals/${id}/${what}`).set(s.auth).send(body);
+const AGREE = { agree: true, agreementVersion: AGREEMENT_VERSION };
+const act = (s: Session, id: string, what: string, body: Record<string, unknown> = what === 'confirm' ? AGREE : {}) => ctx.http().post(`/rentals/${id}/${what}`).set(s.auth).send(body);
 /** A handed-over rental. `late` moves the dates into the past afterwards (n days overdue). */
 async function activeRental(opts: { deposit?: number; late?: number } = {}) {
   const x = await rentalSetup(opts);
@@ -458,8 +460,23 @@ describe('admin: rental problems', () => {
     expect(one.body.rental.seekerCheck.photos[0]).toContain('sig=');
     expect(one.body.rental.return.photos).toHaveLength(1);
     expect(one.body.all).toHaveLength(2);
+    // Agreement and money, as the two reported it. No full UPI reference.
+    expect(one.body.rental.agreement).toMatchObject({ version: 'RA-2026-12' });
+    expect(one.body.rental.bookingRef).toMatch(/^QK-[0-9A-F]{8}$/);
+    expect(one.body.rental.payments).toEqual([]);
+    await ctx.deps.db.rentalPayment.create({ data: { rentalId: id, kind: 'RENT', method: 'UPI', status: 'CLAIMED', amountPaise: 10_000, utr: '123456789012', claimedAt: new Date() } });
+    const withPay = await ctx.http().get(`/admin/rental-issues/${issueId}`).set(admin.headers);
+    expect(withPay.body.rental.payments[0]).toMatchObject({ kind: 'RENT', status: 'CLAIMED', method: 'UPI', utrLast4: '9012' });
+    expect(JSON.stringify(withPay.body)).not.toContain('123456789012');
+    // The lister's page shows the trust level and a masked UPI ID only.
+    await ctx.deps.db.user.update({ where: { id: one.body.rental.owner.id }, data: { payoutUpi: 'rahulsharma@okaxis', payoutName: 'Rahul' } });
+    const u = await ctx.http().get(`/admin/users/${one.body.rental.owner.id}`).set(admin.headers);
+    expect(u.body.trust.level).toMatch(/^(NEW|RISING|TRUSTED)$/);
+    expect(u.body.trust.checks).toHaveLength(5);
+    expect(u.body.payout.upiMasked).toBe('ra****@okaxis');
+    expect(JSON.stringify(u.body)).not.toContain('rahulsharma');
     expect(JSON.stringify(one.body)).not.toContain(owner.phone.slice(3));
-    expect(await ctx.deps.db.auditLog.count({ where: { action: 'rental_issue.view', entityId: issueId } })).toBe(1);
+    expect(await ctx.deps.db.auditLog.count({ where: { action: 'rental_issue.view', entityId: issueId } })).toBe(2);
     expect((await ctx.http().get(`/admin/rental-issues/${randomUUID()}`).set(admin.headers)).status).toBe(404);
 
     expect((await ctx.http().post(`/admin/rental-issues/${issueId}/resolve`).set(admin.headers).send({ note: 'ok' })).status).toBe(400);

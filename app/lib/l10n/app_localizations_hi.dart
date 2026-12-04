@@ -1878,4 +1878,447 @@ class LHi extends L {
   String depositSuggest(String amount) {
     return 'इस किराए पर लोग लगभग $amount लेते हैं। यही रखें';
   }
+
+  @override
+  String get agrTitle => 'किराया अनुबंध';
+
+  @override
+  String agrIntro(String name) {
+    return 'पक्का करने से पहले पढ़ लें। आपको और $name दोनों को इसकी PDF मिलेगी।';
+  }
+
+  @override
+  String get agrItem => 'सामान';
+
+  @override
+  String get agrDates => 'तारीख़ें';
+
+  @override
+  String get agrRent => 'किराया';
+
+  @override
+  String get agrLister => 'देने वाले';
+
+  @override
+  String get agrRenter => 'लेने वाले';
+
+  @override
+  String get agrRef => 'बुकिंग';
+
+  @override
+  String get agrTerms => 'आप दोनों किस पर राज़ी हैं';
+
+  @override
+  String agrVersion(String version) {
+    return 'अनुबंध संस्करण $version';
+  }
+
+  @override
+  String get agrCheck =>
+      'मैंने यह किराया अनुबंध पढ़ लिया है और मैं इससे सहमत हूँ';
+
+  @override
+  String get agrConfirm => 'सहमत हूँ, पक्का करें';
+
+  @override
+  String get agrNeedTick => 'पहले बॉक्स पर टिक करके सहमति दें';
+
+  @override
+  String agrDoneBody(String dates) {
+    return '$dates। अनुबंध की PDF चैट में तैयार है।';
+  }
+
+  @override
+  String get payTitleBlock => 'भुगतान';
+
+  @override
+  String get payRent => 'किराया';
+
+  @override
+  String get payDeposit => 'डिपॉज़िट (वापस मिलेगा)';
+
+  @override
+  String get methodUpi => 'UPI';
+
+  @override
+  String get methodCash => 'नकद';
+
+  @override
+  String get payStDue => 'अभी नहीं चुकाया';
+
+  @override
+  String payStReceived(String method) {
+    return 'आपको मिल गया · $method';
+  }
+
+  @override
+  String payStGotIt(String name, String method) {
+    return '$name को मिल गया · $method';
+  }
+
+  @override
+  String payStClaimed(String name) {
+    return '$name कह रहे हैं UPI से चुका दिया। अपना UPI ऐप देख लें।';
+  }
+
+  @override
+  String payStClaimedRef(String name, String last4) {
+    return '$name कह रहे हैं UPI से चुका दिया, रेफ़ आख़िरी अंक $last4। अपना UPI ऐप देख लें।';
+  }
+
+  @override
+  String payStWaiting(String name) {
+    return 'चुका दिया। $name के पक्का करने का इंतज़ार';
+  }
+
+  @override
+  String get payStNotYou => 'आपने बताया कि पैसा नहीं पहुँचा';
+
+  @override
+  String payStNotThem(String name) {
+    return '$name को अभी नहीं मिला। अपना UPI ऐप देखें या चैट में पूछें।';
+  }
+
+  @override
+  String get payGotIt => 'मिल गया';
+
+  @override
+  String get payNotGot => 'नहीं मिला';
+
+  @override
+  String get payMarkReceived => 'मिल गया, दर्ज करें';
+
+  @override
+  String payHowPaid(String name, String amount) {
+    return '$name ने $amount कैसे दिए?';
+  }
+
+  @override
+  String get payMarkHint =>
+      'पैसा हाथ में आने के बाद ही दर्ज करें। किराये की रसीद लेने वाले को मिल जाएगी।';
+
+  @override
+  String get payGotCash => 'नकद में';
+
+  @override
+  String get payGotUpi => 'UPI से';
+
+  @override
+  String get payMarked => 'मिल गया, दर्ज हो गया';
+
+  @override
+  String get payReceiptMade => 'दर्ज हो गया। रसीद तैयार है।';
+
+  @override
+  String payNow(String name) {
+    return '$name को चुकाएँ';
+  }
+
+  @override
+  String payFromDay(String date) {
+    return 'आप $date से चुका सकते हैं, लेने से एक दिन पहले।';
+  }
+
+  @override
+  String paySheetTitle(String name) {
+    return '$name को चुकाएँ';
+  }
+
+  @override
+  String payDirect(String name) {
+    return 'पैसा सीधे $name को जाता है। Quickett न इसे रखता है, न कुछ काटता है।';
+  }
+
+  @override
+  String payNoUpi(String name) {
+    return '$name ने अभी UPI ID नहीं डाली है। लेते समय नकद दें, या चैट में पूछ लें।';
+  }
+
+  @override
+  String get payCopyUpi => 'UPI ID कॉपी करें';
+
+  @override
+  String get payUpiCopied => 'UPI ID कॉपी हो गई';
+
+  @override
+  String payByUpi(String amount) {
+    return 'UPI से $amount चुकाएँ';
+  }
+
+  @override
+  String get payAfter =>
+      'UPI ऐप में हो गया? यहाँ बताएँ ताकि देने वाले जाँच सकें।';
+
+  @override
+  String get payUtrOptional => 'UPI रेफ़रेंस (ज़रूरी नहीं)';
+
+  @override
+  String get payUtrHelp => '12 अंक, आपके UPI ऐप में पेमेंट की जानकारी में';
+
+  @override
+  String payIPaid(String amount) {
+    return 'मैंने $amount चुका दिए';
+  }
+
+  @override
+  String get payOpenAgain => 'UPI ऐप फिर खोलें';
+
+  @override
+  String get payShowQr => 'QR दिखाएँ';
+
+  @override
+  String get payHideQr => 'QR छिपाएँ';
+
+  @override
+  String get payClaimSentTitle => 'भेज दिया';
+
+  @override
+  String payClaimSent(String name) {
+    return '$name अपने खाते में देखकर पक्का कर देंगे।';
+  }
+
+  @override
+  String payCashInfo(String name) {
+    return 'नकद दे रहे हैं? लेते समय $name को दें। वे यहाँ दर्ज करेंगे और आपको रसीद मिलेगी।';
+  }
+
+  @override
+  String get docAgreement => 'अनुबंध';
+
+  @override
+  String get docReceipt => 'किराये की रसीद';
+
+  @override
+  String get docPdf => 'PDF · शेयर करने के लिए दबाएँ';
+
+  @override
+  String get docNotYet => 'अभी तैयार नहीं';
+
+  @override
+  String docAgreementAbout(String ref) {
+    return 'बुकिंग $ref, लेने वाले ने ऐप में मंज़ूर किया।';
+  }
+
+  @override
+  String docReceiptAbout(String no) {
+    return 'रसीद $no। पैसा सीधे देने वाले को गया।';
+  }
+
+  @override
+  String get docShare => 'WhatsApp पर भेजें';
+
+  @override
+  String get docOpen => 'PDF खोलें';
+
+  @override
+  String get docCantOpen => 'PDF नहीं खुली। शेयर करके देखें।';
+
+  @override
+  String get docAgreementWait => 'लेने वाले के पक्का करते ही अनुबंध बनता है।';
+
+  @override
+  String docReceiptWait(String name) {
+    return '$name के किराया मिलना दर्ज करते ही आपको रसीद मिलेगी।';
+  }
+
+  @override
+  String get docReceiptWaitOwner => 'रसीद बनाने के लिए किराया मिलना दर्ज करें।';
+
+  @override
+  String get docShareTextAgreement => 'हमारा Quickett किराया अनुबंध';
+
+  @override
+  String get docShareTextReceipt => 'Quickett किराये की रसीद';
+
+  @override
+  String get payoutRow => 'किराये के लिए UPI';
+
+  @override
+  String get payoutTitle => 'UPI से पैसा पाएँ';
+
+  @override
+  String get payoutBody =>
+      'अपनी UPI ID डालें, लेने वाले पिकअप के दिन अपने UPI ऐप से आपको चुका सकेंगे। पैसा सीधे आपके पास आता है।';
+
+  @override
+  String get payoutOn => 'लेने वाले आपको UPI से चुका सकते हैं';
+
+  @override
+  String get payoutNoNumber =>
+      'बिना मोबाइल नंबर वाली ID डालें। लेने वाले इसे देखते हैं।';
+
+  @override
+  String get payoutName => 'UPI पर आपका नाम';
+
+  @override
+  String get payoutNameHelp =>
+      'जैसा आपके UPI ऐप में दिखता है, ताकि लेने वाले पहचान सकें';
+
+  @override
+  String get payoutSave => 'UPI ID सेव करें';
+
+  @override
+  String get payoutSaved => 'सेव हो गया। अब लेने वाले ऐप से चुका सकते हैं।';
+
+  @override
+  String get payoutRemove => 'UPI ID हटाएँ';
+
+  @override
+  String get payoutRemoved => 'हटा दी। लेने वाले नकद देंगे।';
+
+  @override
+  String get payoutBadUpi => 'name@okaxis जैसी UPI ID लिखें';
+
+  @override
+  String get payoutNameNeeded => 'आपके UPI ऐप में दिखने वाला नाम लिखें';
+
+  @override
+  String get payoutCash =>
+      'UPI नहीं है? कोई बात नहीं। लेते समय नकद लें और चैट में दर्ज करें।';
+
+  @override
+  String get payoutSafe =>
+      'अपना UPI PIN कभी न बताएँ। पैसा पाने के लिए PIN नहीं लगता।';
+
+  @override
+  String get earnTitle => 'कमाई';
+
+  @override
+  String get earnPrev => 'पिछला महीना';
+
+  @override
+  String get earnNext => 'अगला महीना';
+
+  @override
+  String get earnNone => 'इस महीने कोई किराया दर्ज नहीं';
+
+  @override
+  String earnFrom(int n) {
+    return '$n किरायों से';
+  }
+
+  @override
+  String get earnUpi => 'UPI से';
+
+  @override
+  String get earnCash => 'नकद';
+
+  @override
+  String get earnNote =>
+      'जो किराया आपने मिला दर्ज किया, वही गिना है। डिपॉज़िट लौटाना होता है, इसलिए नहीं गिना।';
+
+  @override
+  String get earn6 => 'पिछले 6 महीने';
+
+  @override
+  String get earnUnpaid => 'किराया अभी दर्ज नहीं';
+
+  @override
+  String get earnUnpaidHint =>
+      'पैसा मिल गया? चैट में दर्ज करें ताकि लेने वाले को रसीद मिले।';
+
+  @override
+  String get earnTop => 'सबसे ज़्यादा चला';
+
+  @override
+  String get earnTopNone => 'पिछले 90 दिनों में अभी कोई बुकिंग नहीं।';
+
+  @override
+  String earnBookings(int n) {
+    return '90 दिनों में $n बुकिंग';
+  }
+
+  @override
+  String get earnIdle => 'अभी तक किराये पर नहीं गया';
+
+  @override
+  String get earnIdleHint =>
+      'बूस्ट से सामान कुछ दिन सर्च में सबसे ऊपर दिखता है।';
+
+  @override
+  String earnIdleLine(int days, int n) {
+    return '$days दिन से · $n बार देखा गया';
+  }
+
+  @override
+  String get earnBoosted => 'बूस्ट चालू';
+
+  @override
+  String get trustTRUSTED => 'भरोसेमंद लिस्टर';
+
+  @override
+  String get trustRISING => 'उभरते लिस्टर';
+
+  @override
+  String get trustNEW => 'नए लिस्टर';
+
+  @override
+  String get trustAbout =>
+      'लेवल पाँच सीधी जाँचों से बनता है। पाँचों पूरी हों तो भरोसेमंद लिस्टर।';
+
+  @override
+  String get trustTrustedBody =>
+      'ID जाँची हुई, किराये पूरे, अच्छी रेटिंग, जल्दी जवाब और Quickett पर समय। पाँचों जाँच पूरी।';
+
+  @override
+  String get trustFactId => 'Quickett ने ID जाँची';
+
+  @override
+  String get trustFactNoId => 'ID अभी जाँची नहीं गई';
+
+  @override
+  String trustFactRentals(int n) {
+    return '$n किराये पूरे';
+  }
+
+  @override
+  String trustFactRating(String rating, int n) {
+    return '$n लोगों ने $rating रेटिंग दी';
+  }
+
+  @override
+  String trustFactReply(int n) {
+    return '$n% चैट का जवाब देते हैं';
+  }
+
+  @override
+  String get trustChkID => 'ID जाँची हुई';
+
+  @override
+  String trustChkRENTALS(int n) {
+    return '$n किराये पूरे';
+  }
+
+  @override
+  String trustChkRATING(String rating, int n) {
+    return '$n लोगों से $rating या ज़्यादा रेटिंग';
+  }
+
+  @override
+  String trustChkREPLIES(int n) {
+    return '$n% चैट का जवाब';
+  }
+
+  @override
+  String trustChkMEMBER(int days) {
+    return 'Quickett पर $days दिन';
+  }
+
+  @override
+  String get trustDoIt => 'अभी करें';
+
+  @override
+  String get strengthTitle => 'प्रोफ़ाइल की मज़बूती';
+
+  @override
+  String strengthLeft(int n, int total) {
+    return '$total में से $n पूरे। सब पूरे करें और भरोसेमंद लिस्टर बनें।';
+  }
+
+  @override
+  String get strengthTrusted =>
+      'आप भरोसेमंद लिस्टर हैं। लेने वालों को यह आपके सामान पर दिखता है।';
+
+  @override
+  String get you => 'आप';
 }

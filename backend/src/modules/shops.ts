@@ -1,3 +1,4 @@
+import { publicTrust, rentalsDoneOf, trustOf } from './trust.ts';
 import { z } from 'zod';
 import type { FastifyInstance } from 'fastify';
 import type { Deps } from '../deps.ts';
@@ -82,7 +83,7 @@ export default async function shopRoutes(app: FastifyInstance, deps: Deps) {
   // Public. Visible only while the owner's Business plan is active.
   app.get('/shops/:id', async (req) => {
     const { id } = parse(z.object({ id: z.string().regex(/^[A-Z0-9]{10}$/) }).strict(), req.params);
-    const shop = await deps.db.shopProfile.findUnique({ where: { shortId: id }, include: { area: true, user: { select: { id: true, status: true, idVerified: true, createdAt: true, replyMinutes: true, replyRate: true } } } });
+    const shop = await deps.db.shopProfile.findUnique({ where: { shortId: id }, include: { area: true, user: { select: { id: true, status: true, idVerified: true, createdAt: true, replyMinutes: true, replyRate: true, ratingSum: true, ratingCount: true } } } });
     if (!shop || shop.user.status !== 'ACTIVE' || !(await shopIsActive(deps, shop.userId))) throw notFound('Shop not found');
     const items = await deps.db.listing.findMany({
       where: { userId: shop.userId, status: 'LIVE', city: { isOpen: true } },
@@ -99,6 +100,7 @@ export default async function shopRoutes(app: FastifyInstance, deps: Deps) {
       verified: shop.user.idVerified,
       reply: replyBadge(shop.user),
       memberSince: shop.user.createdAt.toISOString().slice(0, 7),
+      trust: publicTrust(trustOf(shop.user, await rentalsDoneOf(deps, shop.userId))),
       logo: shop.logoKey ? await imageUrl(deps.storage, shop.logoKey) : null,
       shareLink: `${deps.env.PUBLIC_WEB_URL}/s/${shop.shortId}`,
       items: await Promise.all(items.map((l) => serializeCard(deps.storage, l))),

@@ -3384,6 +3384,732 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Most people ask about {amount} for this rent. Use it'**
   String depositSuggest(String amount);
+
+  /// No description provided for @agrTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Rental agreement'**
+  String get agrTitle;
+
+  /// No description provided for @agrIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Read this before you confirm. You and {name} both get it as a PDF.'**
+  String agrIntro(String name);
+
+  /// No description provided for @agrItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Item'**
+  String get agrItem;
+
+  /// No description provided for @agrDates.
+  ///
+  /// In en, this message translates to:
+  /// **'Dates'**
+  String get agrDates;
+
+  /// No description provided for @agrRent.
+  ///
+  /// In en, this message translates to:
+  /// **'Rent'**
+  String get agrRent;
+
+  /// No description provided for @agrLister.
+  ///
+  /// In en, this message translates to:
+  /// **'Lister'**
+  String get agrLister;
+
+  /// No description provided for @agrRenter.
+  ///
+  /// In en, this message translates to:
+  /// **'Renter'**
+  String get agrRenter;
+
+  /// No description provided for @agrRef.
+  ///
+  /// In en, this message translates to:
+  /// **'Booking'**
+  String get agrRef;
+
+  /// No description provided for @agrTerms.
+  ///
+  /// In en, this message translates to:
+  /// **'What you both agree to'**
+  String get agrTerms;
+
+  /// No description provided for @agrVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Agreement version {version}'**
+  String agrVersion(String version);
+
+  /// No description provided for @agrCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'I have read this rental agreement and I agree to it'**
+  String get agrCheck;
+
+  /// No description provided for @agrConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Agree and confirm'**
+  String get agrConfirm;
+
+  /// No description provided for @agrNeedTick.
+  ///
+  /// In en, this message translates to:
+  /// **'Tick the box to agree first'**
+  String get agrNeedTick;
+
+  /// No description provided for @agrDoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{dates}. The agreement PDF is ready in the chat.'**
+  String agrDoneBody(String dates);
+
+  /// No description provided for @payTitleBlock.
+  ///
+  /// In en, this message translates to:
+  /// **'PAYMENT'**
+  String get payTitleBlock;
+
+  /// No description provided for @payRent.
+  ///
+  /// In en, this message translates to:
+  /// **'Rent'**
+  String get payRent;
+
+  /// No description provided for @payDeposit.
+  ///
+  /// In en, this message translates to:
+  /// **'Deposit (refundable)'**
+  String get payDeposit;
+
+  /// No description provided for @methodUpi.
+  ///
+  /// In en, this message translates to:
+  /// **'UPI'**
+  String get methodUpi;
+
+  /// No description provided for @methodCash.
+  ///
+  /// In en, this message translates to:
+  /// **'cash'**
+  String get methodCash;
+
+  /// No description provided for @payStDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Not paid yet'**
+  String get payStDue;
+
+  /// No description provided for @payStReceived.
+  ///
+  /// In en, this message translates to:
+  /// **'You got it · {method}'**
+  String payStReceived(String method);
+
+  /// No description provided for @payStGotIt.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} got it · {method}'**
+  String payStGotIt(String name, String method);
+
+  /// No description provided for @payStClaimed.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} says they paid by UPI. Check your UPI app.'**
+  String payStClaimed(String name);
+
+  /// No description provided for @payStClaimedRef.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} says they paid by UPI, ref ending {last4}. Check your UPI app.'**
+  String payStClaimedRef(String name, String last4);
+
+  /// No description provided for @payStWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid. Waiting for {name} to confirm'**
+  String payStWaiting(String name);
+
+  /// No description provided for @payStNotYou.
+  ///
+  /// In en, this message translates to:
+  /// **'You said it hasn\'t reached you'**
+  String get payStNotYou;
+
+  /// No description provided for @payStNotThem.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} hasn\'t got this yet. Check your UPI app or ask in the chat.'**
+  String payStNotThem(String name);
+
+  /// No description provided for @payGotIt.
+  ///
+  /// In en, this message translates to:
+  /// **'Got it'**
+  String get payGotIt;
+
+  /// No description provided for @payNotGot.
+  ///
+  /// In en, this message translates to:
+  /// **'Not received'**
+  String get payNotGot;
+
+  /// No description provided for @payMarkReceived.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as received'**
+  String get payMarkReceived;
+
+  /// No description provided for @payHowPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'How did {name} pay {amount}?'**
+  String payHowPaid(String name, String amount);
+
+  /// No description provided for @payMarkHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Only mark it once the money is with you. The renter gets a receipt for the rent.'**
+  String get payMarkHint;
+
+  /// No description provided for @payGotCash.
+  ///
+  /// In en, this message translates to:
+  /// **'In cash'**
+  String get payGotCash;
+
+  /// No description provided for @payGotUpi.
+  ///
+  /// In en, this message translates to:
+  /// **'By UPI'**
+  String get payGotUpi;
+
+  /// No description provided for @payMarked.
+  ///
+  /// In en, this message translates to:
+  /// **'Marked as received'**
+  String get payMarked;
+
+  /// No description provided for @payReceiptMade.
+  ///
+  /// In en, this message translates to:
+  /// **'Marked as received. The receipt is ready.'**
+  String get payReceiptMade;
+
+  /// No description provided for @payNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay {name}'**
+  String payNow(String name);
+
+  /// No description provided for @payFromDay.
+  ///
+  /// In en, this message translates to:
+  /// **'You can pay from {date}, the day before pickup.'**
+  String payFromDay(String date);
+
+  /// No description provided for @paySheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay {name}'**
+  String paySheetTitle(String name);
+
+  /// No description provided for @payDirect.
+  ///
+  /// In en, this message translates to:
+  /// **'The money goes straight to {name}. Quickett doesn\'t hold it or take a cut.'**
+  String payDirect(String name);
+
+  /// No description provided for @payNoUpi.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} hasn\'t added a UPI ID yet. Pay in cash at pickup, or ask for it in the chat.'**
+  String payNoUpi(String name);
+
+  /// No description provided for @payCopyUpi.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy UPI ID'**
+  String get payCopyUpi;
+
+  /// No description provided for @payUpiCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'UPI ID copied'**
+  String get payUpiCopied;
+
+  /// No description provided for @payByUpi.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay {amount} by UPI'**
+  String payByUpi(String amount);
+
+  /// No description provided for @payAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'Done in your UPI app? Tell us here so the lister can check it.'**
+  String get payAfter;
+
+  /// No description provided for @payUtrOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'UPI reference (optional)'**
+  String get payUtrOptional;
+
+  /// No description provided for @payUtrHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'12 digits, in the payment details of your UPI app'**
+  String get payUtrHelp;
+
+  /// No description provided for @payIPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'I\'ve paid {amount}'**
+  String payIPaid(String amount);
+
+  /// No description provided for @payOpenAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Open UPI app again'**
+  String get payOpenAgain;
+
+  /// No description provided for @payShowQr.
+  ///
+  /// In en, this message translates to:
+  /// **'Show QR'**
+  String get payShowQr;
+
+  /// No description provided for @payHideQr.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide QR'**
+  String get payHideQr;
+
+  /// No description provided for @payClaimSentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent'**
+  String get payClaimSentTitle;
+
+  /// No description provided for @payClaimSent.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} will confirm once they see it in their account.'**
+  String payClaimSent(String name);
+
+  /// No description provided for @payCashInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Paying cash? Hand it to {name} at pickup. They mark it received here and you get the receipt.'**
+  String payCashInfo(String name);
+
+  /// No description provided for @docAgreement.
+  ///
+  /// In en, this message translates to:
+  /// **'Agreement'**
+  String get docAgreement;
+
+  /// No description provided for @docReceipt.
+  ///
+  /// In en, this message translates to:
+  /// **'Rent receipt'**
+  String get docReceipt;
+
+  /// No description provided for @docPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'PDF · tap to share'**
+  String get docPdf;
+
+  /// No description provided for @docNotYet.
+  ///
+  /// In en, this message translates to:
+  /// **'Not ready yet'**
+  String get docNotYet;
+
+  /// No description provided for @docAgreementAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'Booking {ref}, agreed to in the app by the renter.'**
+  String docAgreementAbout(String ref);
+
+  /// No description provided for @docReceiptAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'Receipt {no}. The money went to the lister directly.'**
+  String docReceiptAbout(String no);
+
+  /// No description provided for @docShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Share on WhatsApp'**
+  String get docShare;
+
+  /// No description provided for @docOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open PDF'**
+  String get docOpen;
+
+  /// No description provided for @docCantOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open the PDF. Try sharing it instead.'**
+  String get docCantOpen;
+
+  /// No description provided for @docAgreementWait.
+  ///
+  /// In en, this message translates to:
+  /// **'The agreement is made when the renter confirms.'**
+  String get docAgreementWait;
+
+  /// No description provided for @docReceiptWait.
+  ///
+  /// In en, this message translates to:
+  /// **'You get the receipt once {name} marks the rent received.'**
+  String docReceiptWait(String name);
+
+  /// No description provided for @docReceiptWaitOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark the rent as received to make the receipt.'**
+  String get docReceiptWaitOwner;
+
+  /// No description provided for @docShareTextAgreement.
+  ///
+  /// In en, this message translates to:
+  /// **'Our Quickett rental agreement'**
+  String get docShareTextAgreement;
+
+  /// No description provided for @docShareTextReceipt.
+  ///
+  /// In en, this message translates to:
+  /// **'Quickett rent receipt'**
+  String get docShareTextReceipt;
+
+  /// No description provided for @payoutRow.
+  ///
+  /// In en, this message translates to:
+  /// **'UPI for rent'**
+  String get payoutRow;
+
+  /// No description provided for @payoutTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Get paid by UPI'**
+  String get payoutTitle;
+
+  /// No description provided for @payoutBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Add your UPI ID and renters can pay you from their UPI app on pickup day. The money comes straight to you.'**
+  String get payoutBody;
+
+  /// No description provided for @payoutOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Renters can pay you by UPI'**
+  String get payoutOn;
+
+  /// No description provided for @payoutNoNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Use one without your mobile number. Renters see this ID.'**
+  String get payoutNoNumber;
+
+  /// No description provided for @payoutName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name on your UPI'**
+  String get payoutName;
+
+  /// No description provided for @payoutNameHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'As your UPI app shows it, so renters know it\'s you'**
+  String get payoutNameHelp;
+
+  /// No description provided for @payoutSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save UPI ID'**
+  String get payoutSave;
+
+  /// No description provided for @payoutSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved. Renters can now pay you in the app.'**
+  String get payoutSaved;
+
+  /// No description provided for @payoutRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove UPI ID'**
+  String get payoutRemove;
+
+  /// No description provided for @payoutRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed. Renters will pay you in cash.'**
+  String get payoutRemoved;
+
+  /// No description provided for @payoutBadUpi.
+  ///
+  /// In en, this message translates to:
+  /// **'Type a UPI ID like name@okaxis'**
+  String get payoutBadUpi;
+
+  /// No description provided for @payoutNameNeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Type the name your UPI app shows'**
+  String get payoutNameNeeded;
+
+  /// No description provided for @payoutCash.
+  ///
+  /// In en, this message translates to:
+  /// **'No UPI? That\'s fine. Take cash at pickup and mark it received in the chat.'**
+  String get payoutCash;
+
+  /// No description provided for @payoutSafe.
+  ///
+  /// In en, this message translates to:
+  /// **'Never share your UPI PIN. You don\'t need a PIN to receive money.'**
+  String get payoutSafe;
+
+  /// No description provided for @earnTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Earnings'**
+  String get earnTitle;
+
+  /// No description provided for @earnPrev.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous month'**
+  String get earnPrev;
+
+  /// No description provided for @earnNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next month'**
+  String get earnNext;
+
+  /// No description provided for @earnNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No rent marked received this month'**
+  String get earnNone;
+
+  /// No description provided for @earnFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{from 1 rental} other{from {n} rentals}}'**
+  String earnFrom(int n);
+
+  /// No description provided for @earnUpi.
+  ///
+  /// In en, this message translates to:
+  /// **'By UPI'**
+  String get earnUpi;
+
+  /// No description provided for @earnCash.
+  ///
+  /// In en, this message translates to:
+  /// **'In cash'**
+  String get earnCash;
+
+  /// No description provided for @earnNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Counts rent you marked as received. Deposits are given back, so they\'re not counted.'**
+  String get earnNote;
+
+  /// No description provided for @earn6.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 6 months'**
+  String get earn6;
+
+  /// No description provided for @earnUnpaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Rent not marked yet'**
+  String get earnUnpaid;
+
+  /// No description provided for @earnUnpaidHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Got the money? Mark it in the chat so the renter gets the receipt.'**
+  String get earnUnpaidHint;
+
+  /// No description provided for @earnTop.
+  ///
+  /// In en, this message translates to:
+  /// **'Rented most'**
+  String get earnTop;
+
+  /// No description provided for @earnTopNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No bookings in the last 90 days yet.'**
+  String get earnTopNone;
+
+  /// No description provided for @earnBookings.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{1 booking in 90 days} other{{n} bookings in 90 days}}'**
+  String earnBookings(int n);
+
+  /// No description provided for @earnIdle.
+  ///
+  /// In en, this message translates to:
+  /// **'Never rented yet'**
+  String get earnIdle;
+
+  /// No description provided for @earnIdleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A boost puts the item at the top of search for a few days.'**
+  String get earnIdleHint;
+
+  /// No description provided for @earnIdleLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Listed {days} days · {n} views'**
+  String earnIdleLine(int days, int n);
+
+  /// No description provided for @earnBoosted.
+  ///
+  /// In en, this message translates to:
+  /// **'Boosted'**
+  String get earnBoosted;
+
+  /// No description provided for @trustTRUSTED.
+  ///
+  /// In en, this message translates to:
+  /// **'Trusted lister'**
+  String get trustTRUSTED;
+
+  /// No description provided for @trustRISING.
+  ///
+  /// In en, this message translates to:
+  /// **'Rising lister'**
+  String get trustRISING;
+
+  /// No description provided for @trustNEW.
+  ///
+  /// In en, this message translates to:
+  /// **'New lister'**
+  String get trustNEW;
+
+  /// No description provided for @trustAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'Levels come from five plain checks. All five makes a Trusted lister.'**
+  String get trustAbout;
+
+  /// No description provided for @trustTrustedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'ID checked, rentals done, good ratings, quick replies and time on Quickett. All five checks done.'**
+  String get trustTrustedBody;
+
+  /// No description provided for @trustFactId.
+  ///
+  /// In en, this message translates to:
+  /// **'ID verified by Quickett'**
+  String get trustFactId;
+
+  /// No description provided for @trustFactNoId.
+  ///
+  /// In en, this message translates to:
+  /// **'ID not verified yet'**
+  String get trustFactNoId;
+
+  /// No description provided for @trustFactRentals.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =0{No rentals completed yet} =1{1 rental completed} other{{n} rentals completed}}'**
+  String trustFactRentals(int n);
+
+  /// No description provided for @trustFactRating.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{Rated {rating} by 1 renter} other{Rated {rating} by {n} renters}}'**
+  String trustFactRating(String rating, int n);
+
+  /// No description provided for @trustFactReply.
+  ///
+  /// In en, this message translates to:
+  /// **'Replies to {n}% of chats'**
+  String trustFactReply(int n);
+
+  /// No description provided for @trustChkID.
+  ///
+  /// In en, this message translates to:
+  /// **'ID verified'**
+  String get trustChkID;
+
+  /// No description provided for @trustChkRENTALS.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} rentals completed'**
+  String trustChkRENTALS(int n);
+
+  /// No description provided for @trustChkRATING.
+  ///
+  /// In en, this message translates to:
+  /// **'Rated {rating} or more by {n} renters'**
+  String trustChkRATING(String rating, int n);
+
+  /// No description provided for @trustChkREPLIES.
+  ///
+  /// In en, this message translates to:
+  /// **'Replies to {n}% of chats'**
+  String trustChkREPLIES(int n);
+
+  /// No description provided for @trustChkMEMBER.
+  ///
+  /// In en, this message translates to:
+  /// **'{days} days on Quickett'**
+  String trustChkMEMBER(int days);
+
+  /// No description provided for @trustDoIt.
+  ///
+  /// In en, this message translates to:
+  /// **'Do it'**
+  String get trustDoIt;
+
+  /// No description provided for @strengthTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile strength'**
+  String get strengthTitle;
+
+  /// No description provided for @strengthLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} of {total} done. Finish all to become a Trusted lister.'**
+  String strengthLeft(int n, int total);
+
+  /// No description provided for @strengthTrusted.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re a Trusted lister. Renters see this on your items.'**
+  String get strengthTrusted;
+
+  /// No description provided for @you.
+  ///
+  /// In en, this message translates to:
+  /// **'You'**
+  String get you;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

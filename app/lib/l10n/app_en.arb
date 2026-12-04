@@ -988,5 +988,378 @@
         "type": "String"
       }
     }
-  }
+  },
+  "agrTitle": "Rental agreement",
+  "agrIntro": "Read this before you confirm. You and {name} both get it as a PDF.",
+  "@agrIntro": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "agrItem": "Item",
+  "agrDates": "Dates",
+  "agrRent": "Rent",
+  "agrLister": "Lister",
+  "agrRenter": "Renter",
+  "agrRef": "Booking",
+  "agrTerms": "What you both agree to",
+  "agrVersion": "Agreement version {version}",
+  "@agrVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "agrCheck": "I have read this rental agreement and I agree to it",
+  "agrConfirm": "Agree and confirm",
+  "agrNeedTick": "Tick the box to agree first",
+  "agrDoneBody": "{dates}. The agreement PDF is ready in the chat.",
+  "@agrDoneBody": {
+    "placeholders": {
+      "dates": {
+        "type": "String"
+      }
+    }
+  },
+  "payTitleBlock": "PAYMENT",
+  "payRent": "Rent",
+  "payDeposit": "Deposit (refundable)",
+  "methodUpi": "UPI",
+  "methodCash": "cash",
+  "payStDue": "Not paid yet",
+  "payStReceived": "You got it · {method}",
+  "@payStReceived": {
+    "placeholders": {
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "payStGotIt": "{name} got it · {method}",
+  "@payStGotIt": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "payStClaimed": "{name} says they paid by UPI. Check your UPI app.",
+  "@payStClaimed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "payStClaimedRef": "{name} says they paid by UPI, ref ending {last4}. Check your UPI app.",
+  "@payStClaimedRef": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "last4": {
+        "type": "String"
+      }
+    }
+  },
+  "payStWaiting": "Paid. Waiting for {name} to confirm",
+  "@payStWaiting": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "payStNotYou": "You said it hasn't reached you",
+  "payStNotThem": "{name} hasn't got this yet. Check your UPI app or ask in the chat.",
+  "@payStNotThem": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "payGotIt": "Got it",
+  "payNotGot": "Not received",
+  "payMarkReceived": "Mark as received",
+  "payHowPaid": "How did {name} pay {amount}?",
+  "@payHowPaid": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "payMarkHint": "Only mark it once the money is with you. The renter gets a receipt for the rent.",
+  "payGotCash": "In cash",
+  "payGotUpi": "By UPI",
+  "payMarked": "Marked as received",
+  "payReceiptMade": "Marked as received. The receipt is ready.",
+  "payNow": "Pay {name}",
+  "@payNow": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "payFromDay": "You can pay from {date}, the day before pickup.",
+  "@payFromDay": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "paySheetTitle": "Pay {name}",
+  "@paySheetTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "payDirect": "The money goes straight to {name}. Quickett doesn't hold it or take a cut.",
+  "@payDirect": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "payNoUpi": "{name} hasn't added a UPI ID yet. Pay in cash at pickup, or ask for it in the chat.",
+  "@payNoUpi": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "payCopyUpi": "Copy UPI ID",
+  "payUpiCopied": "UPI ID copied",
+  "payByUpi": "Pay {amount} by UPI",
+  "@payByUpi": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "payAfter": "Done in your UPI app? Tell us here so the lister can check it.",
+  "payUtrOptional": "UPI reference (optional)",
+  "payUtrHelp": "12 digits, in the payment details of your UPI app",
+  "payIPaid": "I've paid {amount}",
+  "@payIPaid": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "payOpenAgain": "Open UPI app again",
+  "payShowQr": "Show QR",
+  "payHideQr": "Hide QR",
+  "payClaimSentTitle": "Sent",
+  "payClaimSent": "{name} will confirm once they see it in their account.",
+  "@payClaimSent": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "payCashInfo": "Paying cash? Hand it to {name} at pickup. They mark it received here and you get the receipt.",
+  "@payCashInfo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "docAgreement": "Agreement",
+  "docReceipt": "Rent receipt",
+  "docPdf": "PDF · tap to share",
+  "docNotYet": "Not ready yet",
+  "docAgreementAbout": "Booking {ref}, agreed to in the app by the renter.",
+  "@docAgreementAbout": {
+    "placeholders": {
+      "ref": {
+        "type": "String"
+      }
+    }
+  },
+  "docReceiptAbout": "Receipt {no}. The money went to the lister directly.",
+  "@docReceiptAbout": {
+    "placeholders": {
+      "no": {
+        "type": "String"
+      }
+    }
+  },
+  "docShare": "Share on WhatsApp",
+  "docOpen": "Open PDF",
+  "docCantOpen": "Couldn't open the PDF. Try sharing it instead.",
+  "docAgreementWait": "The agreement is made when the renter confirms.",
+  "docReceiptWait": "You get the receipt once {name} marks the rent received.",
+  "@docReceiptWait": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "docReceiptWaitOwner": "Mark the rent as received to make the receipt.",
+  "docShareTextAgreement": "Our Quickett rental agreement",
+  "docShareTextReceipt": "Quickett rent receipt",
+  "payoutRow": "UPI for rent",
+  "payoutTitle": "Get paid by UPI",
+  "payoutBody": "Add your UPI ID and renters can pay you from their UPI app on pickup day. The money comes straight to you.",
+  "payoutOn": "Renters can pay you by UPI",
+  "payoutNoNumber": "Use one without your mobile number. Renters see this ID.",
+  "payoutName": "Name on your UPI",
+  "payoutNameHelp": "As your UPI app shows it, so renters know it's you",
+  "payoutSave": "Save UPI ID",
+  "payoutSaved": "Saved. Renters can now pay you in the app.",
+  "payoutRemove": "Remove UPI ID",
+  "payoutRemoved": "Removed. Renters will pay you in cash.",
+  "payoutBadUpi": "Type a UPI ID like name@okaxis",
+  "payoutNameNeeded": "Type the name your UPI app shows",
+  "payoutCash": "No UPI? That's fine. Take cash at pickup and mark it received in the chat.",
+  "payoutSafe": "Never share your UPI PIN. You don't need a PIN to receive money.",
+  "earnTitle": "Earnings",
+  "earnPrev": "Previous month",
+  "earnNext": "Next month",
+  "earnNone": "No rent marked received this month",
+  "earnFrom": "{n, plural, =1{from 1 rental} other{from {n} rentals}}",
+  "@earnFrom": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "earnUpi": "By UPI",
+  "earnCash": "In cash",
+  "earnNote": "Counts rent you marked as received. Deposits are given back, so they're not counted.",
+  "earn6": "Last 6 months",
+  "earnUnpaid": "Rent not marked yet",
+  "earnUnpaidHint": "Got the money? Mark it in the chat so the renter gets the receipt.",
+  "earnTop": "Rented most",
+  "earnTopNone": "No bookings in the last 90 days yet.",
+  "earnBookings": "{n, plural, =1{1 booking in 90 days} other{{n} bookings in 90 days}}",
+  "@earnBookings": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "earnIdle": "Never rented yet",
+  "earnIdleHint": "A boost puts the item at the top of search for a few days.",
+  "earnIdleLine": "Listed {days} days · {n} views",
+  "@earnIdleLine": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      },
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "earnBoosted": "Boosted",
+  "trustTRUSTED": "Trusted lister",
+  "trustRISING": "Rising lister",
+  "trustNEW": "New lister",
+  "trustAbout": "Levels come from five plain checks. All five makes a Trusted lister.",
+  "trustTrustedBody": "ID checked, rentals done, good ratings, quick replies and time on Quickett. All five checks done.",
+  "trustFactId": "ID verified by Quickett",
+  "trustFactNoId": "ID not verified yet",
+  "trustFactRentals": "{n, plural, =0{No rentals completed yet} =1{1 rental completed} other{{n} rentals completed}}",
+  "@trustFactRentals": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "trustFactRating": "{n, plural, =1{Rated {rating} by 1 renter} other{Rated {rating} by {n} renters}}",
+  "@trustFactRating": {
+    "placeholders": {
+      "rating": {
+        "type": "String"
+      },
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "trustFactReply": "Replies to {n}% of chats",
+  "@trustFactReply": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "trustChkID": "ID verified",
+  "trustChkRENTALS": "{n} rentals completed",
+  "@trustChkRENTALS": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "trustChkRATING": "Rated {rating} or more by {n} renters",
+  "@trustChkRATING": {
+    "placeholders": {
+      "rating": {
+        "type": "String"
+      },
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "trustChkREPLIES": "Replies to {n}% of chats",
+  "@trustChkREPLIES": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "trustChkMEMBER": "{days} days on Quickett",
+  "@trustChkMEMBER": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "trustDoIt": "Do it",
+  "strengthTitle": "Profile strength",
+  "strengthLeft": "{n} of {total} done. Finish all to become a Trusted lister.",
+  "@strengthLeft": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "strengthTrusted": "You're a Trusted lister. Renters see this on your items.",
+  "you": "You"
 }

@@ -20,6 +20,7 @@ import '../theme/tokens.dart';
 import '../widgets/celebrate.dart';
 import '../widgets/common.dart';
 import '../widgets/item_card.dart';
+import 'rent_money.dart';
 
 // ---------------------------------------------------------------- A-23 Profile and settings (+ A-33 language)
 
@@ -148,6 +149,7 @@ class ProfileScreen extends ConsumerWidget {
               ]),
             ),
           ),
+          if (me.isLister) const ProfileStrengthCard(),
           // Invite card (referral).
           Padding(
             padding: const EdgeInsets.fromLTRB(S.screen, 0, S.screen, S.s3),
@@ -171,6 +173,8 @@ class ProfileScreen extends ConsumerWidget {
             row(PhosphorIconsRegular.bell, l.notificationsTitle, () => context.push('/notifications')),
             if (me.isLister) row(PhosphorIconsRegular.identificationCard, l.getVerified, () => context.push('/id-verify'), value: me.idVerified ? l.verified : null, valueColor: me.idVerified ? C.primary : null),
             if (me.isLister) row(PhosphorIconsRegular.storefront, l.myShop, () => context.push('/my-shop')),
+            if (me.isLister) row(PhosphorIconsRegular.chartBar, l.earnTitle, () => context.push('/earnings')),
+            if (me.isLister) row(PhosphorIconsRegular.qrCode, l.payoutRow, () => context.push('/payout')),
             row(PhosphorIconsRegular.pencilSimple, l.editProfile, () => context.push('/edit-profile')),
           ]),
           group([
@@ -232,6 +236,8 @@ class NotificationsScreen extends ConsumerWidget {
         'RENTAL_CHECK_PROBLEM' || 'RENTAL_ISSUE_RAISED' => PhosphorIconsRegular.shieldWarning,
         'RENTAL_ISSUE_RESOLVED' => PhosphorIconsRegular.shieldCheck,
         'REMIND_RETURN' || 'REMIND_RETURN_EVE' || 'REMIND_LATE' => PhosphorIconsRegular.clock,
+        'PAYMENT_CLAIMED' || 'RENT_RECEIVED' || 'DEPOSIT_RECEIVED' => PhosphorIconsRegular.currencyInr,
+        'PAYMENT_NOT_RECEIVED' => PhosphorIconsRegular.warningCircle,
         _ => PhosphorIconsRegular.bell,
       };
 
@@ -897,6 +903,7 @@ class ShopScreen extends ConsumerWidget {
                   if (d['verified'] == true) ...[const SizedBox(width: S.s1), const Icon(PhosphorIconsFill.sealCheck, color: C.primary, size: 18)],
                 ]),
                 Text('${(d['area'] as Json)['name']} · ${d['timings']}', style: T.secondary),
+                if (d['trust'] != null) Padding(padding: const EdgeInsets.only(top: S.s1), child: Align(alignment: Alignment.centerLeft, child: TrustChip(d['trust'] as Json, name: d['shopName'] as String))),
                 if (d['reply'] != null) Padding(padding: const EdgeInsets.only(top: 2), child: ReplyLine(ReplyBadge.from(d['reply']))),
               ]),
             ),

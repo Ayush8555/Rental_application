@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { AGREEMENT_VERSION } from '../src/modules/rental-agreement.ts';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { runRentalReminders, suggestRent } from '../src/modules/rentals.ts';
 import { runRetention } from '../src/jobs/handlers.ts';
@@ -32,7 +33,8 @@ async function setup() {
 }
 
 const propose = (s: Session, chatId: string, body: Record<string, unknown>) => ctx.http().post(`/chats/${chatId}/rentals`).set(s.auth).send(body);
-const act = (s: Session, id: string, what: string, body: Record<string, unknown> = {}) => ctx.http().post(`/rentals/${id}/${what}`).set(s.auth).send(body);
+const AGREE = { agree: true, agreementVersion: AGREEMENT_VERSION };
+const act = (s: Session, id: string, what: string, body: Record<string, unknown> = what === 'confirm' ? AGREE : {}) => ctx.http().post(`/rentals/${id}/${what}`).set(s.auth).send(body);
 
 /** Noon in India today, so reminder runs are never inside the 9 pm to 9 am quiet hours. */
 const noonIst = () => new Date(`${d(0)}T06:30:00.000Z`);

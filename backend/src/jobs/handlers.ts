@@ -6,6 +6,7 @@ import { runAlertMatch } from '../modules/alerts.ts';
 import type { Deps } from '../deps.ts';
 import { addDays, DAY_MS, istDay } from '../lib/time.ts';
 import { audit } from '../services/audit.ts';
+import { Prisma } from '../services/db.ts';
 import { applyPlanToListings } from '../modules/billing.ts';
 import { activeSubscription } from '../modules/subscription-state.ts';
 import { audienceWhere } from '../modules/admin/ops.ts';
@@ -195,6 +196,14 @@ export async function runAccountDeletion(deps: Deps, now = new Date()) {
       await tx.report.updateMany({ where: { reporterId: userId }, data: { note: null } });
       // Payments stay for tax records, without the screenshot.
       await tx.payment.updateMany({ where: { userId }, data: { screenshotKey: null, anonymised: true } });
+      // Agreements keep the booking facts but not the deleted person's name.
+      const signed = await tx.rental.findMany({ where: { OR: [{ ownerId: userId }, { seekerId: userId }], agreementData: { not: Prisma.AnyNull } }, select: { id: true, ownerId: true, agreementData: true } });
+      for (const r of signed) {
+        const d = r.agreementData as { lister: { name: string; city: string | null }; renter: { name: string; city: string | null } };
+        const gone = { name: 'Deleted account', city: null };
+        await tx.rental.update({ where: { id: r.id }, data: { agreementData: { ...d, ...(r.ownerId === userId ? { lister: gone } : { renter: gone }) } } });
+      }
+      await tx.user.update({ where: { id: userId }, data: { payoutUpi: null, payoutName: null } });
       await tx.user.update({
         where: { id: userId },
         data: {

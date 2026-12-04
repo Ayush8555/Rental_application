@@ -13,6 +13,7 @@ import '../theme/tokens.dart';
 import '../widgets/celebrate.dart';
 import '../widgets/common.dart';
 import '../widgets/motion.dart';
+import 'rent_money.dart';
 
 // ---------------------------------------------------------------- model
 
@@ -48,7 +49,18 @@ class RentalInfo {
         reportKinds = (((j['can'] as Json)['report'] as List?) ?? const []).cast<String>(),
         myRating = (j['myReview'] as Json?)?['rating'] as int?,
         theirRating = (j['theirReview'] as Json?)?['rating'] as int?,
+        bookingRef = (j['bookingRef'] as String?) ?? '',
+        receiptNo = j['receiptNo'] as String?,
+        payOpensOn = (j['payOpensOn'] as String?) ?? (j['startDate'] as String),
+        agreedAt = _at((j['agreement'] as Json?)?['agreedAt']),
+        payments = [for (final p in (j['payments'] as List?) ?? const []) RentPay.fromJson(p as Json)],
         can = (j['can'] as Json).map((k, v) => MapEntry(k, v == true));
+  /// QK-XXXXXXXX, printed on the agreement and in the UPI note.
+  final String bookingRef, payOpensOn;
+  final String? receiptNo;
+  final DateTime? agreedAt;
+  /// Rent and deposit lines: DUE, CLAIMED, RECEIVED or NOT_RECEIVED.
+  final List<RentPay> payments;
   final String id, role, listingId, listingTitle, otherName, status;
   final String? chatId, note, handoverNote, returnNote, seekerCheck, seekerNote, returnCondition;
   final DateTime start, end;
@@ -144,13 +156,20 @@ class _RentalCardState extends ConsumerState<RentalCard> {
     try {
       await ref.read(repoProvider).rentalAction(widget.r.id, action);
       if (!mounted) return;
-      if (action == 'confirm') await celebrate(context, level: Cheer.medium, title: l.rentConfirmedToast, body: _range(context, widget.r.start, widget.r.end));
       widget.onChanged();
     } catch (e) {
       if (mounted) toast(context, errorText(l, e));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  Future<void> _confirm() async {
+    final l = L.of(context);
+    final ok = await showAgreeSheet(context, ref, widget.r);
+    if (!ok || !mounted) return;
+    await celebrate(context, level: Cheer.medium, title: l.rentConfirmedToast, body: l.agrDoneBody(_range(context, widget.r.start, widget.r.end)));
+    widget.onChanged();
   }
 
   @override
@@ -167,7 +186,8 @@ class _RentalCardState extends ConsumerState<RentalCard> {
       _ => (l.rentStatusCANCELLED, C.ink2, C.neutralSoft),
     };
     final buttons = <Widget>[
-      if (r.can['confirm'] == true) Expanded(child: Btn(l.rentConfirm, loading: _busy, onPressed: () => _do('confirm'))),
+      // The renter reads and accepts the rental agreement as part of confirming.
+      if (r.can['confirm'] == true) Expanded(child: Btn(l.rentConfirm, loading: _busy, onPressed: _confirm)),
       if (r.can['decline'] == true) Expanded(child: Btn(l.rentDecline, kind: BtnKind.secondary, onPressed: _busy ? null : () => _do('decline'))),
       if (r.can['handover'] == true) Expanded(child: Btn(l.rentHandover, icon: PhosphorIconsRegular.camera, onPressed: () => showStepSheet(context, ref, r, returned: false).then((ok) => ok ? widget.onChanged() : null))),
       if (r.can['markReturned'] == true) Expanded(child: Btn(l.rentMarkReturned, icon: PhosphorIconsRegular.camera, onPressed: () => showStepSheet(context, ref, r, returned: true).then((ok) => ok ? widget.onChanged() : null))),
@@ -213,6 +233,7 @@ class _RentalCardState extends ConsumerState<RentalCard> {
             child: Text(label, style: T.label.copyWith(color: fg, fontWeight: FontWeight.w600)),
           ),
           if (r.note != null) Padding(padding: const EdgeInsets.only(top: S.s2), child: Text(r.note!, style: T.secondary)),
+          if (r.status == 'CONFIRMED' || r.status == 'ACTIVE' || r.status == 'RETURNED') RentalMoney(r, onChanged: widget.onChanged),
           if (r.handedAt != null) _Proof(l.rentHandedNote, r.handoverNote, r.handoverPhotos, at: r.handedAt),
           if (r.can['check'] == true) _CheckPrompt(r, onChanged: widget.onChanged),
           if (r.seekerCheck != null)

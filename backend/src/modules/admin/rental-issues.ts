@@ -8,6 +8,7 @@ import { parse } from '../../lib/validate.ts';
 import { audit } from '../../services/audit.ts';
 import type { Prisma } from '../../services/db.ts';
 import { firstName } from '../serializers.ts';
+import { bookingRef } from '../rentals.ts';
 import { idParams, pageQuery, paging } from './common.ts';
 
 // Problems people raised on rentals (damage, not returned, not as shown,
@@ -88,6 +89,7 @@ export default async function adminRentalIssueRoutes(app: FastifyInstance, deps:
         owner: people,
         seeker: people,
         issues: { orderBy: { createdAt: 'asc' }, include: { raisedBy: people } },
+        payments: { orderBy: { kind: 'asc' } },
       },
     });
     await audit(deps.db, actorOf(req), 'rental_issue.view', 'RentalIssue', id, null, { rentalId: r.id });
@@ -118,6 +120,19 @@ export default async function adminRentalIssueRoutes(app: FastifyInstance, deps:
         handover: { at: r.handedAt?.toISOString() ?? null, note: r.handoverNote, photos: await sign(r.handoverPhotos) },
         seekerCheck: { answer: r.seekerCheck, at: r.seekerCheckAt?.toISOString() ?? null, note: r.seekerNote, photos: await sign(r.seekerPhotos) },
         return: { at: r.returnedAt?.toISOString() ?? null, note: r.returnNote, photos: await sign(r.returnPhotos) },
+        bookingRef: bookingRef(r.id),
+        agreement: r.agreedAt ? { version: r.agreementVersion, agreedAt: r.agreedAt.toISOString() } : null,
+        receiptNo: r.receiptNo,
+        // What the two said about money. Only the last 4 of a UPI reference.
+        payments: r.payments.map((p) => ({
+          kind: p.kind,
+          amountPaise: p.amountPaise,
+          status: p.status,
+          method: p.method,
+          utrLast4: p.utr ? p.utr.slice(-4) : null,
+          claimedAt: p.claimedAt?.toISOString() ?? null,
+          receivedAt: p.receivedAt?.toISOString() ?? null,
+        })),
       },
       // Every problem on this rental, from both sides.
       all: r.issues.map((x) => ({ id: x.id, kind: x.kind, status: x.status, by: side(x.raisedById), note: x.note, createdAt: x.createdAt.toISOString() })),

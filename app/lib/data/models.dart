@@ -87,6 +87,7 @@ class ListingDetail extends ListingCard {
         extra = (j['extra'] as Json?) ?? const {},
         cityName = _s((j['city'] as Json?)?['name']),
         rentalsDone = _int((j['owner'] as Json?)?['rentalsDone']) ?? 0,
+        ownerTrust = (j['owner'] as Json?)?['trust'] as Json?,
         quotes = [for (final q in (j['quotes'] as List?) ?? const []) (days: _int((q as Json)['days']) ?? 1, rent: _int(q['rentPaise']) ?? 0)],
         views = _int((j['stats'] as Json?)?['views']),
         chats = _int((j['stats'] as Json?)?['chats']),
@@ -94,6 +95,8 @@ class ListingDetail extends ListingCard {
         super.fromJson();
   final String description, ownerId, ownerFirstName, ownerSince, cityName;
   final int rentalsDone;
+  /// Trust level and the facts behind it: {level, facts}.
+  final Json? ownerTrust;
   /// Rent for a few set periods, worked out by the server.
   final List<({int days, int rent})> quotes;
   /// Only filled in for the owner of the item.

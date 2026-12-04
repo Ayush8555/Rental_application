@@ -10,6 +10,7 @@ import { enforceLimit } from '../../plugins/limits.ts';
 import type { Prisma } from '../../services/db.ts';
 import { snapshot, startSubscription } from '../billing.ts';
 import { blockUser } from './moderation.ts';
+import { rentalsDoneOf, trustOf } from '../trust.ts';
 import { idParams, pageQuery, paging, reason } from './common.ts';
 
 export default async function adminUserRoutes(app: FastifyInstance, deps: Deps) {
@@ -65,6 +66,7 @@ export default async function adminUserRoutes(app: FastifyInstance, deps: Deps) 
       },
     });
     if (!u) throw notFound();
+    const trust = trustOf(u, await rentalsDoneOf(deps, u.id));
     return {
       id: u.id, name: u.name, phoneMasked: maskPhone(u.phone), city: u.city?.name ?? null, cityId: u.cityId, status: u.status, blockReason: u.blockReason,
       isLister: u.isLister, idVerified: u.idVerified, language: u.language, createdAt: u.createdAt, lastSeenAt: u.lastSeenAt,
@@ -73,6 +75,9 @@ export default async function adminUserRoutes(app: FastifyInstance, deps: Deps) 
       subscriptions: u.subscriptions.map((s) => ({ id: s.id, planName: s.planName, type: s.planType, status: s.status, startsAt: s.startsAt, endsAt: s.endsAt, source: s.source, assignReason: s.assignReason })),
       payments: u.payments.map((p) => ({ id: p.id, reference: p.shortRef, purpose: p.purpose, amountPaise: p.amountPaise, status: p.status, utrLast4: p.utr?.slice(-4) ?? null, createdAt: p.createdAt })),
       reports: u.reportsReceived,
+      trust: { level: trust.level, checks: trust.checks, facts: trust.facts },
+      // Whether renters can pay this lister by UPI; the ID itself stays masked.
+      payout: { upiMasked: maskUpi(u.payoutUpi), updatedAt: u.payoutUpdatedAt },
     };
   });
 
@@ -142,4 +147,11 @@ export default async function adminUserRoutes(app: FastifyInstance, deps: Deps) 
     await audit(deps.db, actorOf(req), 'subscription.cancel', 'Subscription', id, { status: s.status }, { status: 'CANCELLED', reason: why });
     return { ok: true };
   });
+}
+
+/** "ra****@okaxis": enough to see a UPI ID is set and which bank app, not the ID. */
+export function maskUpi(upi: string | null) {
+  if (!upi) return null;
+  const [handle = '', bank = ''] = upi.split('@');
+  return `${handle.slice(0, 2)}****@${bank}`;
 }

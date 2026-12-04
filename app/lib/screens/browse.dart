@@ -19,6 +19,7 @@ import '../chat/chat_data.dart';
 import '../widgets/banners.dart';
 import '../widgets/common.dart';
 import 'discover.dart';
+import 'rent_money.dart' show TrustChip;
 import 'rentals.dart' show BookedDates, RatingLine, ReturnsDueCard, returnsDueProvider;
 import '../widgets/motion.dart';
 import '../widgets/item_card.dart';
@@ -1061,7 +1062,10 @@ class _ItemBodyState extends ConsumerState<_ItemBody> {
               const SizedBox(width: S.s3),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(d.shopName ?? d.ownerFirstName, style: T.strong, overflow: TextOverflow.ellipsis),
+                  Row(children: [
+                    Flexible(child: Text(d.shopName ?? d.ownerFirstName, style: T.strong, overflow: TextOverflow.ellipsis)),
+                    if (d.ownerTrust != null) ...[const SizedBox(width: S.s2), TrustChip(d.ownerTrust, name: d.shopName ?? d.ownerFirstName)],
+                  ]),
                   Row(children: [
                     if (d.verified) ...[const Icon(PhosphorIconsFill.sealCheck, color: C.primary, size: 14), const SizedBox(width: 3)],
                     Flexible(child: Text('${d.verified ? l.itemVerifiedLister : l.itemLister} · ${l.memberSince(monthYear(d.ownerSince, locale))}', style: T.label, overflow: TextOverflow.ellipsis)),

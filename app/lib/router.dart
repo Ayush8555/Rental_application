@@ -7,6 +7,7 @@ import 'screens/account.dart';
 import 'screens/browse.dart';
 import 'screens/chat.dart';
 import 'screens/discover.dart';
+import 'screens/rent_money.dart';
 import 'screens/rentals.dart';
 import 'screens/gallery.dart';
 import 'screens/lister.dart';
@@ -20,7 +21,7 @@ final _shortId = RegExp(r'^[A-Z0-9]{10}$');
 final _uuid = RegExp(r'^[0-9a-f-]{36}$');
 
 /// Paths that need a signed-in user; guests are sent to sign in and back.
-const _private = ['/add-item', '/edit-item', '/plans', '/pay', '/utr', '/payment', '/payments', '/boost', '/notifications', '/delete-account', '/refer', '/request', '/my-requests', '/id-verify', '/my-shop', '/edit-profile', '/my-items', '/saved', '/chats', '/chat', '/rentals', '/alerts'];
+const _private = ['/add-item', '/edit-item', '/plans', '/pay', '/utr', '/payment', '/payments', '/boost', '/notifications', '/delete-account', '/refer', '/request', '/my-requests', '/id-verify', '/my-shop', '/edit-profile', '/my-items', '/saved', '/chats', '/chat', '/rentals', '/alerts', '/payout', '/earnings'];
 
 GoRouter buildRouter(WidgetRef ref) {
   final rootKey = GlobalKey<NavigatorState>();
@@ -91,6 +92,8 @@ GoRouter buildRouter(WidgetRef ref) {
       GoRoute(path: '/chats', builder: (_, _) => const ChatsScreen()),
       GoRoute(path: '/rentals', builder: (_, _) => const MyRentalsScreen()),
       GoRoute(path: '/alerts', builder: (_, _) => const MyAlertsScreen()),
+      GoRoute(path: '/payout', builder: (_, _) => const PayoutScreen()),
+      GoRoute(path: '/earnings', builder: (_, _) => const EarningsScreen()),
       GoRoute(path: '/reviews/:id', redirect: (_, s) => _uuid.hasMatch(s.pathParameters['id'] ?? '') ? null : '/home', builder: (_, s) => ReviewsScreen(userId: s.pathParameters['id']!)),
       GoRoute(path: '/chat/:id', redirect: (_, s) => _uuid.hasMatch(s.pathParameters['id'] ?? '') ? null : '/chats', builder: (_, s) => ChatScreen(chatId: s.pathParameters['id']!)),
       GoRoute(path: '/gallery', builder: (_, _) => const GalleryScreen()),

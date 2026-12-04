@@ -119,6 +119,22 @@ const templates: Record<string, Record<Lang, { title: string; body: string }>> =
     en: { title: 'Update on your report', body: 'Our team has looked at the problem with {item}: {note}' },
     hi: { title: 'आपकी शिकायत पर अपडेट', body: 'हमारी टीम ने {item} की दिक्कत देखी: {note}' },
   },
+  PAYMENT_CLAIMED: {
+    en: { title: 'Check your UPI app', body: '{name} says they paid {amount} {what} for {item} by UPI. Check that it reached you, then confirm in the chat.' },
+    hi: { title: 'अपना UPI ऐप देखें', body: '{name} ने बताया कि {item} के लिए {amount} UPI से भेजे हैं। पैसा आया या नहीं, देखकर चैट में पक्का करें।' },
+  },
+  RENT_RECEIVED: {
+    en: { title: 'Rent received', body: '{name} confirmed your {amount} rent for {item}. Your receipt is ready in the chat.' },
+    hi: { title: 'किराया मिल गया', body: '{name} ने {item} का {amount} किराया मिलना पक्का किया। रसीद चैट में है।' },
+  },
+  DEPOSIT_RECEIVED: {
+    en: { title: 'Deposit received', body: '{name} confirmed your {amount} deposit for {item}. It comes back when you return the item.' },
+    hi: { title: 'डिपॉज़िट मिल गया', body: '{name} ने {item} का {amount} डिपॉज़िट मिलना पक्का किया। सामान लौटाने पर वापस मिलेगा।' },
+  },
+  PAYMENT_NOT_RECEIVED: {
+    en: { title: 'Payment not received', body: '{name} has not received the {what} for {item} yet. Check your UPI app and try again, or pay in cash.' },
+    hi: { title: 'पैसा नहीं मिला', body: '{name} को {item} का पैसा अभी नहीं मिला। अपना UPI ऐप देखें और दोबारा भेजें, या नकद दें।' },
+  },
   ALERT_MATCH: {
     en: { title: 'Found one for you', body: '"{title}" is now on rent in your city.' },
     hi: { title: 'आपके लिए मिल गया', body: '"{title}" अब आपके शहर में किराये पर है।' },

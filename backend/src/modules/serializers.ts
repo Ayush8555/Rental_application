@@ -97,7 +97,7 @@ export const ratingOf = (u: { ratingSum: number; ratingCount: number }) => ({
 export async function serializeDetail(
   storage: Storage,
   l: DetailListing,
-  opts: { origin?: Origin | null; saved?: boolean; isOwner?: boolean; rentalsDone?: number; quotes?: Array<{ days: number; rentPaise: number }>; stats?: { views: number; chats: number; whatsapp: number } } = {},
+  opts: { origin?: Origin | null; saved?: boolean; isOwner?: boolean; rentalsDone?: number; trust?: unknown; quotes?: Array<{ days: number; rentPaise: number }>; stats?: { views: number; chats: number; whatsapp: number } } = {},
 ) {
   const card = await serializeCard(storage, l, opts);
   return {
@@ -117,6 +117,8 @@ export async function serializeDetail(
       shop: l.user.shop ? { id: l.user.shop.shortId, name: l.user.shop.shopName } : null,
       rentalsDone: opts.rentalsDone ?? 0,
       reply: replyBadge(l.user),
+      // Trusted / Rising / New lister and the facts behind it.
+      trust: opts.trust ?? null,
     },
     // Rent for 1 day, 3 days and a week, worked out on the server from the listing's rates.
     quotes: opts.quotes ?? [],

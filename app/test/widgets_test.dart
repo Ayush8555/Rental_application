@@ -10,6 +10,7 @@ import 'package:rentnook/screens/onboarding.dart';
 import 'package:rentnook/theme/theme.dart';
 import 'package:rentnook/chat/chat_data.dart';
 import 'package:rentnook/screens/discover.dart';
+import 'package:rentnook/screens/rent_money.dart';
 import 'package:rentnook/screens/rentals.dart';
 import 'package:rentnook/widgets/banners.dart';
 import 'package:rentnook/widgets/celebrate.dart';
@@ -223,5 +224,50 @@ void main() {
     expect(find.bySemanticsLabel('Photos of the item (up to 4)'), findsNothing); // full at 4
     await t.tap(find.byType(IconButton).at(1));
     expect(removed, 1);
+  });
+  Json rentalJson({String role = 'owner', String status = 'ACTIVE', List<Json> payments = const [], Map<String, Object> can = const {}}) => {
+        'id': 'r2', 'chatId': 'c1', 'role': role, 'listing': {'id': 'l1', 'title': 'Tent'}, 'otherName': 'Asha',
+        'startDate': '2026-12-01', 'endDate': '2026-12-03', 'days': 3, 'rentPaise': 30000, 'depositPaise': 100000, 'note': null,
+        'status': status, 'handoverNote': null, 'returnNote': null, 'handoverPhotos': [], 'returnPhotos': [], 'photosRemoved': false,
+        'issues': [], 'myReview': null, 'theirReview': null, 'bookingRef': 'QK-1A2B3C4D', 'receiptNo': null, 'payOpensOn': '2026-11-30',
+        'agreement': {'version': 'RA-2026-12', 'agreedAt': '2026-11-28T05:00:00.000Z'}, 'payments': payments,
+        'can': {'agreement': true, ...can},
+      };
+
+  testWidgets('rent payments: lines parse; the lister confirms a UPI claim, sees ref last 4 only', (t) async {
+    final r = RentalInfo.fromJson(rentalJson(payments: [
+      {'kind': 'RENT', 'amountPaise': 30000, 'status': 'CLAIMED', 'method': 'UPI', 'utrLast4': '4321', 'claimedAt': null, 'receivedAt': null},
+      {'kind': 'DEPOSIT', 'amountPaise': 100000, 'status': 'DUE', 'method': null, 'utrLast4': null, 'claimedAt': null, 'receivedAt': null},
+    ], can: {'markPaid': true}));
+    expect(r.payments.length, 2);
+    expect(r.bookingRef, 'QK-1A2B3C4D');
+    expect(r.agreedAt, isNotNull);
+    await t.pumpWidget(wrap(Material(child: SingleChildScrollView(child: RentalMoney(r, onChanged: () {}))), scale: 1.3));
+    expect(t.takeException(), isNull);
+    expect(find.text('Got it'), findsOneWidget);
+    expect(find.text('Not received'), findsOneWidget);
+    expect(find.textContaining('4321'), findsOneWidget);
+    expect(find.text('Mark as received'), findsOneWidget); // the deposit, still due
+    expect(find.text('Rent receipt'), findsOneWidget);
+  });
+
+  testWidgets('rent payments: the renter waits for the lister and cannot mark anything', (t) async {
+    final r = RentalInfo.fromJson(rentalJson(role: 'seeker', payments: [
+      {'kind': 'RENT', 'amountPaise': 30000, 'status': 'CLAIMED', 'method': 'UPI', 'utrLast4': null, 'claimedAt': null, 'receivedAt': null},
+    ], can: {'pay': false, 'markPaid': false}));
+    await t.pumpWidget(wrap(Material(child: SingleChildScrollView(child: RentalMoney(r, onChanged: () {})))));
+    expect(find.text('Paid. Waiting for Asha to confirm'), findsOneWidget);
+    expect(find.text('Got it'), findsNothing);
+    expect(find.text('Mark as received'), findsNothing);
+  });
+
+  testWidgets('trust chip: hidden without data, plain label with data, in Hindi too', (t) async {
+    await t.pumpWidget(wrap(const TrustChip(null, name: 'Asha')));
+    expect(find.byType(Container), findsNothing);
+    final trust = {'level': 'TRUSTED', 'facts': {'verified': true, 'rentalsDone': 5, 'rating': {'avg': 4.8, 'count': 6}, 'replyRate': 90, 'memberSince': '2026-01'}};
+    await t.pumpWidget(wrap(TrustChip(trust, name: 'Asha')));
+    expect(find.text('Trusted lister'), findsOneWidget);
+    await t.pumpWidget(wrap(TrustChip(trust, name: 'Asha'), locale: const Locale('hi')));
+    expect(find.text('भरोसेमंद लिस्टर'), findsOneWidget);
   });
 }

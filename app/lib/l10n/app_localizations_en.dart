@@ -1893,4 +1893,473 @@ class LEn extends L {
   String depositSuggest(String amount) {
     return 'Most people ask about $amount for this rent. Use it';
   }
+
+  @override
+  String get agrTitle => 'Rental agreement';
+
+  @override
+  String agrIntro(String name) {
+    return 'Read this before you confirm. You and $name both get it as a PDF.';
+  }
+
+  @override
+  String get agrItem => 'Item';
+
+  @override
+  String get agrDates => 'Dates';
+
+  @override
+  String get agrRent => 'Rent';
+
+  @override
+  String get agrLister => 'Lister';
+
+  @override
+  String get agrRenter => 'Renter';
+
+  @override
+  String get agrRef => 'Booking';
+
+  @override
+  String get agrTerms => 'What you both agree to';
+
+  @override
+  String agrVersion(String version) {
+    return 'Agreement version $version';
+  }
+
+  @override
+  String get agrCheck => 'I have read this rental agreement and I agree to it';
+
+  @override
+  String get agrConfirm => 'Agree and confirm';
+
+  @override
+  String get agrNeedTick => 'Tick the box to agree first';
+
+  @override
+  String agrDoneBody(String dates) {
+    return '$dates. The agreement PDF is ready in the chat.';
+  }
+
+  @override
+  String get payTitleBlock => 'PAYMENT';
+
+  @override
+  String get payRent => 'Rent';
+
+  @override
+  String get payDeposit => 'Deposit (refundable)';
+
+  @override
+  String get methodUpi => 'UPI';
+
+  @override
+  String get methodCash => 'cash';
+
+  @override
+  String get payStDue => 'Not paid yet';
+
+  @override
+  String payStReceived(String method) {
+    return 'You got it · $method';
+  }
+
+  @override
+  String payStGotIt(String name, String method) {
+    return '$name got it · $method';
+  }
+
+  @override
+  String payStClaimed(String name) {
+    return '$name says they paid by UPI. Check your UPI app.';
+  }
+
+  @override
+  String payStClaimedRef(String name, String last4) {
+    return '$name says they paid by UPI, ref ending $last4. Check your UPI app.';
+  }
+
+  @override
+  String payStWaiting(String name) {
+    return 'Paid. Waiting for $name to confirm';
+  }
+
+  @override
+  String get payStNotYou => 'You said it hasn\'t reached you';
+
+  @override
+  String payStNotThem(String name) {
+    return '$name hasn\'t got this yet. Check your UPI app or ask in the chat.';
+  }
+
+  @override
+  String get payGotIt => 'Got it';
+
+  @override
+  String get payNotGot => 'Not received';
+
+  @override
+  String get payMarkReceived => 'Mark as received';
+
+  @override
+  String payHowPaid(String name, String amount) {
+    return 'How did $name pay $amount?';
+  }
+
+  @override
+  String get payMarkHint =>
+      'Only mark it once the money is with you. The renter gets a receipt for the rent.';
+
+  @override
+  String get payGotCash => 'In cash';
+
+  @override
+  String get payGotUpi => 'By UPI';
+
+  @override
+  String get payMarked => 'Marked as received';
+
+  @override
+  String get payReceiptMade => 'Marked as received. The receipt is ready.';
+
+  @override
+  String payNow(String name) {
+    return 'Pay $name';
+  }
+
+  @override
+  String payFromDay(String date) {
+    return 'You can pay from $date, the day before pickup.';
+  }
+
+  @override
+  String paySheetTitle(String name) {
+    return 'Pay $name';
+  }
+
+  @override
+  String payDirect(String name) {
+    return 'The money goes straight to $name. Quickett doesn\'t hold it or take a cut.';
+  }
+
+  @override
+  String payNoUpi(String name) {
+    return '$name hasn\'t added a UPI ID yet. Pay in cash at pickup, or ask for it in the chat.';
+  }
+
+  @override
+  String get payCopyUpi => 'Copy UPI ID';
+
+  @override
+  String get payUpiCopied => 'UPI ID copied';
+
+  @override
+  String payByUpi(String amount) {
+    return 'Pay $amount by UPI';
+  }
+
+  @override
+  String get payAfter =>
+      'Done in your UPI app? Tell us here so the lister can check it.';
+
+  @override
+  String get payUtrOptional => 'UPI reference (optional)';
+
+  @override
+  String get payUtrHelp => '12 digits, in the payment details of your UPI app';
+
+  @override
+  String payIPaid(String amount) {
+    return 'I\'ve paid $amount';
+  }
+
+  @override
+  String get payOpenAgain => 'Open UPI app again';
+
+  @override
+  String get payShowQr => 'Show QR';
+
+  @override
+  String get payHideQr => 'Hide QR';
+
+  @override
+  String get payClaimSentTitle => 'Sent';
+
+  @override
+  String payClaimSent(String name) {
+    return '$name will confirm once they see it in their account.';
+  }
+
+  @override
+  String payCashInfo(String name) {
+    return 'Paying cash? Hand it to $name at pickup. They mark it received here and you get the receipt.';
+  }
+
+  @override
+  String get docAgreement => 'Agreement';
+
+  @override
+  String get docReceipt => 'Rent receipt';
+
+  @override
+  String get docPdf => 'PDF · tap to share';
+
+  @override
+  String get docNotYet => 'Not ready yet';
+
+  @override
+  String docAgreementAbout(String ref) {
+    return 'Booking $ref, agreed to in the app by the renter.';
+  }
+
+  @override
+  String docReceiptAbout(String no) {
+    return 'Receipt $no. The money went to the lister directly.';
+  }
+
+  @override
+  String get docShare => 'Share on WhatsApp';
+
+  @override
+  String get docOpen => 'Open PDF';
+
+  @override
+  String get docCantOpen => 'Couldn\'t open the PDF. Try sharing it instead.';
+
+  @override
+  String get docAgreementWait =>
+      'The agreement is made when the renter confirms.';
+
+  @override
+  String docReceiptWait(String name) {
+    return 'You get the receipt once $name marks the rent received.';
+  }
+
+  @override
+  String get docReceiptWaitOwner =>
+      'Mark the rent as received to make the receipt.';
+
+  @override
+  String get docShareTextAgreement => 'Our Quickett rental agreement';
+
+  @override
+  String get docShareTextReceipt => 'Quickett rent receipt';
+
+  @override
+  String get payoutRow => 'UPI for rent';
+
+  @override
+  String get payoutTitle => 'Get paid by UPI';
+
+  @override
+  String get payoutBody =>
+      'Add your UPI ID and renters can pay you from their UPI app on pickup day. The money comes straight to you.';
+
+  @override
+  String get payoutOn => 'Renters can pay you by UPI';
+
+  @override
+  String get payoutNoNumber =>
+      'Use one without your mobile number. Renters see this ID.';
+
+  @override
+  String get payoutName => 'Name on your UPI';
+
+  @override
+  String get payoutNameHelp =>
+      'As your UPI app shows it, so renters know it\'s you';
+
+  @override
+  String get payoutSave => 'Save UPI ID';
+
+  @override
+  String get payoutSaved => 'Saved. Renters can now pay you in the app.';
+
+  @override
+  String get payoutRemove => 'Remove UPI ID';
+
+  @override
+  String get payoutRemoved => 'Removed. Renters will pay you in cash.';
+
+  @override
+  String get payoutBadUpi => 'Type a UPI ID like name@okaxis';
+
+  @override
+  String get payoutNameNeeded => 'Type the name your UPI app shows';
+
+  @override
+  String get payoutCash =>
+      'No UPI? That\'s fine. Take cash at pickup and mark it received in the chat.';
+
+  @override
+  String get payoutSafe =>
+      'Never share your UPI PIN. You don\'t need a PIN to receive money.';
+
+  @override
+  String get earnTitle => 'Earnings';
+
+  @override
+  String get earnPrev => 'Previous month';
+
+  @override
+  String get earnNext => 'Next month';
+
+  @override
+  String get earnNone => 'No rent marked received this month';
+
+  @override
+  String earnFrom(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'from $n rentals',
+      one: 'from 1 rental',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get earnUpi => 'By UPI';
+
+  @override
+  String get earnCash => 'In cash';
+
+  @override
+  String get earnNote =>
+      'Counts rent you marked as received. Deposits are given back, so they\'re not counted.';
+
+  @override
+  String get earn6 => 'Last 6 months';
+
+  @override
+  String get earnUnpaid => 'Rent not marked yet';
+
+  @override
+  String get earnUnpaidHint =>
+      'Got the money? Mark it in the chat so the renter gets the receipt.';
+
+  @override
+  String get earnTop => 'Rented most';
+
+  @override
+  String get earnTopNone => 'No bookings in the last 90 days yet.';
+
+  @override
+  String earnBookings(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n bookings in 90 days',
+      one: '1 booking in 90 days',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get earnIdle => 'Never rented yet';
+
+  @override
+  String get earnIdleHint =>
+      'A boost puts the item at the top of search for a few days.';
+
+  @override
+  String earnIdleLine(int days, int n) {
+    return 'Listed $days days · $n views';
+  }
+
+  @override
+  String get earnBoosted => 'Boosted';
+
+  @override
+  String get trustTRUSTED => 'Trusted lister';
+
+  @override
+  String get trustRISING => 'Rising lister';
+
+  @override
+  String get trustNEW => 'New lister';
+
+  @override
+  String get trustAbout =>
+      'Levels come from five plain checks. All five makes a Trusted lister.';
+
+  @override
+  String get trustTrustedBody =>
+      'ID checked, rentals done, good ratings, quick replies and time on Quickett. All five checks done.';
+
+  @override
+  String get trustFactId => 'ID verified by Quickett';
+
+  @override
+  String get trustFactNoId => 'ID not verified yet';
+
+  @override
+  String trustFactRentals(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n rentals completed',
+      one: '1 rental completed',
+      zero: 'No rentals completed yet',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String trustFactRating(String rating, int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'Rated $rating by $n renters',
+      one: 'Rated $rating by 1 renter',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String trustFactReply(int n) {
+    return 'Replies to $n% of chats';
+  }
+
+  @override
+  String get trustChkID => 'ID verified';
+
+  @override
+  String trustChkRENTALS(int n) {
+    return '$n rentals completed';
+  }
+
+  @override
+  String trustChkRATING(String rating, int n) {
+    return 'Rated $rating or more by $n renters';
+  }
+
+  @override
+  String trustChkREPLIES(int n) {
+    return 'Replies to $n% of chats';
+  }
+
+  @override
+  String trustChkMEMBER(int days) {
+    return '$days days on Quickett';
+  }
+
+  @override
+  String get trustDoIt => 'Do it';
+
+  @override
+  String get strengthTitle => 'Profile strength';
+
+  @override
+  String strengthLeft(int n, int total) {
+    return '$n of $total done. Finish all to become a Trusted lister.';
+  }
+
+  @override
+  String get strengthTrusted =>
+      'You\'re a Trusted lister. Renters see this on your items.';
+
+  @override
+  String get you => 'You';
 }

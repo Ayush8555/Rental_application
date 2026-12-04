@@ -1,3 +1,4 @@
+import { publicTrust, trustOf } from './trust.ts';
 import { z } from 'zod';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { Deps } from '../deps.ts';
@@ -753,7 +754,8 @@ export default async function listingRoutes(app: FastifyInstance, deps: Deps) {
     ]);
     const quotes = [1, 3, 7].map((days) => ({ days, rentPaise: suggestRent(l, days) })).filter((x) => x.rentPaise > 0);
     const stats = { views: l.viewCount, chats, whatsapp: l.waClickCount };
-    return { ...(await serializeDetail(deps.storage, l, { origin, saved, isOwner, rentalsDone, quotes, stats })), status: l.status === 'RENTED_OUT' ? 'RENTED_OUT' : 'LIVE' };
+    const trust = publicTrust(trustOf(l.user, rentalsDone));
+    return { ...(await serializeDetail(deps.storage, l, { origin, saved, isOwner, rentalsDone, trust, quotes, stats })), status: l.status === 'RENTED_OUT' ? 'RENTED_OUT' : 'LIVE' };
   });
 
   // ------------------------------------------------------------ WhatsApp contact (A-11)

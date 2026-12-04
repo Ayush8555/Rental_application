@@ -49,8 +49,20 @@ interface Detail {
     handover: Step;
     seekerCheck: Step & { answer: 'OK' | 'PROBLEM' | null };
     return: Step;
+    bookingRef: string;
+    agreement: { version: string; agreedAt: string } | null;
+    receiptNo: string | null;
+    payments: Array<{ kind: 'RENT' | 'DEPOSIT'; amountPaise: number; status: 'CLAIMED' | 'RECEIVED' | 'NOT_RECEIVED'; method: 'UPI' | 'CASH'; utrLast4: string | null; claimedAt: string | null; receivedAt: string | null }>;
   };
   all: Array<{ id: string; kind: Kind; status: Tab; by: Side; note: string; createdAt: string }>;
+}
+
+// What happened to each payment, as the two people reported it.
+function payText(status: 'CLAIMED' | 'RECEIVED' | 'NOT_RECEIVED', method: 'UPI' | 'CASH') {
+  const how = method === 'CASH' ? 'in cash' : 'by UPI';
+  if (status === 'RECEIVED') return `lister got it ${how}`;
+  if (status === 'CLAIMED') return `renter says paid ${how}, lister has not confirmed`;
+  return `renter says paid ${how}, lister says it did not arrive`;
 }
 
 // Written the way a support person would say it on a call.
@@ -167,6 +179,24 @@ function IssueDialog({ id, onClose }: { id: string; onClose: () => void }) {
             <dd className="num">
               {rupees(r.rentPaise)} · {r.depositPaise ? rupees(r.depositPaise) : 'no deposit'}
               {r.depositReturned !== null && r.depositPaise > 0 && <span className="muted"> ({r.depositReturned ? 'lister says returned' : 'lister kept it'})</span>}
+            </dd>
+            <dt>Booking</dt>
+            <dd className="num">
+              {r.bookingRef}
+              {r.agreement ? <span className="muted"> · agreement {r.agreement.version} accepted {dateTime(r.agreement.agreedAt)}</span> : <span className="muted"> · no agreement</span>}
+              {r.receiptNo && <span className="muted"> · receipt {r.receiptNo}</span>}
+            </dd>
+            <dt>Money</dt>
+            <dd>
+              {r.payments.length === 0 && <span className="muted">Nothing marked yet. Money goes between them directly.</span>}
+              {r.payments.map((p) => (
+                <div key={p.kind} className="small">
+                  <strong>{p.kind === 'RENT' ? 'Rent' : 'Deposit'} {rupees(p.amountPaise)}</strong>
+                  {' · '}{payText(p.status, p.method)}
+                  {p.utrLast4 && <span className="muted"> · UPI ref ••{p.utrLast4}</span>}
+                  <span className="muted"> · {dateTime(p.receivedAt ?? p.claimedAt)}</span>
+                </div>
+              ))}
             </dd>
           </dl>
 

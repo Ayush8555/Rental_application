@@ -152,4 +152,19 @@ class Repo {
   Future<Json> userReviews(String userId, {String? cursor}) => api.get('/users/$userId/reviews', query: {'cursor': ?cursor});
   Future<List<({String start, String end})>> booked(String listingId) async =>
       ((await api.get('/listings/$listingId/booked'))['items'] as List).map((e) => (start: (e as Json)['startDate'] as String, end: e['endDate'] as String)).toList();
+  // ---------------------------------------------------------------- rent payments, documents, earnings, trust
+  Future<Json> rentalAgreement(String id) => api.get('/rentals/$id/agreement');
+  Future<Json> rentalPay(String id) => api.get('/rentals/$id/pay');
+  /// [kind] is 'rent' or 'deposit'.
+  Future<Json> claimPaid(String id, String kind, {String? utr}) => api.post('/rentals/$id/payments/$kind/paid', {if (utr != null && utr.isNotEmpty) 'utr': utr}, true);
+  Future<Json> markReceived(String id, String kind, String method) => api.post('/rentals/$id/payments/$kind/received', {'method': method}, true);
+  Future<Json> notReceived(String id, String kind) => api.post('/rentals/$id/payments/$kind/not-received', {}, true);
+  /// Short-lived signed link to the agreement or receipt PDF.
+  Future<Json> docLink(String id, String doc) => api.post('/rentals/$id/documents/$doc/link', {}, true);
+  Future<Uint8List> download(String url) => api.bytes(url);
+  Future<Json> payout() => api.get('/me/payout');
+  Future<Json> savePayout(String upi, String name) => api.put('/me/payout', {'upi': upi, 'name': name}, true);
+  Future<Json> removePayout() => api.delete('/me/payout', true);
+  Future<Json> earnings([String? month]) => api.get('/me/earnings', query: {'month': ?month});
+  Future<Json> myTrust() => api.get('/me/trust');
 }

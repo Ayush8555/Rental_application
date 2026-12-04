@@ -55,6 +55,11 @@ model User {
   replyStatsAt   DateTime?
   // "Clear" on Recently viewed hides views before this time (activity rows stay).
   recentClearedAt DateTime?
+  // Where renters pay this lister's rent by UPI. Never a UPI ID with a mobile
+  // number in it; shown only to the renter of a booking from pickup day.
+  payoutUpi       String?
+  payoutName      String?
+  payoutUpdatedAt DateTime?
 
   sessions        Session[]
   deviceTokens    DeviceToken[]
@@ -935,8 +940,18 @@ model Rental {
   remindedReview  Boolean      @default(false)
   // Handover / return / check photos removed (90 days after close, no open issue).
   photosPurgedAt  DateTime?
+  // The renter agreed to the rental agreement when confirming. Snapshot of the
+  // names, item and amounts at that moment; the PDF is built from it.
+  agreementVersion String?
+  agreedAt         DateTime?
+  agreedIp         String?
+  agreementHash    String?
+  agreementData    Json?
+  // Quickett rental receipt number, given when the lister confirms the rent.
+  receiptNo        String?      @unique
   reviews         Review[]
   issues          RentalIssue[]
+  payments        RentalPayment[]
 
   @@index([listingId, status, startDate])
   @@index([chatId, proposedAt])
@@ -987,6 +1002,42 @@ model RentalIssue {
 
   @@unique([rentalId, raisedById, kind])
   @@index([status, createdAt])
+}
+
+enum RentalPayKind {
+  RENT
+  DEPOSIT
+}
+
+enum RentalPayMethod {
+  UPI
+  CASH
+}
+
+enum RentalPayStatus {
+  CLAIMED // renter says it is paid by UPI; lister has not checked yet
+  RECEIVED // lister confirmed the money reached them
+  NOT_RECEIVED // lister says it did not arrive; renter can try again
+}
+
+// Rent or deposit paid by the renter straight to the lister (UPI or cash).
+// Quickett never holds this money; this is the record both sides see.
+model RentalPayment {
+  id          String          @id @default(uuid()) @db.Uuid
+  rentalId    String          @db.Uuid
+  rental      Rental          @relation(fields: [rentalId], references: [id], onDelete: Cascade)
+  kind        RentalPayKind
+  method      RentalPayMethod
+  status      RentalPayStatus
+  amountPaise Int
+  utr         String?
+  claimedAt   DateTime?
+  receivedAt  DateTime?
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  @@unique([rentalId, kind])
+  @@index([status, receivedAt])
 }
 
 model Review {

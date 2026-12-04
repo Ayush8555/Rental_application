@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'config.dart';
@@ -130,8 +131,17 @@ class Api {
       _send(() => dio.post<Map<String, dynamic>>(path, data: body ?? const <String, dynamic>{}, options: Options(extra: {'appCheck': appCheck})));
 
   Future<Map<String, dynamic>> patch(String path, Object body) => _send(() => dio.patch<Map<String, dynamic>>(path, data: body));
-  Future<Map<String, dynamic>> put(String path, Object body) => _send(() => dio.put<Map<String, dynamic>>(path, data: body));
-  Future<Map<String, dynamic>> delete(String path) => _send(() => dio.delete<Map<String, dynamic>>(path));
+  Future<Map<String, dynamic>> put(String path, Object body, [bool appCheck = false]) =>
+      _send(() => dio.put<Map<String, dynamic>>(path, data: body, options: Options(extra: {'appCheck': appCheck})));
+  Future<Map<String, dynamic>> delete(String path, [bool appCheck = false]) => _send(() => dio.delete<Map<String, dynamic>>(path, options: Options(extra: {'appCheck': appCheck})));
+
+  /// A file from one of our own signed links (rental PDFs). The link carries
+  /// its own short-lived signature, so no token is sent with it.
+  Future<Uint8List> bytes(String url) async {
+    if (!url.startsWith(Config.apiUrl) && !url.startsWith(Config.webUrl)) throw ApiException(ApiErrorKind.other, 'BAD_LINK', 'Bad link');
+    final r = await _send(() => dio.get<List<int>>(url, options: Options(responseType: ResponseType.bytes, extra: {'noAuth': true})));
+    return Uint8List.fromList(r);
+  }
 
   /// Uploads bytes to the signed URL the server handed out. No auth header:
   /// the URL itself carries a short-lived signature.
