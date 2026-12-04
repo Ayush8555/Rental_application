@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createTruecaller } from '../src/services/truecaller.ts';
-import { APP_CHECK, closeCtx, newDevice, newPhone, resetDb, seedBasics, setupCtx, type Ctx } from './helpers.ts';
+import { APP_CHECK, TEST_PASSWORD, closeCtx, newDevice, newPhone, resetDb, seedBasics, setupCtx, type Ctx } from './helpers.ts';
 
 let ctx: Ctx;
 beforeAll(async () => {
@@ -16,11 +16,9 @@ const ten = () => newPhone().slice(3);
 const post = (path: string, body: object, device = newDevice()) => ctx.http().post(path).set(APP_CHECK).set('x-device-id', device).send(body);
 const VERIFIER = 'v'.repeat(43);
 
-async function signInWith(phoneToken: string) {
-  return post('/auth/firebase', {
-    idToken: phoneToken,
-    consentVersion: '2026-12',
-  });
+// The number proof (from OTP or Truecaller) is what sign-up needs.
+async function signUpWith(phoneToken: string, phone: string) {
+  return post('/auth/signup', { phone, phoneToken, name: 'Arjun Singh', password: TEST_PASSWORD, consentVersion: '2026-12' });
 }
 
 describe('SMS OTP login (server checked)', () => {
@@ -37,14 +35,15 @@ describe('SMS OTP login (server checked)', () => {
     expect(ok.body.phoneToken).toMatch(/^pp_/);
     expect(Object.keys(ok.body).sort()).toEqual(['expiresInSec', 'phoneToken']);
 
-    const first = await signInWith(ok.body.phoneToken);
+    const first = await signUpWith(ok.body.phoneToken, phone);
     expect(first.status).toBe(200);
     const user = await ctx.deps.db.user.findUniqueOrThrow({
       where: { id: first.body.user.id },
     });
     expect(user.phone).toBe(`+91${phone}`);
 
-    const replay = await signInWith(ok.body.phoneToken);
+    // The proof is single use: a second use (here, a password reset) is refused.
+    const replay = await post('/auth/password/reset', { phone, phoneToken: ok.body.phoneToken, password: 'another#pass77' });
     expect(replay.status).toBe(401);
 
     // The code itself is single use too.
@@ -118,10 +117,8 @@ describe('SMS OTP login (server checked)', () => {
   });
 
   it('a phone token from OTP re-authenticates only its own account for deletion', async () => {
-    const a = await post('/auth/firebase', {
-      idToken: `dev:${newPhone()}`,
-      consentVersion: '2026-12',
-    });
+    const mine = ten();
+    const a = await signUpWith(`dev:+91${mine}`, mine);
     const auth = {
       authorization: `Bearer ${a.body.accessToken}`,
       ...APP_CHECK,
@@ -198,7 +195,7 @@ describe('Truecaller 1-tap login', () => {
     expect(token.get('code_verifier')).toBe(VERIFIER);
     expect(calls[1]!.auth).toBe('Bearer tc-access');
 
-    const s = await signInWith(r.body.phoneToken);
+    const s = await signUpWith(r.body.phoneToken, ten10);
     expect(s.status).toBe(200);
     const user = await ctx.deps.db.user.findUniqueOrThrow({
       where: { id: s.body.user.id },
@@ -253,7 +250,7 @@ describe('Truecaller 1-tap login', () => {
     expect(r.status).toBe(200);
     expect(Object.keys(r.body).sort()).toEqual(['expiresInSec', 'phoneToken']);
     expect(calls[0]!.url).toMatch(/\/v1\/otp\/client\/installation\/phoneNumberDetail\/tc-number-token-1$/);
-    const s = await signInWith(r.body.phoneToken);
+    const s = await signUpWith(r.body.phoneToken, ten10);
     const user = await ctx.deps.db.user.findUniqueOrThrow({ where: { id: s.body.user.id } });
     expect(user.phone).toBe(`+91${ten10}`);
   });

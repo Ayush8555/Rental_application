@@ -1363,5 +1363,65 @@
   "strengthTrusted": "You're a Trusted lister. Renters see this on your items.",
   "you": "You",
   "boostNoCredits": "Boosts come with some plans. You have no boost credits right now.",
-  "earnIdleShareHint": "Share it on WhatsApp so more people nearby see it."
+  "earnIdleShareHint": "Share it on WhatsApp so more people nearby see it.",
+  "phoneStepSub": "We will check if you already have an account.",
+  "pwWelcomeBack": "Welcome back",
+  "pwEnterFor": "Enter the password for +91 {number}",
+  "@pwEnterFor": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "pwLabel": "Password",
+  "pwSignIn": "Sign in",
+  "pwForgot": "Forgot password?",
+  "pwShow": "Show password",
+  "pwHide": "Hide password",
+  "signupTitle": "Create your account",
+  "signupSub": "+91 {number} is new here. Fill this in, then we will send an OTP to check the number.",
+  "@signupSub": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "signupOtpNote": "Your account is made only after the OTP is checked.",
+  "pwCreateLabel": "Create a password",
+  "pwConfirmLabel": "Type the password again",
+  "pwMismatch": "The two passwords do not match",
+  "pwRuleLength": "8 to 64 characters",
+  "pwRuleSpecial": "At least one special character, like @ # $ !",
+  "pwRuleNoPhone": "Not your mobile number",
+  "newPwTitle": "Set a new password",
+  "firstPwTitle": "Set a password",
+  "newPwSub": "Your number is checked. Pick a password. Any other phone signed in to this account will be signed out.",
+  "newPwSave": "Save and sign in",
+  "pwSaved": "Password saved",
+  "pwStartAgain": "Check my number again",
+  "pwBadLogin": "The mobile number or password is wrong.",
+  "pwTriesLeft": "{count, plural, =1{1 try left before a short lock.} other{{count} tries left before a short lock.}}",
+  "@pwTriesLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pwLocked": "Too many wrong passwords. Try again later, or tap \"Forgot password?\" to set a new one with an OTP.",
+  "pwAccountExists": "This number already has an account. Go back and sign in with your password.",
+  "pwNoAccount": "There is no account with this number. Sign up instead.",
+  "pwPhoneMismatch": "The OTP was for a different number. Check the number and try again.",
+  "pwVerifyAgain": "Time ran out. Check your number with a new OTP.",
+  "pwWeak": "Pick a harder password. Common ones like Password@123 are not allowed.",
+  "pwWrongCurrent": "Your current password is wrong.",
+  "pwSame": "Pick a password different from the current one.",
+  "pwSecurityNote": "We keep only a scrambled form of your password. Nobody at Quickett can see it.",
+  "changePwTitle": "Change password",
+  "changePwCurrent": "Current password",
+  "changePwNew": "New password",
+  "changePwDone": "Password changed. Other phones are signed out.",
+  "changePwNote": "Forgot the current one? Sign out and tap \"Forgot password?\" on the sign-in screen."
 }

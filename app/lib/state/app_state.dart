@@ -55,13 +55,21 @@ class SessionNotifier extends Notifier<Session> {
     }
   }
 
-  Future<bool> signIn(String idToken, {String? consentVersion, String? referralCode}) async {
-    final r = await _repo.login(idToken, consentVersion: consentVersion, referralCode: referralCode);
+  /// Saves the tokens from any sign-in answer. Returns whether the profile still needs a city.
+  Future<bool> _accept(Json r) async {
     await ref.read(storeProvider).saveTokens(r['accessToken'] as String, r['refreshToken'] as String);
     final me = await _repo.me();
     state = Session(AuthStatus.signedIn, me);
     return r['needsProfile'] == true;
   }
+
+  Future<bool> passwordSignIn(String phone, String password, {String? consentVersion}) async =>
+      _accept(await _repo.passwordLogin(phone, password, consentVersion: consentVersion));
+
+  Future<bool> signUp({required String phone, required String phoneToken, required String name, required String password, String? cityId, required String consentVersion}) async =>
+      _accept(await _repo.signup(phone: phone, phoneToken: phoneToken, name: name, password: password, cityId: cityId, consentVersion: consentVersion));
+
+  Future<bool> resetPassword(String phone, String phoneToken, String password) async => _accept(await _repo.resetPassword(phone, phoneToken, password));
 
   Future<void> refreshMe() async {
     if (!state.signedIn) return;

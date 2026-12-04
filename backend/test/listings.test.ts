@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { closeCtx, giveActivePlan, login, loginWithProfile, makeListing, makeUserDirect, resetDb, seedBasics, setupCtx, type Ctx, setReview } from './helpers.ts';
 
 let ctx: Ctx;
@@ -188,12 +188,20 @@ describe('search', () => {
     await fill();
     const s = await login(ctx);
     await ctx.http().get('/listings').set(s.auth).query({ city: base.city.id, q: 'tent' });
-    const rows = await ctx.deps.db.searchLog.findMany();
-    expect(rows).toHaveLength(1);
+    // The log row is written in the background, so wait for it.
+    const rows = await vi.waitFor(async () => {
+      const r = await ctx.deps.db.searchLog.findMany();
+      expect(r).toHaveLength(1);
+      return r;
+    });
     expect(rows[0]!.resultCount).toBe(0);
     expect(JSON.stringify(rows[0])).not.toContain(s.userId);
     await ctx.http().get('/listings').set(s.auth).query({ city: base.city.id, q: 'call 9876543210' });
-    const logged = await ctx.deps.db.searchLog.findMany();
+    const logged = await vi.waitFor(async () => {
+      const r = await ctx.deps.db.searchLog.findMany();
+      expect(r).toHaveLength(2);
+      return r;
+    });
     expect(logged.map((r) => r.query).join()).not.toContain('9876543210');
   });
 

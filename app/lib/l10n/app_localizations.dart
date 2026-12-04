@@ -4122,6 +4122,240 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Share it on WhatsApp so more people nearby see it.'**
   String get earnIdleShareHint;
+
+  /// No description provided for @phoneStepSub.
+  ///
+  /// In en, this message translates to:
+  /// **'We will check if you already have an account.'**
+  String get phoneStepSub;
+
+  /// No description provided for @pwWelcomeBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome back'**
+  String get pwWelcomeBack;
+
+  /// No description provided for @pwEnterFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the password for +91 {number}'**
+  String pwEnterFor(String number);
+
+  /// No description provided for @pwLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get pwLabel;
+
+  /// No description provided for @pwSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get pwSignIn;
+
+  /// No description provided for @pwForgot.
+  ///
+  /// In en, this message translates to:
+  /// **'Forgot password?'**
+  String get pwForgot;
+
+  /// No description provided for @pwShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Show password'**
+  String get pwShow;
+
+  /// No description provided for @pwHide.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide password'**
+  String get pwHide;
+
+  /// No description provided for @signupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Create your account'**
+  String get signupTitle;
+
+  /// No description provided for @signupSub.
+  ///
+  /// In en, this message translates to:
+  /// **'+91 {number} is new here. Fill this in, then we will send an OTP to check the number.'**
+  String signupSub(String number);
+
+  /// No description provided for @signupOtpNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account is made only after the OTP is checked.'**
+  String get signupOtpNote;
+
+  /// No description provided for @pwCreateLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a password'**
+  String get pwCreateLabel;
+
+  /// No description provided for @pwConfirmLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Type the password again'**
+  String get pwConfirmLabel;
+
+  /// No description provided for @pwMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'The two passwords do not match'**
+  String get pwMismatch;
+
+  /// No description provided for @pwRuleLength.
+  ///
+  /// In en, this message translates to:
+  /// **'8 to 64 characters'**
+  String get pwRuleLength;
+
+  /// No description provided for @pwRuleSpecial.
+  ///
+  /// In en, this message translates to:
+  /// **'At least one special character, like @ # \$ !'**
+  String get pwRuleSpecial;
+
+  /// No description provided for @pwRuleNoPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Not your mobile number'**
+  String get pwRuleNoPhone;
+
+  /// No description provided for @newPwTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Set a new password'**
+  String get newPwTitle;
+
+  /// No description provided for @firstPwTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Set a password'**
+  String get firstPwTitle;
+
+  /// No description provided for @newPwSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Your number is checked. Pick a password. Any other phone signed in to this account will be signed out.'**
+  String get newPwSub;
+
+  /// No description provided for @newPwSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save and sign in'**
+  String get newPwSave;
+
+  /// No description provided for @pwSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Password saved'**
+  String get pwSaved;
+
+  /// No description provided for @pwStartAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Check my number again'**
+  String get pwStartAgain;
+
+  /// No description provided for @pwBadLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'The mobile number or password is wrong.'**
+  String get pwBadLogin;
+
+  /// No description provided for @pwTriesLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 try left before a short lock.} other{{count} tries left before a short lock.}}'**
+  String pwTriesLeft(int count);
+
+  /// No description provided for @pwLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many wrong passwords. Try again later, or tap \"Forgot password?\" to set a new one with an OTP.'**
+  String get pwLocked;
+
+  /// No description provided for @pwAccountExists.
+  ///
+  /// In en, this message translates to:
+  /// **'This number already has an account. Go back and sign in with your password.'**
+  String get pwAccountExists;
+
+  /// No description provided for @pwNoAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no account with this number. Sign up instead.'**
+  String get pwNoAccount;
+
+  /// No description provided for @pwPhoneMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'The OTP was for a different number. Check the number and try again.'**
+  String get pwPhoneMismatch;
+
+  /// No description provided for @pwVerifyAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Time ran out. Check your number with a new OTP.'**
+  String get pwVerifyAgain;
+
+  /// No description provided for @pwWeak.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a harder password. Common ones like Password@123 are not allowed.'**
+  String get pwWeak;
+
+  /// No description provided for @pwWrongCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'Your current password is wrong.'**
+  String get pwWrongCurrent;
+
+  /// No description provided for @pwSame.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a password different from the current one.'**
+  String get pwSame;
+
+  /// No description provided for @pwSecurityNote.
+  ///
+  /// In en, this message translates to:
+  /// **'We keep only a scrambled form of your password. Nobody at Quickett can see it.'**
+  String get pwSecurityNote;
+
+  /// No description provided for @changePwTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Change password'**
+  String get changePwTitle;
+
+  /// No description provided for @changePwCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'Current password'**
+  String get changePwCurrent;
+
+  /// No description provided for @changePwNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New password'**
+  String get changePwNew;
+
+  /// No description provided for @changePwDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Password changed. Other phones are signed out.'**
+  String get changePwDone;
+
+  /// No description provided for @changePwNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Forgot the current one? Sign out and tap \"Forgot password?\" on the sign-in screen.'**
+  String get changePwNote;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

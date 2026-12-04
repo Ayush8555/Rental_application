@@ -10,6 +10,7 @@ abstract final class PhosphorIconsRegular {
   static const caretLeft = IconData(0xe138, fontFamily: 'PhosphorRegular', matchTextDirection: true);
   static const dotsThreeVertical = IconData(0xe208, fontFamily: 'PhosphorRegular', matchTextDirection: true);
   static const eye = IconData(0xe220, fontFamily: 'PhosphorRegular', matchTextDirection: true);
+  static const eyeSlash = IconData(0xe224, fontFamily: 'PhosphorRegular', matchTextDirection: true);
   static const lightning = IconData(0xe2de, fontFamily: 'PhosphorRegular', matchTextDirection: true);
   static const flag = IconData(0xe244, fontFamily: 'PhosphorRegular', matchTextDirection: true);
   static const star = IconData(0xe46a, fontFamily: 'PhosphorRegular', matchTextDirection: true);

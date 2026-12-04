@@ -203,7 +203,7 @@ export async function runAccountDeletion(deps: Deps, now = new Date()) {
         const gone = { name: 'Deleted account', city: null };
         await tx.rental.update({ where: { id: r.id }, data: { agreementData: { ...d, ...(r.ownerId === userId ? { lister: gone } : { renter: gone }) } } });
       }
-      await tx.user.update({ where: { id: userId }, data: { payoutUpi: null, payoutName: null } });
+      await tx.user.update({ where: { id: userId }, data: { payoutUpi: null, payoutName: null, passwordHash: null, passwordChangedAt: null } });
       await tx.user.update({
         where: { id: userId },
         data: {

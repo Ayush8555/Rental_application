@@ -2370,4 +2370,142 @@ class LEn extends L {
   @override
   String get earnIdleShareHint =>
       'Share it on WhatsApp so more people nearby see it.';
+
+  @override
+  String get phoneStepSub => 'We will check if you already have an account.';
+
+  @override
+  String get pwWelcomeBack => 'Welcome back';
+
+  @override
+  String pwEnterFor(String number) {
+    return 'Enter the password for +91 $number';
+  }
+
+  @override
+  String get pwLabel => 'Password';
+
+  @override
+  String get pwSignIn => 'Sign in';
+
+  @override
+  String get pwForgot => 'Forgot password?';
+
+  @override
+  String get pwShow => 'Show password';
+
+  @override
+  String get pwHide => 'Hide password';
+
+  @override
+  String get signupTitle => 'Create your account';
+
+  @override
+  String signupSub(String number) {
+    return '+91 $number is new here. Fill this in, then we will send an OTP to check the number.';
+  }
+
+  @override
+  String get signupOtpNote =>
+      'Your account is made only after the OTP is checked.';
+
+  @override
+  String get pwCreateLabel => 'Create a password';
+
+  @override
+  String get pwConfirmLabel => 'Type the password again';
+
+  @override
+  String get pwMismatch => 'The two passwords do not match';
+
+  @override
+  String get pwRuleLength => '8 to 64 characters';
+
+  @override
+  String get pwRuleSpecial => 'At least one special character, like @ # \$ !';
+
+  @override
+  String get pwRuleNoPhone => 'Not your mobile number';
+
+  @override
+  String get newPwTitle => 'Set a new password';
+
+  @override
+  String get firstPwTitle => 'Set a password';
+
+  @override
+  String get newPwSub =>
+      'Your number is checked. Pick a password. Any other phone signed in to this account will be signed out.';
+
+  @override
+  String get newPwSave => 'Save and sign in';
+
+  @override
+  String get pwSaved => 'Password saved';
+
+  @override
+  String get pwStartAgain => 'Check my number again';
+
+  @override
+  String get pwBadLogin => 'The mobile number or password is wrong.';
+
+  @override
+  String pwTriesLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count tries left before a short lock.',
+      one: '1 try left before a short lock.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get pwLocked =>
+      'Too many wrong passwords. Try again later, or tap \"Forgot password?\" to set a new one with an OTP.';
+
+  @override
+  String get pwAccountExists =>
+      'This number already has an account. Go back and sign in with your password.';
+
+  @override
+  String get pwNoAccount =>
+      'There is no account with this number. Sign up instead.';
+
+  @override
+  String get pwPhoneMismatch =>
+      'The OTP was for a different number. Check the number and try again.';
+
+  @override
+  String get pwVerifyAgain => 'Time ran out. Check your number with a new OTP.';
+
+  @override
+  String get pwWeak =>
+      'Pick a harder password. Common ones like Password@123 are not allowed.';
+
+  @override
+  String get pwWrongCurrent => 'Your current password is wrong.';
+
+  @override
+  String get pwSame => 'Pick a password different from the current one.';
+
+  @override
+  String get pwSecurityNote =>
+      'We keep only a scrambled form of your password. Nobody at Quickett can see it.';
+
+  @override
+  String get changePwTitle => 'Change password';
+
+  @override
+  String get changePwCurrent => 'Current password';
+
+  @override
+  String get changePwNew => 'New password';
+
+  @override
+  String get changePwDone => 'Password changed. Other phones are signed out.';
+
+  @override
+  String get changePwNote =>
+      'Forgot the current one? Sign out and tap \"Forgot password?\" on the sign-in screen.';
 }

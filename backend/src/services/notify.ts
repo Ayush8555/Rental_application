@@ -143,6 +143,10 @@ const templates: Record<string, Record<Lang, { title: string; body: string }>> =
     en: { title: 'Rate your rental', body: 'A quick rating for {name} helps the next person.' },
     hi: { title: 'रेटिंग दें', body: '{name} के लिए एक छोटी रेटिंग अगले व्यक्ति की मदद करती है।' },
   },
+  PASSWORD_CHANGED: {
+    en: { title: 'Your password was changed', body: 'If this was not you, tap "Forgot password" on the sign-in screen now and contact support.' },
+    hi: { title: 'आपका पासवर्ड बदला गया', body: 'अगर यह आपने नहीं किया, तो साइन-इन स्क्रीन पर "पासवर्ड भूल गए" दबाएं और सपोर्ट से संपर्क करें।' },
+  },
   ACCOUNT_DELETED: {
     en: { title: 'Account deletion started', body: 'Your items are hidden. Deletion finishes within 7 days.' },
     hi: { title: 'अकाउंट डिलीट शुरू', body: 'आपका सामान छिपा दिया गया है। 7 दिन में डिलीट पूरा होगा।' },

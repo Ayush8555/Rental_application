@@ -111,6 +111,7 @@ interface UserDetail {
   createdAt: string;
   lastSeenAt: string | null;
   deletion: { requestedAt: string; dueAt: string; completedAt: string | null } | null;
+  password: { set: boolean; changedAt: string | null };
   listings: Array<{ id: string; title: string; status: string; viewCount: number; waClickCount: number; reportCount: number }>;
   subscriptions: Array<{ id: string; planName: string; type: string; status: string; startsAt: string | null; endsAt: string | null; source: string; assignReason: string | null }>;
   payments: Array<{ id: string; reference: string; purpose: string; amountPaise: number; status: string; utrLast4: string | null; createdAt: string }>;
@@ -228,6 +229,7 @@ export function UserDetailPage() {
             <dt>Language</dt><dd>{u.language === 'hi' ? 'Hindi' : 'English'}</dd>
             <dt>Type</dt><dd>{u.isLister ? 'Lister' : 'Seeker'}</dd>
             <dt>ID verified</dt><dd>{u.idVerified ? 'Yes' : 'No'}</dd>
+            <dt>Password</dt><dd>{u.password.set ? `Set · changed ${date(u.password.changedAt)}` : 'Not set yet (old account)'}</dd>
             {u.isLister && (
               <>
                 <dt>Trust level</dt>

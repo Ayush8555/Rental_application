@@ -35,8 +35,12 @@ Library via the `in_app_purchase` Flutter package, plus server-side receipt chec
 
 **App access** (Policy → App content → App access): "All or some functionality is restricted". Add:
 - Phone number: the 10 digits in `REVIEW_LOGIN_PHONE`
-- Code: the 6 digits in `REVIEW_LOGIN_CODE`
-- Steps: Open the app → choose city → "Continue with phone number" → enter the number → enter the code.
+- Password: the password you set for that number (see below)
+- Steps: Open the app → choose city → enter the number → Continue → enter the password → Sign in.
+- Before you submit, create the review account once yourself: open the app, enter the review number, Continue,
+  fill the sign-up form with a strong password (8+ characters, at least one special character), then enter the
+  `REVIEW_LOGIN_CODE` as the OTP. Give Google that number and password. The code is only needed for sign-up
+  or "Forgot password", so Google normally never uses it. Do not reuse this password anywhere else.
 - Note: "Rent is paid between users through their own UPI app or in cash. The app does not sell digital items."
 
 **Ads**: No, the app has no ads.
@@ -68,6 +72,8 @@ reviewer note above. If Google asks again, the answer is the same: no wallet, no
 | Other in-app messages (chat) | Yes | No | Yes | App functionality |
 | App interactions, In-app search history | Yes | No | No | Analytics, Fraud prevention, App functionality |
 | Device or other IDs (app device id, push token) | Yes | No | No | App functionality, Fraud prevention |
+
+Passwords: Play has no data type for them. They are stored only as argon2id hashes and are never shared; nothing extra to declare.
 | Files and docs (ID photo for the verified badge) | Yes | No | Yes | Fraud prevention |
 
 "Shared" means sent to a third party for its own use. Service providers working for us (Firebase, MSG91,

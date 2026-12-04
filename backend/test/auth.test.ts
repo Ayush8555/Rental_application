@@ -1,6 +1,6 @@
 import { SignJWT } from 'jose';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { APP_CHECK, closeCtx, login, newDevice, newPhone, resetDb, seedBasics, setupCtx, type Ctx } from './helpers.ts';
+import { APP_CHECK, TEST_PASSWORD, closeCtx, login, newDevice, newPhone, resetDb, seedBasics, setupCtx, type Ctx } from './helpers.ts';
 
 let ctx: Ctx;
 beforeAll(async () => {
@@ -24,40 +24,47 @@ describe('phone login', () => {
     expect(JSON.stringify(me.body)).not.toContain(s.phone.slice(3));
   });
 
-  it('T22: new and existing numbers get the same response shape', async () => {
-    const phone = newPhone();
-    const first = await ctx.http().post('/auth/firebase').set(APP_CHECK).set('x-device-id', newDevice()).send({ idToken: `dev:${phone}` });
-    const second = await ctx.http().post('/auth/firebase').set(APP_CHECK).set('x-device-id', newDevice()).send({ idToken: `dev:${phone}` });
-    expect(first.status).toBe(200);
-    expect(second.status).toBe(200);
-    expect(Object.keys(first.body).sort()).toEqual(Object.keys(second.body).sort());
+  it('sign-up and sign-in give the same response shape', async () => {
+    const s = await login(ctx); // sign-up
+    const again = await ctx.http().post('/auth/login').set(APP_CHECK).set('x-device-id', newDevice()).send({ phone: s.phone.slice(-10), password: TEST_PASSWORD });
+    expect(again.status).toBe(200);
+    const first = await ctx.http().post('/auth/signup').set(APP_CHECK).set('x-device-id', newDevice())
+      .send({ phone: newPhone().slice(-10), phoneToken: 'x'.repeat(12), name: 'A B', password: TEST_PASSWORD, consentVersion: '2026-12' });
+    expect(first.status).toBe(401); // a bad proof never makes an account
+    expect(Object.keys(again.body).sort()).toEqual(['accessToken', 'expiresIn', 'needsProfile', 'refreshToken', 'user']);
   });
 
   it('refuses numbers outside India', async () => {
-    const res = await ctx.http().post('/auth/firebase').set(APP_CHECK).set('x-device-id', newDevice()).send({ idToken: 'dev:+14155550100' });
+    const res = await ctx.http().post('/auth/signup').set(APP_CHECK).set('x-device-id', newDevice())
+      .send({ phone: '9812345678', phoneToken: 'dev:+14155550100', name: 'A B', password: TEST_PASSWORD, consentVersion: '2026-12' });
     expect(res.status).toBe(400);
     expect(res.body.error.code).toBe('PHONE_NOT_ALLOWED');
   });
 
   it('rejects a tampered Firebase token', async () => {
-    const res = await ctx.http().post('/auth/firebase').set(APP_CHECK).set('x-device-id', newDevice()).send({ idToken: 'not-a-real-firebase-token' });
+    const res = await ctx.http().post('/auth/signup').set(APP_CHECK).set('x-device-id', newDevice())
+      .send({ phone: '9812345678', phoneToken: 'not-a-real-firebase-token', name: 'A B', password: TEST_PASSWORD, consentVersion: '2026-12' });
     expect(res.status).toBe(401);
+    expect(await ctx.deps.db.user.count()).toBe(0);
   });
 
   it('rejects unknown body fields', async () => {
-    const res = await ctx.http().post('/auth/firebase').set(APP_CHECK).send({ idToken: `dev:${newPhone()}`, role: 'ADMIN' });
+    const res = await ctx.http().post('/auth/login').set(APP_CHECK).send({ phone: '9812345678', password: TEST_PASSWORD, role: 'ADMIN' });
     expect(res.status).toBe(400);
     expect(res.body.error.details.fields.role).toBe('not allowed');
+    const up = await ctx.http().post('/auth/signup').set(APP_CHECK)
+      .send({ phone: '9812345678', phoneToken: 'dev:+919812345678', name: 'A B', password: TEST_PASSWORD, consentVersion: '2026-12', isLister: true });
+    expect(up.status).toBe(400);
   });
 
   it('rate limits /auth per device (5/min)', async () => {
     const device = newDevice();
     const codes: number[] = [];
     for (let i = 0; i < 7; i++) {
-      const r = await ctx.http().post('/auth/firebase').set(APP_CHECK).set('x-device-id', device).send({ idToken: `dev:${newPhone()}` });
+      const r = await ctx.http().post('/auth/login').set(APP_CHECK).set('x-device-id', device).send({ phone: newPhone().slice(-10), password: TEST_PASSWORD });
       codes.push(r.status);
     }
-    expect(codes.slice(0, 5).every((c) => c === 200)).toBe(true);
+    expect(codes.slice(0, 5).every((c) => c === 401)).toBe(true);
     expect(codes.slice(5)).toEqual([429, 429]);
   });
 });
@@ -107,7 +114,7 @@ describe('access tokens', () => {
   it('blocked users cannot log in again', async () => {
     const s = await login(ctx);
     await ctx.deps.db.user.update({ where: { id: s.userId }, data: { status: 'BLOCKED' } });
-    const res = await ctx.http().post('/auth/firebase').set(APP_CHECK).set('x-device-id', newDevice()).send({ idToken: `dev:${s.phone}` });
+    const res = await ctx.http().post('/auth/login').set(APP_CHECK).set('x-device-id', newDevice()).send({ phone: s.phone.slice(-10), password: TEST_PASSWORD });
     expect(res.status).toBe(403);
     expect(res.body.error.code).toBe('ACCOUNT_BLOCKED');
   });
@@ -125,7 +132,7 @@ describe('refresh tokens', () => {
 
   it('T16: reusing an old refresh token revokes every session', async () => {
     const s = await login(ctx);
-    const other = await ctx.http().post('/auth/firebase').set(APP_CHECK).set('x-device-id', newDevice()).send({ idToken: `dev:${s.phone}` });
+    const other = await ctx.http().post('/auth/login').set(APP_CHECK).set('x-device-id', newDevice()).send({ phone: s.phone.slice(-10), password: TEST_PASSWORD });
     const r1 = await ctx.http().post('/auth/refresh').send({ refreshToken: s.refreshToken });
     expect(r1.status).toBe(200);
     // attacker replays the stolen old token
@@ -188,10 +195,10 @@ describe('App Check enforcement (T20)', () => {
   it('rejects protected calls without a valid token when enforced', async () => {
     const strict = await setupCtx({ APP_CHECK_ENFORCE: 'true' });
     try {
-      const res = await strict.http().post('/auth/firebase').set('x-device-id', newDevice()).send({ idToken: `dev:${newPhone()}` });
+      const res = await strict.http().post('/auth/login').set('x-device-id', newDevice()).send({ phone: newPhone().slice(-10), password: TEST_PASSWORD });
       expect(res.status).toBe(403);
       expect(res.body.error.code).toBe('APP_CHECK_FAILED');
-      const bad = await strict.http().post('/auth/firebase').set('x-firebase-appcheck', 'forged').send({ idToken: `dev:${newPhone()}` });
+      const bad = await strict.http().post('/auth/phone').set('x-firebase-appcheck', 'forged').send({ phone: newPhone().slice(-10) });
       expect(bad.status).toBe(403);
     } finally {
       await closeCtx(strict);

@@ -20,6 +20,7 @@ import '../theme/tokens.dart';
 import '../widgets/logo.dart';
 import '../widgets/celebrate.dart';
 import '../widgets/common.dart';
+import 'password.dart';
 
 // ---------------------------------------------------------------- A-01 Splash and Welcome
 
@@ -549,9 +550,6 @@ class _PhoneState extends ConsumerState<PhoneScreen> {
   bool _consent = false;
   bool _nudge = false;
   bool _sending = false;
-  bool _tcBusy = false;
-  TcMode _mode = TcMode.none;
-  bool get _truecaller => _mode == TcMode.oneTap;
   String? _error;
 
   bool get _valid => RegExp(r'^[6-9]\d{9}$').hasMatch(_ctrl.text);
@@ -559,7 +557,7 @@ class _PhoneState extends ConsumerState<PhoneScreen> {
   @override
   void initState() {
     super.initState();
-    unawaited(_checkTruecaller());
+    pendingAuth = null;
   }
 
   @override
@@ -569,14 +567,6 @@ class _PhoneState extends ConsumerState<PhoneScreen> {
     super.dispose();
   }
 
-  /// Truecaller is used only when the server has it on and the phone can do it.
-  Future<void> _checkTruecaller() async {
-    final settings = await ref.read(settingsProvider.future).catchError((_) => ref.read(settingsProvider).requireValue);
-    if (!settings.truecallerLogin) return;
-    final mode = await TruecallerLogin.mode();
-    if (mounted) setState(() => _mode = mode);
-  }
-
   bool _consentOk() {
     if (_consent) return true;
     setState(() => _nudge = true);
@@ -584,37 +574,9 @@ class _PhoneState extends ConsumerState<PhoneScreen> {
     return false;
   }
 
-  Future<void> _withTruecaller() async {
-    if (!_consentOk() || _tcBusy) return;
-    final l = L.of(context);
-    setState(() {
-      _tcBusy = true;
-      _error = null;
-    });
-    try {
-      final got = await TruecallerLogin.authorize();
-      if (!mounted) return;
-      if (got == null) {
-        // Closed the sheet or picked "another method": straight to the number.
-        _focus.requestFocus();
-        return;
-      }
-      final token = await ref.read(repoProvider).truecaller(got.code, got.verifier);
-      if (!mounted) return;
-      await finishSignIn(context, ref, token, widget.next);
-    } on ApiException catch (e) {
-      setState(() => _error = e.code == 'ACCOUNT_BLOCKED'
-          ? l.accountBlocked
-          : e.kind == ApiErrorKind.offline
-              ? l.networkError
-              : l.truecallerFailed);
-      _focus.requestFocus();
-    } finally {
-      if (mounted) setState(() => _tcBusy = false);
-    }
-  }
-
-  Future<void> _send() async {
+  /// Known number: password. New number: sign-up. Old account without a
+  /// password: check the number with an OTP, then set one.
+  Future<void> _continue() async {
     final l = L.of(context);
     if (!_valid) return setState(() => _error = l.invalidMobile);
     if (!_consentOk()) return;
@@ -623,31 +585,24 @@ class _PhoneState extends ConsumerState<PhoneScreen> {
       _error = null;
     });
     final number = _ctrl.text;
-    if (_mode != TcMode.none) {
-      // Free check by Truecaller: it sends its own SMS code.
-      unawaited(context.push('/verify-number', extra: OtpArgs(number, '', widget.next)));
-      return;
-    }
     try {
-      final auth = ref.read(phoneAuthProvider);
-      final id = await auth.sendCode('+91$number', onAutoToken: (token) => _autoSignIn(token));
+      final next = await ref.read(repoProvider).phoneNext(number);
       if (!mounted) return;
-      await context.push('/otp', extra: OtpArgs(number, id, widget.next));
-    } on OtpException catch (e) {
-      setState(() => _error = switch (e.error) {
-            OtpError.invalidNumber => l.invalidMobile,
-            OtpError.tooMany => l.tooManyAttempts,
-            OtpError.network => l.networkError,
-            _ => l.somethingWrong,
-          });
+      switch (next) {
+        case 'password':
+          await context.push('/password', extra: PasswordArgs(number, widget.next));
+        case 'set-password':
+          pendingAuth = ResetIntent(number, firstTime: true);
+          final err = await startNumberCheck(context, ref, number, widget.next);
+          if (mounted && err != null) setState(() => _error = err);
+        default:
+          await context.push('/signup', extra: PasswordArgs(number, widget.next));
+      }
+    } catch (e) {
+      if (mounted) setState(() => _error = authErrorText(l, e));
     } finally {
       if (mounted) setState(() => _sending = false);
     }
-  }
-
-  Future<void> _autoSignIn(String token) async {
-    if (!mounted) return;
-    await finishSignIn(context, ref, token, widget.next);
   }
 
   @override
@@ -661,38 +616,28 @@ class _PhoneState extends ConsumerState<PhoneScreen> {
       backgroundColor: C.surface,
       body: SafeArea(
         child: ListView(padding: const EdgeInsets.all(S.screen), children: [
-          Text(_truecaller ? l.loginTitle : l.enterMobileTitle, style: T.h1),
-          if (_truecaller) ...[
-            const SizedBox(height: S.s1),
-            Text(l.loginSub, style: T.body15.copyWith(color: C.ink2)),
-            const SizedBox(height: S.s5),
-            Btn(l.truecallerContinue, icon: PhosphorIconsRegular.phoneCall, loading: _tcBusy, onPressed: _sending ? null : _withTruecaller),
-            const SizedBox(height: S.s2),
-            Text(l.truecallerNote, style: T.secondary, textAlign: TextAlign.center),
-            const SizedBox(height: S.s5),
-            Row(children: [
-              const Expanded(child: Divider(color: C.line)),
-              Padding(padding: const EdgeInsets.symmetric(horizontal: S.s3), child: Text(l.orUseNumber, style: T.secondary)),
-              const Expanded(child: Divider(color: C.line)),
-            ]),
-            const SizedBox(height: S.s4),
-          ] else
-            const SizedBox(height: S.s5),
+          Text(l.enterMobileTitle, style: T.h1),
+          const SizedBox(height: S.s1),
+          Text(l.phoneStepSub, style: T.body15.copyWith(color: C.ink2)),
+          const SizedBox(height: S.s5),
           TextField(
+            key: const Key('phone'),
             controller: _ctrl,
             focusNode: _focus,
-            autofocus: !_truecaller,
+            autofocus: true,
             keyboardType: TextInputType.phone,
             maxLength: 10,
+            autofillHints: const [AutofillHints.telephoneNumberNational],
             inputFormatters: [FilteringTextInputFormatter.digitsOnly],
             style: T.digits.copyWith(fontSize: 17),
             onChanged: (_) => setState(() => _error = null),
+            onSubmitted: (_) => _continue(),
             decoration: InputDecoration(
               prefixIcon: Padding(padding: const EdgeInsets.fromLTRB(S.s3, 0, S.s2, 0), child: Center(widthFactor: 1, child: Text('+91', style: T.digits.copyWith(fontSize: 17, color: C.ink2)))),
               hintText: l.mobileHint,
               counterText: '',
               errorText: _error,
-              errorMaxLines: 2,
+              errorMaxLines: 3,
             ),
           ),
           const SizedBox(height: S.s3),
@@ -731,14 +676,7 @@ class _PhoneState extends ConsumerState<PhoneScreen> {
             ]),
           ),
           const SizedBox(height: S.s5),
-          Btn(_mode == TcMode.none ? l.sendOtp : l.continueLabel,
-              kind: _truecaller ? BtnKind.secondary : BtnKind.primary,
-              loading: _sending,
-              onPressed: _valid && !_tcBusy ? _send : null),
-          if (_mode != TcMode.none) ...[
-            const SizedBox(height: S.s2),
-            Text(l.numberCheckNote, style: T.secondary, textAlign: TextAlign.center),
-          ],
+          Btn(l.continueLabel, loading: _sending, onPressed: _valid ? _continue : null),
           const SizedBox(height: S.s3),
           Row(children: [
             const Icon(PhosphorIconsRegular.lockSimple, size: 16, color: C.ink2),
@@ -778,6 +716,8 @@ class _NumberCheckState extends ConsumerState<NumberCheckScreen> {
   @override
   void initState() {
     super.initState();
+    final intent = pendingAuth;
+    if (intent is SignupIntent) _name.text = intent.name;
     _start();
   }
 
@@ -867,7 +807,7 @@ class _NumberCheckState extends ConsumerState<NumberCheckScreen> {
       setState(() {
         _busy = false;
         _step = _Check.failed;
-        _error = e.code == 'ACCOUNT_BLOCKED' ? l.accountBlocked : (e.kind == ApiErrorKind.offline ? l.networkError : null);
+        _error = authErrorText(l, e);
       });
     }
   }
@@ -954,18 +894,10 @@ class OtpArgs {
   final String? next;
 }
 
-/// After the server accepts the Firebase token: profile setup for new
-/// people, otherwise back to where they came from.
-Future<void> finishSignIn(BuildContext context, WidgetRef ref, String idToken, String? next) async {
-  final settings = await ref.read(settingsProvider.future).catchError((_) => ref.read(settingsProvider).requireValue);
-  final needsProfile = await ref.read(sessionProvider.notifier).signIn(idToken, consentVersion: settings.privacyVersion);
-  if (!context.mounted) return;
-  if (needsProfile) {
-    context.go(next == null ? '/profile-setup' : '/profile-setup?next=${Uri.encodeComponent(next)}');
-  } else {
-    context.go(next ?? '/home');
-  }
-}
+/// After the number is proved (OTP, Truecaller or Firebase auto-read):
+/// finish the sign-up or open the new-password screen.
+Future<void> finishSignIn(BuildContext context, WidgetRef ref, String phoneToken, String? next) =>
+    finishNumberCheck(context, ref, phoneToken, next);
 
 // ---------------------------------------------------------------- A-03 Sign in — OTP
 
@@ -1032,7 +964,7 @@ class _OtpState extends ConsumerState<OtpScreen> {
             });
       unawaited(HapticFeedback.mediumImpact());
     } on ApiException catch (e) {
-      setState(() => _error = e.kind == ApiErrorKind.blocked || e.code == 'ACCOUNT_BLOCKED' ? l.accountBlocked : errorText(l, e));
+      setState(() => _error = authErrorText(l, e));
     } finally {
       if (mounted) setState(() => _busy = false);
     }

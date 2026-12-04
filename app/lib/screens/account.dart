@@ -176,6 +176,7 @@ class ProfileScreen extends ConsumerWidget {
             if (me.isLister) row(PhosphorIconsRegular.chartBar, l.earnTitle, () => context.push('/earnings')),
             if (me.isLister) row(PhosphorIconsRegular.qrCode, l.payoutRow, () => context.push('/payout')),
             row(PhosphorIconsRegular.pencilSimple, l.editProfile, () => context.push('/edit-profile')),
+            row(PhosphorIconsRegular.lockSimple, l.changePwTitle, () => context.push('/change-password')),
           ]),
           group([
             if (ref.watch(settingsProvider).value?.paidPlans ?? false) row(PhosphorIconsRegular.receipt, l.myPayments, () => context.push('/payments')),

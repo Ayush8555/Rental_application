@@ -78,6 +78,8 @@ export default async function adminUserRoutes(app: FastifyInstance, deps: Deps) 
       trust: { level: trust.level, checks: trust.checks, facts: trust.facts },
       // Whether renters can pay this lister by UPI; the ID itself stays masked.
       payout: { upiMasked: maskUpi(u.payoutUpi), updatedAt: u.payoutUpdatedAt },
+      // Only whether a password is set and when it changed. The hash never leaves the server.
+      password: { set: u.passwordHash !== null, changedAt: u.passwordChangedAt },
     };
   });
 

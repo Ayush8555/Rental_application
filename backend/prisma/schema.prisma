@@ -60,6 +60,10 @@ model User {
   payoutUpi       String?
   payoutName      String?
   payoutUpdatedAt DateTime?
+  // argon2id hash of the user's password. Never sent to any client or log.
+  // Null for accounts made before passwords (they set one with an OTP).
+  passwordHash      String?
+  passwordChangedAt DateTime?
 
   sessions        Session[]
   deviceTokens    DeviceToken[]

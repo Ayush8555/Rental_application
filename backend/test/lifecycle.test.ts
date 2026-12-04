@@ -2,7 +2,7 @@ import sharp from 'sharp';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { runAccountDeletion, runRetention, runRequestsAutoclose } from '../src/jobs/handlers.ts';
 import { addDays } from '../src/lib/time.ts';
-import { adminLogin, APP_CHECK, closeCtx, giveActivePlan, login, loginWithProfile, makeListing, makeUserDirect, newDevice, resetDb, seedBasics, setupCtx, type Ctx, setReview } from './helpers.ts';
+import { adminLogin, APP_CHECK, TEST_PASSWORD, closeCtx, giveActivePlan, login, loginWithProfile, makeListing, makeUserDirect, newDevice, resetDb, seedBasics, setupCtx, type Ctx, setReview } from './helpers.ts';
 
 let ctx: Ctx;
 let base: Awaited<ReturnType<typeof seedBasics>>;
@@ -49,7 +49,7 @@ describe('account deletion (P4-01, P4-02)', () => {
     expect(del.status).toBe(200);
     expect((await ctx.http().get('/me').set(s.auth)).status).toBe(401);
     expect((await ctx.http().get(`/listings/${created.body.listing.id}`)).status).toBe(404);
-    const again = await ctx.http().post('/auth/firebase').set(APP_CHECK).set('x-device-id', newDevice()).send({ idToken: `dev:${s.phone}` });
+    const again = await ctx.http().post('/auth/login').set(APP_CHECK).set('x-device-id', newDevice()).send({ phone: s.phone.slice(-10), password: TEST_PASSWORD });
     expect(again.body.error.code).toBe('ACCOUNT_DELETION_PENDING');
 
     await ctx.deps.db.deletionRequest.updateMany({ data: { requestedAt: addDays(new Date(), -2) } });
@@ -63,7 +63,13 @@ describe('account deletion (P4-01, P4-02)', () => {
     expect((await ctx.deps.db.listing.findUniqueOrThrow({ where: { id: created.body.listing.id } })).title).toBe('Removed');
 
     // the number is free for a new account afterwards
-    const fresh = await ctx.http().post('/auth/firebase').set(APP_CHECK).set('x-device-id', newDevice()).send({ idToken: `dev:${s.phone}` });
+    expect(u.passwordHash).toBeNull();
+    const ten = s.phone.slice(-10);
+    // the old password no longer works for anything
+    const old = await ctx.http().post('/auth/login').set(APP_CHECK).set('x-device-id', newDevice()).send({ phone: ten, password: TEST_PASSWORD });
+    expect(old.body.error.code).toBe('BAD_LOGIN');
+    const fresh = await ctx.http().post('/auth/signup').set(APP_CHECK).set('x-device-id', newDevice())
+      .send({ phone: ten, phoneToken: `dev:${s.phone}`, name: 'New Person', password: 'fresh#start22', consentVersion: '2026-12' });
     expect(fresh.status).toBe(200);
     expect(fresh.body.user.id).not.toBe(s.userId);
   });

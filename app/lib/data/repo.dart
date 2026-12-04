@@ -9,11 +9,19 @@ class Repo {
   final Api api;
 
   // ---------------------------------------------------------------- auth / me
-  Future<Json> login(String idToken, {String? consentVersion, String? referralCode}) =>
-      api.post('/auth/firebase', {'idToken': idToken, 'consentVersion': ?consentVersion, 'referralCode': ?referralCode}, true);
+  /// "signup", "password" or "set-password" for this 10-digit number.
+  Future<String> phoneNext(String phone) async => (await api.post('/auth/phone', {'phone': phone}, true))['next'] as String;
+  Future<Json> passwordLogin(String phone, String password, {String? consentVersion}) =>
+      api.post('/auth/login', {'phone': phone, 'password': password, 'consentVersion': ?consentVersion}, true);
+  /// [phoneToken] proves the number (OTP or Truecaller), used once by the server.
+  Future<Json> signup({required String phone, required String phoneToken, required String name, required String password, String? cityId, required String consentVersion, String? referralCode}) =>
+      api.post('/auth/signup', {'phone': phone, 'phoneToken': phoneToken, 'name': name, 'password': password, 'cityId': ?cityId, 'consentVersion': consentVersion, 'referralCode': ?referralCode}, true);
+  Future<Json> resetPassword(String phone, String phoneToken, String password) =>
+      api.post('/auth/password/reset', {'phone': phone, 'phoneToken': phoneToken, 'password': password}, true);
+  Future<void> changePassword(String current, String next) => api.post('/me/password', {'currentPassword': current, 'newPassword': next});
   /// Our own SMS OTP. [phone] is the 10-digit number.
   Future<void> otpSend(String phone) async => api.post('/auth/otp/send', {'phone': phone}, true);
-  /// Returns a one-time phone token for [login].
+  /// Returns a one-time phone token for sign-up or a password reset.
   Future<String> otpVerify(String phone, String code) async => (await api.post('/auth/otp/verify', {'phone': phone, 'code': code}, true))['phoneToken'] as String;
   /// Truecaller authorization code + PKCE verifier; the server checks them with Truecaller.
   Future<String> truecaller(String code, String verifier) async =>

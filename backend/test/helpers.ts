@@ -22,6 +22,8 @@ export interface Ctx {
   http: () => ReturnType<typeof request>;
 }
 
+// Shared by every test account; only ever used against the throwaway test database.
+export const TEST_PASSWORD = 'test-only#pass9';
 export const APP_CHECK = { 'x-firebase-appcheck': 'dev-app-check' };
 export const ADMIN_ORIGIN = 'http://admin.test';
 
@@ -84,7 +86,14 @@ export interface Session {
 }
 
 export async function login(ctx: Ctx, phone = newPhone(), device = newDevice()): Promise<Session> {
-  const res = await ctx.http().post('/auth/firebase').set(APP_CHECK).set('x-device-id', device).send({ idToken: `dev:${phone}`, consentVersion: '2026-12' });
+  // New number: sign up (dev proof of the number). Known number: sign in with the password.
+  // One auth call per login, like before, so the per-minute auth limits still fit.
+  const ten = phone.slice(-10);
+  let res = await ctx.http().post('/auth/signup').set(APP_CHECK).set('x-device-id', device)
+    .send({ phone: ten, phoneToken: `dev:${phone}`, name: 'Test User', password: TEST_PASSWORD, consentVersion: '2026-12' });
+  if (res.status === 409) {
+    res = await ctx.http().post('/auth/login').set(APP_CHECK).set('x-device-id', device).send({ phone: ten, password: TEST_PASSWORD, consentVersion: '2026-12' });
+  }
   if (res.status !== 200) throw new Error(`login failed ${res.status} ${JSON.stringify(res.body)}`);
   return {
     userId: res.body.user.id,

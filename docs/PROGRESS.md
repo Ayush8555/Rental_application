@@ -323,3 +323,28 @@ Migration `20261206090000_rent_payments_agreement`.
 - Tested: backend 249 tests (new: paid plans off refuses paid plan/coupon/boost and lists only free; only Super admin with fresh 2-step code can switch, audited, extra fields 400; review login: fixed code only for that number, no SMS, dev code refused, single use, wrong tries lock, env validation). Admin typecheck, lint, build clean. App analyze clean, 23 tests. Privacy and terms HTML render with balanced tags.
 - Found while taking screenshots: the Boost screen still listed the paid boost options (with no price) when paid plans were off and the lister had no credits. Now it shows only the explainer line in that case. Checked in the screenshot run; app analyze clean.
 - Open: the Android release build could not be run here (no Android SDK in this container); run `flutter build appbundle --release` on the build machine. Package name `in.rentnook.app` vs brand Quickett: owner to decide before first upload.
+
+## Sign-in with mobile number + password (sign-up and "Forgot password" by OTP)
+Migration `20261207090000_user_password` (User: `passwordHash`, `passwordChangedAt`).
+- Flow: enter number → `POST /auth/phone` (unique index lookup) says `password`, `signup` or `set-password`.
+  - Registered: password screen → `POST /auth/login`. "Forgot password?" → OTP → new password → `POST /auth/password/reset`.
+  - New number: sign-up form (name, password + confirm) → OTP → `POST /auth/signup` creates the account, then the usual profile/home.
+  - Older accounts with no password yet: OTP → set a password (same reset route).
+  - Signed in: Profile → Change password (`POST /me/password`, needs the current one).
+- Password rule (owner's choice): 8–64 characters with at least one special character; no forced capitals. Also refused: very common passwords, fewer than 4 different characters, the user's mobile number (or its last 6 digits), hidden control characters. Text is NFKC-normalised so Hindi typed two ways gives the same password.
+- Storage: argon2id hash (same settings as admin). Never returned, logged (log redaction covers password fields and phone tokens) or shown; admin user detail shows only "Set · changed <date>".
+- Guessing: every 5th wrong password locks the account (15 min, then 1 h, then 24 h; counted for 24 h). Locked accounts are refused before the password is checked. Also 10 tries per number per 10 minutes plus the per-IP/per-device auth limits. Unknown number and wrong password give the same error and take the same time. Blocked/deleted status is shown only after the correct password.
+- Reset: needs a fresh single-use OTP proof for the same number; signs out every other phone, clears the lock and sends a "Password changed" notification. Change password signs out other phones and notifies too.
+- Sign-up checks the password, consent, city and "account exists" before spending the OTP proof, so a typo does not burn the OTP. Two sign-ups at the same time for one number: one wins, the other gets 409.
+- Removed: `/auth/firebase` (it created accounts without a password). The Truecaller one-tap button on the phone screen is gone; Truecaller can still prove the number in the OTP step.
+- Account deletion also wipes the password hash.
+- Privacy policy (Password row, storage, retention, changelog) and Terms section 2 (keep the password secret, never share it or an OTP, change it if someone knows it) updated. `docs/PLAY_LAUNCH.md` reviewer steps now use number + password.
+- No 2-step on user accounts (owner's choice); admin keeps its 2-step code.
+- Tested: backend 283 tests; `password-auth.test.ts` (34 tests: number check, sign-up edge cases, wrong password/lock escalation and clear, concurrent guesses, NFKC, reset revokes sessions and needs the right number's proof, change password user A cannot change user B, extra fields 400, admin view shows no hash, argon2 parameters) and the older auth/lifecycle/OTP tests rewritten for the new routes. App: password rules, Hindi error text, sign-up button gating, password screen, and OTP → new password screen takes typing (28 tests, analyze clean). Admin typecheck, lint, build clean. npm audit clean. Manual secret grep of the diff clean (gitleaks not installed here).
+- Security review fixes: sign-up and reset also answer "is there an account" before the OTP is used, so they now share the hourly number-check limits with `/auth/phone` (else they were a way around them). Reset now says "blocked" only after a valid OTP proof. Tests added for both.
+- Also fixed: `listings.test.ts` "logs searches" was flaky under load (the search log is written in the background); the test now waits for the row.
+- Checked in the web preview with the real API: sign-up (rules, mismatch, OTP, account made), sign-in, wrong password, forgot password (OTP, new password, eye show/hide), Profile → Change password (wrong current, success), admin user detail. Screenshots for each step.
+- Open:
+  - `/auth/phone` tells whether a number has an account (needed for this flow). Limited by App Check and per-device (20/h) and per-IP (100/h) caps (`RATE_LIMIT_PHONE_CHECK_*`).
+  - A stranger who knows a number can lock that account for a while by typing wrong passwords; the owner can always get back in with "Forgot password" (OTP).
+  - Android build not run here (no Android SDK).

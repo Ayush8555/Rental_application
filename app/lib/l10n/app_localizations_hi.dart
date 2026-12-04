@@ -2329,4 +2329,140 @@ class LHi extends L {
   @override
   String get earnIdleShareHint =>
       'इसे WhatsApp पर शेयर करें, ताकि आस-पास के ज़्यादा लोग इसे देखें।';
+
+  @override
+  String get phoneStepSub => 'हम देखेंगे कि आपका अकाउंट पहले से है या नहीं।';
+
+  @override
+  String get pwWelcomeBack => 'फिर से स्वागत है';
+
+  @override
+  String pwEnterFor(String number) {
+    return '+91 $number का पासवर्ड डालें';
+  }
+
+  @override
+  String get pwLabel => 'पासवर्ड';
+
+  @override
+  String get pwSignIn => 'साइन इन करें';
+
+  @override
+  String get pwForgot => 'पासवर्ड भूल गए?';
+
+  @override
+  String get pwShow => 'पासवर्ड दिखाएं';
+
+  @override
+  String get pwHide => 'पासवर्ड छिपाएं';
+
+  @override
+  String get signupTitle => 'अपना अकाउंट बनाएं';
+
+  @override
+  String signupSub(String number) {
+    return '+91 $number यहां नया है। यह भरें, फिर नंबर जांचने के लिए OTP भेजेंगे।';
+  }
+
+  @override
+  String get signupOtpNote => 'OTP जांचने के बाद ही आपका अकाउंट बनेगा।';
+
+  @override
+  String get pwCreateLabel => 'पासवर्ड बनाएं';
+
+  @override
+  String get pwConfirmLabel => 'पासवर्ड दोबारा लिखें';
+
+  @override
+  String get pwMismatch => 'दोनों पासवर्ड एक जैसे नहीं हैं';
+
+  @override
+  String get pwRuleLength => '8 से 64 अक्षर';
+
+  @override
+  String get pwRuleSpecial => 'कम से कम एक खास चिह्न, जैसे @ # \$ !';
+
+  @override
+  String get pwRuleNoPhone => 'आपका मोबाइल नंबर नहीं';
+
+  @override
+  String get newPwTitle => 'नया पासवर्ड सेट करें';
+
+  @override
+  String get firstPwTitle => 'पासवर्ड सेट करें';
+
+  @override
+  String get newPwSub =>
+      'आपका नंबर जांच लिया गया है। पासवर्ड चुनें। इस अकाउंट में साइन इन बाकी फ़ोन साइन आउट हो जाएंगे।';
+
+  @override
+  String get newPwSave => 'सेव करें और साइन इन करें';
+
+  @override
+  String get pwSaved => 'पासवर्ड सेव हो गया';
+
+  @override
+  String get pwStartAgain => 'नंबर फिर से जांचें';
+
+  @override
+  String get pwBadLogin => 'मोबाइल नंबर या पासवर्ड गलत है।';
+
+  @override
+  String pwTriesLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'थोड़ी देर के लॉक से पहले $count कोशिश बाकी।',
+      one: 'थोड़ी देर के लॉक से पहले 1 कोशिश बाकी।',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get pwLocked =>
+      'बहुत बार गलत पासवर्ड। थोड़ी देर बाद कोशिश करें, या OTP से नया पासवर्ड बनाने के लिए \"पासवर्ड भूल गए?\" दबाएं।';
+
+  @override
+  String get pwAccountExists =>
+      'इस नंबर का अकाउंट पहले से है। पीछे जाकर पासवर्ड से साइन इन करें।';
+
+  @override
+  String get pwNoAccount => 'इस नंबर का कोई अकाउंट नहीं है। नया अकाउंट बनाएं।';
+
+  @override
+  String get pwPhoneMismatch =>
+      'OTP किसी दूसरे नंबर का था। नंबर जांचकर फिर कोशिश करें।';
+
+  @override
+  String get pwVerifyAgain => 'समय खत्म हो गया। नए OTP से नंबर जांचें।';
+
+  @override
+  String get pwWeak =>
+      'थोड़ा मुश्किल पासवर्ड चुनें। Password@123 जैसे आम पासवर्ड नहीं चलेंगे।';
+
+  @override
+  String get pwWrongCurrent => 'आपका मौजूदा पासवर्ड गलत है।';
+
+  @override
+  String get pwSame => 'मौजूदा पासवर्ड से अलग पासवर्ड चुनें।';
+
+  @override
+  String get pwSecurityNote =>
+      'हम आपका पासवर्ड सिर्फ़ बदले हुए रूप में रखते हैं। Quickett में कोई इसे देख नहीं सकता।';
+
+  @override
+  String get changePwTitle => 'पासवर्ड बदलें';
+
+  @override
+  String get changePwCurrent => 'मौजूदा पासवर्ड';
+
+  @override
+  String get changePwNew => 'नया पासवर्ड';
+
+  @override
+  String get changePwDone => 'पासवर्ड बदल गया। बाकी फ़ोन साइन आउट हो गए।';
+
+  @override
+  String get changePwNote =>
+      'मौजूदा पासवर्ड भूल गए? साइन आउट करें और साइन-इन स्क्रीन पर \"पासवर्ड भूल गए?\" दबाएं।';
 }

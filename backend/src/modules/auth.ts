@@ -5,7 +5,7 @@ import type { Deps } from '../deps.ts';
 import { ACCESS_TTL_SEC, currentUser, makeAppCheckGuard, requireUser, signAccessToken } from '../plugins/auth.ts';
 import { enforceLimit } from '../plugins/limits.ts';
 import { hmac, safeEqual } from '../lib/crypto.ts';
-import { AppError, badRequest, forbidden, tooMany, unauthorized } from '../lib/errors.ts';
+import { AppError, badRequest, tooMany, unauthorized } from '../lib/errors.ts';
 import { newReferralCode, randomToken } from '../lib/ids.ts';
 import { isIndianMobile } from '../lib/phone.ts';
 import { DAY_MS } from '../lib/time.ts';
@@ -14,18 +14,10 @@ import { Prisma, type Db } from '../services/db.ts';
 import { hit } from '../services/redis.ts';
 import { issuePhoneProof, PHONE_PROOF_TTL_SEC } from '../services/phone-auth.ts';
 import { getSetting } from '../services/settings.ts';
-import { serializeMe } from './serializers.ts';
 import { track } from '../services/activity.ts';
+import { registerPasswordRoutes } from './auth-password.ts';
 
 const REFRESH_TTL_MS = 60 * DAY_MS;
-
-const loginBody = z
-  .object({
-    idToken: z.string().min(10).max(4096),
-    consentVersion: z.string().max(20).optional(),
-    referralCode: z.string().regex(/^[A-Z0-9]{5,10}$/).optional(),
-  })
-  .strict();
 
 const mobile = z.string().regex(/^[6-9]\d{9}$/, 'Enter a 10-digit mobile number');
 const otpSendBody = z.object({ phone: mobile }).strict();
@@ -50,17 +42,20 @@ const refreshBody = z.object({ refreshToken: z.string().min(20).max(200) }).stri
 
 export const hashRefresh = (deps: Deps, token: string) => hmac(deps.env.REFRESH_TOKEN_PEPPER, token);
 
-async function createUser(db: Db, phone: string) {
+// A new account, made only by sign-up after the number is proved. On a
+// duplicate number the caller gets P2002 and answers "already registered";
+// it never hands back the existing account.
+async function createUser(db: Db, data: { phone: string; name: string; cityId: string | null; passwordHash: string }) {
   // Referral codes are short, so retry on the rare collision.
   for (let i = 0; i < 5; i++) {
     try {
-      return await db.user.create({ data: { phone, referralCode: newReferralCode() } });
+      return await db.user.create({
+        data: { ...data, passwordChangedAt: new Date(), referralCode: newReferralCode() },
+        include: { city: true },
+      });
     } catch (err) {
-      if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
-        const existing = await db.user.findUnique({ where: { phone } });
-        if (existing) return existing; // two logins raced; fine
-        continue;
-      }
+      const target = err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002' ? String(err.meta?.target ?? '') : '';
+      if (target.includes('referralCode')) continue;
       throw err;
     }
   }
@@ -90,55 +85,7 @@ export async function revokeAllSessions(db: Db | Prisma.TransactionClient, userI
 export default async function authRoutes(app: FastifyInstance, deps: Deps) {
   const appCheck = makeAppCheckGuard(deps);
 
-  app.post('/auth/firebase', { preHandler: appCheck }, async (req) => {
-    await enforceLimit(deps, 'auth-ip', req.ip, deps.env.RATE_LIMIT_AUTH_IP_PER_MIN, 60);
-    await enforceLimit(deps, 'auth-dev', req.deviceId, deps.env.RATE_LIMIT_AUTH_DEVICE_PER_MIN, 60);
-    const body = parse(loginBody, req.body);
-
-    const verified = await deps.phoneAuth.verifyIdToken(body.idToken);
-    if (!verified) throw unauthorized('We could not verify the code. Please try again.', 'BAD_ID_TOKEN');
-    if (!isIndianMobile(verified.phone)) {
-      throw badRequest('Only Indian mobile numbers (+91) can sign in right now', 'PHONE_NOT_ALLOWED');
-    }
-
-    let user = await deps.db.user.findUnique({ where: { phone: verified.phone }, include: { deletion: true } });
-    if (user?.status === 'BLOCKED') throw forbidden('This account has been blocked. Contact support if you think this is a mistake.', 'ACCOUNT_BLOCKED');
-    if (user?.status === 'DELETED') {
-      const due = user.deletion?.dueAt;
-      throw forbidden(
-        `This account is being deleted${due ? ` (completes by ${due.toISOString().slice(0, 10)})` : ''}.`,
-        'ACCOUNT_DELETION_PENDING',
-      );
-    }
-    const isNew = !user;
-    if (!user) user = { ...(await createUser(deps.db, verified.phone)), deletion: null };
-
-    const legal = await getSetting(deps.db, 'legal');
-    if (body.consentVersion && body.consentVersion === legal.privacyVersion) {
-      const has = await deps.db.consentLog.findFirst({
-        where: { userId: user.id, noticeVersion: body.consentVersion, withdrawnAt: null },
-      });
-      if (!has) await deps.db.consentLog.create({ data: { userId: user.id, noticeVersion: body.consentVersion, ip: req.ip } });
-    }
-
-    if (isNew && body.referralCode) {
-      // Best effort here; the real anti-abuse checks run in referral.apply.
-      const { applyReferral } = await import('./referral.ts');
-      await applyReferral(deps, user.id, body.referralCode, req.deviceId).catch(() => undefined);
-    }
-
-    await deps.db.user.update({ where: { id: user.id }, data: { lastSeenAt: new Date() } });
-    const tokens = await issueSession(deps, user.id, req.deviceId, req.appVersion);
-    track(deps, user.id, 'LOGIN', { deviceId: req.deviceId });
-    const fresh = await deps.db.user.findUniqueOrThrow({ where: { id: user.id }, include: { city: true } });
-    return {
-      accessToken: tokens.accessToken,
-      refreshToken: tokens.refreshToken,
-      expiresIn: tokens.expiresIn,
-      needsProfile: !fresh.name || !fresh.cityId,
-      user: serializeMe(fresh, await consentRequired(deps, fresh.id)),
-    };
-  });
+  registerPasswordRoutes(app, deps, appCheck, createUser);
 
   // ---------------------------------------------------------------- SMS OTP (our own)
   // The code is made and checked here; the SMS provider only delivers it.

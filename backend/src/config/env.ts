@@ -89,6 +89,9 @@ const schema = z
     RATE_LIMIT_AUTH_IP_PER_MIN: z.coerce.number().int().default(10),
     RATE_LIMIT_AUTH_DEVICE_PER_MIN: z.coerce.number().int().default(5),
     RATE_LIMIT_SEARCH_PER_MIN: z.coerce.number().int().default(60),
+    // "Is this number registered?" checks. Per IP is loose because many phones share a mobile carrier's IP.
+    RATE_LIMIT_PHONE_CHECK_DEVICE_PER_HOUR: z.coerce.number().int().positive().default(20),
+    RATE_LIMIT_PHONE_CHECK_IP_PER_HOUR: z.coerce.number().int().positive().default(100),
   })
   .superRefine((env, ctx) => {
     if (!!env.REVIEW_LOGIN_PHONE !== !!env.REVIEW_LOGIN_CODE) {

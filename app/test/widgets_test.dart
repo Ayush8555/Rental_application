@@ -6,7 +6,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:rentnook/core/format.dart';
 import 'package:rentnook/data/models.dart';
 import 'package:rentnook/l10n/app_localizations.dart';
+import 'package:rentnook/core/api.dart';
 import 'package:rentnook/screens/onboarding.dart';
+import 'package:rentnook/screens/password.dart';
 import 'package:rentnook/theme/theme.dart';
 import 'package:rentnook/chat/chat_data.dart';
 import 'package:rentnook/screens/discover.dart';
@@ -85,10 +87,10 @@ void main() {
     });
   });
 
-  testWidgets('A-02: Send OTP stays disabled until a valid number and consent', (t) async {
+  testWidgets('A-02: Continue stays disabled until a valid number', (t) async {
     await t.pumpWidget(wrap(const PhoneScreen()));
     await t.pumpAndSettle();
-    final button = find.widgetWithText(FilledButton, 'Send OTP');
+    final button = find.widgetWithText(FilledButton, 'Continue');
     expect(t.widget<FilledButton>(button).onPressed, isNull);
     await t.enterText(find.byType(TextField), '5123456789'); // must start 6-9
     await t.tap(find.byType(Checkbox));
@@ -97,6 +99,61 @@ void main() {
     await t.enterText(find.byType(TextField), '9876543210');
     await t.pump();
     expect(t.widget<FilledButton>(button).onPressed, isNotNull);
+  });
+
+  group('passwords', () {
+    test('rules match the server: special character needed, capitals not', () {
+      expect(PwRules.special('lowercase@only'), isTrue);
+      expect(PwRules.special('chai pe charcha!'), isTrue);
+      expect(PwRules.special('NoSpecial123'), isFalse);
+      expect(PwRules.special('हिंदी नाम'), isFalse); // Hindi letters are letters
+      expect(PwRules.special('मेरा#पासवर्ड1'), isTrue);
+      expect(PwRules.length('a#b'), isFalse);
+      expect(PwRules.length('a' * 65), isFalse);
+      expect(PwRules.length('abcd#efg'), isTrue);
+      expect(PwRules.notPhone('x9876543210#', '9876543210'), isFalse);
+      expect(PwRules.notPhone('pw#543210', '9876543210'), isFalse);
+      expect(PwRules.notPhone('safe#pass1', '9876543210'), isTrue);
+    });
+
+    test('server codes become plain words in the user\'s language', () async {
+      final l = await L.delegate.load(const Locale('hi'));
+      final bad = ApiException(ApiErrorKind.other, 'BAD_LOGIN', 'The mobile number or password is wrong. 2 tries left before a short lock.');
+      expect(authErrorText(l, bad), contains('2 कोशिश'));
+      expect(authErrorText(l, ApiException(ApiErrorKind.other, 'ACCOUNT_LOCKED', 'x')), l.pwLocked);
+      expect(authErrorText(l, ApiException(ApiErrorKind.other, 'PHONE_MISMATCH', 'x')), l.pwPhoneMismatch);
+    });
+
+    testWidgets('A-03: sign-up button waits for a name and a password that meets the rules', (t) async {
+      await t.pumpWidget(wrap(const SignupScreen(args: PasswordArgs('9876543210', null))));
+      await t.pumpAndSettle();
+      final button = find.widgetWithText(FilledButton, 'Send OTP');
+      expect(t.widget<FilledButton>(button).onPressed, isNull);
+      await t.enterText(find.byKey(const Key('signup-name')), 'Arjun Singh');
+      await t.enterText(find.byKey(const Key('new-password')), 'nospecial12');
+      await t.enterText(find.byKey(const Key('new-password-again')), 'nospecial12');
+      await t.pump();
+      expect(t.widget<FilledButton>(button).onPressed, isNull);
+      await t.enterText(find.byKey(const Key('new-password')), 'chai#time22');
+      await t.enterText(find.byKey(const Key('new-password-again')), 'chai#time2');
+      await t.pump();
+      expect(find.text('The two passwords do not match'), findsOneWidget);
+      expect(t.widget<FilledButton>(button).onPressed, isNull);
+      await t.enterText(find.byKey(const Key('new-password-again')), 'chai#time22');
+      await t.pump();
+      expect(t.widget<FilledButton>(button).onPressed, isNotNull);
+      // The password is hidden by default.
+      expect(t.widget<TextField>(find.byKey(const Key('new-password'))).obscureText, isTrue);
+    });
+
+    testWidgets('A-02: password screen offers "Forgot password?" and hides the number', (t) async {
+      await t.pumpWidget(wrap(const PasswordScreen(args: PasswordArgs('9876543210', null))));
+      await t.pumpAndSettle();
+      expect(find.text('Forgot password?'), findsOneWidget);
+      expect(find.textContaining('98XXXXXX10'), findsOneWidget);
+      expect(find.textContaining('9876543210'), findsNothing);
+      expect(t.widget<FilledButton>(find.widgetWithText(FilledButton, 'Sign in')).onPressed, isNull);
+    });
   });
 
   testWidgets('Welcome screen has both ways in', (t) async {

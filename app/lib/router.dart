@@ -13,6 +13,7 @@ import 'screens/gallery.dart';
 import 'screens/lister.dart';
 import 'screens/money.dart';
 import 'screens/onboarding.dart';
+import 'screens/password.dart';
 import 'state/app_state.dart';
 
 // Deep links (App Links): https://www.<domain>/i/<shortId> opens the item.
@@ -21,7 +22,7 @@ final _shortId = RegExp(r'^[A-Z0-9]{10}$');
 final _uuid = RegExp(r'^[0-9a-f-]{36}$');
 
 /// Paths that need a signed-in user; guests are sent to sign in and back.
-const _private = ['/add-item', '/edit-item', '/plans', '/pay', '/utr', '/payment', '/payments', '/boost', '/notifications', '/delete-account', '/refer', '/request', '/my-requests', '/id-verify', '/my-shop', '/edit-profile', '/my-items', '/saved', '/chats', '/chat', '/rentals', '/alerts', '/payout', '/earnings'];
+const _private = ['/add-item', '/edit-item', '/plans', '/pay', '/utr', '/payment', '/payments', '/boost', '/notifications', '/delete-account', '/refer', '/request', '/my-requests', '/id-verify', '/my-shop', '/edit-profile', '/my-items', '/saved', '/chats', '/chat', '/rentals', '/alerts', '/payout', '/earnings', '/change-password'];
 
 GoRouter buildRouter(WidgetRef ref) {
   final rootKey = GlobalKey<NavigatorState>();
@@ -40,7 +41,7 @@ GoRouter buildRouter(WidgetRef ref) {
         return '/login?next=${Uri.encodeComponent(state.uri.toString())}';
       }
       // New privacy version: accept again before anything else (DPDP consent).
-      const open = ['/policy-update', '/login', '/otp', '/verify-number', '/welcome', '/update', '/help'];
+      const open = ['/policy-update', '/login', '/password', '/signup', '/new-password', '/otp', '/verify-number', '/welcome', '/update', '/help'];
       if (s.signedIn && (s.me?.consentRequired ?? false) && !open.contains(loc)) return '/policy-update';
       if (loc == '/gallery' && !kDebugMode) return '/home';
       return null;
@@ -53,6 +54,10 @@ GoRouter buildRouter(WidgetRef ref) {
       GoRoute(path: '/policy-update', builder: (_, _) => const PolicyUpdateScreen()),
       GoRoute(path: '/login', builder: (_, s) => PhoneScreen(next: _safeNext(s.uri.queryParameters['next']))),
       GoRoute(path: '/otp', builder: (_, s) => OtpScreen(args: s.extra! as OtpArgs)),
+      GoRoute(path: '/password', builder: (_, s) => PasswordScreen(args: s.extra! as PasswordArgs)),
+      GoRoute(path: '/signup', builder: (_, s) => SignupScreen(args: s.extra! as PasswordArgs)),
+      GoRoute(path: '/new-password', builder: (_, s) => NewPasswordScreen(args: s.extra! as NewPasswordArgs)),
+      GoRoute(path: '/change-password', builder: (_, _) => const ChangePasswordScreen()),
       GoRoute(path: '/verify-number', builder: (_, s) => NumberCheckScreen(args: s.extra! as OtpArgs)),
       GoRoute(path: '/profile-setup', builder: (_, s) => ProfileSetupScreen(next: _safeNext(s.uri.queryParameters['next']))),
       GoRoute(path: '/edit-profile', builder: (_, _) => const ProfileSetupScreen(editing: true)),

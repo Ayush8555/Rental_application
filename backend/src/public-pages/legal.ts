@@ -29,7 +29,8 @@ why we need it, how long we keep it and how you can control it. We follow the Di
 <h2>1. What we collect</h2>
 <table>
 <tr><th>Data</th><th>Why</th><th>Who can see it</th></tr>
-<tr><td>Mobile number</td><td>To sign you in (by SMS OTP, or by Truecaller if you choose it) and to let people reach you on WhatsApp about your item</td><td>Only a signed-in person who taps "Chat on WhatsApp" on your item. It is never shown in lists or search.</td></tr>
+<tr><td>Mobile number</td><td>Your sign-in name. We check it is yours with an OTP (by SMS, or by Truecaller's number check if your phone offers it) when you sign up or reset your password. Also used to let people reach you on WhatsApp about your item</td><td>Only a signed-in person who taps "Chat on WhatsApp" on your item. It is never shown in lists or search.</td></tr>
+<tr><td>Password</td><td>To sign you in with your mobile number. We keep only a one-way scrambled form (an argon2id hash), never the password itself, so nobody at Quickett can read it. Wrong tries are counted for 24 hours to lock out guessing</td><td>Nobody. It is never shown, sent to anyone or written to logs</td></tr>
 <tr><td>Name</td><td>Shown on your items (first name only)</td><td>Everyone using the app</td></tr>
 <tr><td>City and area</td><td>To show items near you and to place your items</td><td>Area name is shown on your items</td></tr>
 <tr><td>Approximate location (optional)</td><td>Only when you tap "Near me", to sort by distance. Rounded to about 500 m and not stored.</td><td>No one</td></tr>
@@ -61,8 +62,8 @@ app will ask you to accept the new version.</p>
 <p>We do not sell personal data and we do not show ads. We use a few service providers who process data for us under contract:</p>
 <ul class="plain">
 <li>Google Firebase: notifications and app integrity checks.</li>
-<li>MSG91: sends the sign-in OTP by SMS (gets your mobile number only).</li>
-<li>Truecaller: only if you choose "Continue with Truecaller". Truecaller confirms your number and shares it with us. We do not take your Truecaller name or photo. Truecaller's own privacy policy applies to what you share with them.</li>
+<li>MSG91: sends the OTP by SMS when you sign up or reset your password (gets your mobile number only).</li>
+<li>Truecaller: only on phones where Truecaller offers its number check. Truecaller confirms your number and shares it with us. We do not take your Truecaller name or photo. Truecaller's own privacy policy applies to what you share with them.</li>
 <li>Our cloud hosting and storage provider in India, and an error-tracking service (with personal data removed).</li>
 </ul>
 <p>When you tap Pay, Share on WhatsApp or Open, the app hands over to your UPI app, WhatsApp or browser. What you do
@@ -72,7 +73,9 @@ We share data with authorities only when Indian law requires it.</p>
 <h2>4. Where and how we keep data</h2>
 <p>Data is stored on servers in India. Connections use HTTPS. Payment proofs and ID photos are stored in a separate
 private storage area and are opened only through short-lived links. Rental agreement and receipt PDFs are made only
-for the two people in the rental, through links that stop working after 10 minutes. Every admin action is recorded in an audit log.</p>
+for the two people in the rental, through links that stop working after 10 minutes. Every admin action is recorded in an audit log.
+Passwords are stored only as argon2id hashes. After 5 wrong passwords an account is locked for a while; a new password by OTP
+signs out every other phone, and we send you a notice whenever your password changes.</p>
 
 <h2>5. How long we keep it</h2>
 <table>
@@ -82,6 +85,8 @@ for the two people in the rental, through links that stop working after 10 minut
 <tr><td>Payment screenshots</td><td>180 days after the payment is checked</td></tr>
 <tr><td>ID photos</td><td>30 days after the badge decision</td></tr>
 <tr><td>Security and access logs</td><td>1 year</td></tr>
+<tr><td>Password hash</td><td>Replaced when you change your password; removed when your account is deleted</td></tr>
+<tr><td>Wrong password count</td><td>24 hours</td></tr>
 <tr><td>Search logs (no user id)</td><td>12 months</td></tr>
 <tr><td>Your app activity (sign-ins, searches, items opened, chats started)</td><td>180 days, or until you delete your account</td></tr>
 <tr><td>Rental photos and notes</td><td>90 days after the rental ends; longer only while a reported problem is still open</td></tr>
@@ -117,7 +122,7 @@ ${esc(v.grievanceAddress)}</p>
 <p>${esc(v.company)}, ${esc(v.address)}${v.supportEmail ? ` · <a href="mailto:${esc(v.supportEmail)}">${esc(v.supportEmail)}</a>` : ''}</p>
 
 <h3>Changes to this policy</h3>
-<ul class="plain"><li>2026-12: added rent payments in the app (UPI ID for rent, rent and deposit records, agreements and receipts), trust level and earnings, Truecaller and SMS providers.</li><li>2026-12: added app activity (kept 180 days), when reported chats can be read, rental condition photos (kept 90 days after the rental) and search alerts.</li><li>2026-11: first version.</li></ul>
+<ul class="plain"><li>2026-12: added sign-in with mobile number and password (only a hash is kept), and OTP for sign-up and password reset.</li><li>2026-12: added rent payments in the app (UPI ID for rent, rent and deposit records, agreements and receipts), trust level and earnings, Truecaller and SMS providers.</li><li>2026-12: added app activity (kept 180 days), when reported chats can be read, rental condition photos (kept 90 days after the rental) and search alerts.</li><li>2026-11: first version.</li></ul>
 `;
 }
 
@@ -138,7 +143,8 @@ agreed directly between the two people.</p>
 <h2>2. Your account</h2>
 <ul class="plain">
 <li>You must be 18 or older and use your own Indian mobile number. One number, one account.</li>
-<li>You are responsible for what happens under your account. Never share an OTP with anyone.</li>
+<li>You sign in with your mobile number and a password you choose. Keep the password secret, do not use it for other apps, and never share it or an OTP with anyone. Quickett staff will never ask for either.</li>
+<li>You are responsible for what happens under your account. If you think someone knows your password, change it at once (Profile → Change password, or "Forgot password?" on the sign-in screen) and tell us.</li>
 <li>We may suspend or block accounts that break these terms, receive repeated genuine reports, or try to misuse offers.</li>
 </ul>
 
@@ -219,6 +225,6 @@ Any running plan ends with it and is not refunded.</p>
 (<a href="mailto:${esc(v.grievanceEmail)}">${esc(v.grievanceEmail)}</a>); most issues are settled that way.</p>
 
 <h3>Changes to these terms</h3>
-<ul class="plain"><li>2026-12: section 5 now covers the rental agreement, paying rent in the app and the rental receipt; section 4 explains that paid plans are offered only when shown in the app.</li><li>2026-12: section 5 added (deposit, condition photos, damage and loss).</li><li>2026-11: first version.</li></ul>
+<ul class="plain"><li>2026-12: section 2 now covers signing in with a password.</li><li>2026-12: section 5 now covers the rental agreement, paying rent in the app and the rental receipt; section 4 explains that paid plans are offered only when shown in the app.</li><li>2026-12: section 5 added (deposit, condition photos, damage and loss).</li><li>2026-11: first version.</li></ul>
 `;
 }
