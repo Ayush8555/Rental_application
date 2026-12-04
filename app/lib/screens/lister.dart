@@ -738,19 +738,22 @@ class _BoostState extends ConsumerState<BoostScreen> {
       body: ListView(padding: const EdgeInsets.all(S.screen), children: [
         Text(l.boostBody, style: T.body15.copyWith(color: C.ink2)),
         const SizedBox(height: S.s4),
-        for (final o in settings?.boostOptions ?? const <({int days, int pricePaise})>[])
-          Padding(
-            padding: const EdgeInsets.only(bottom: S.s2),
-            child: CardBox(
-              onTap: () => setState(() => _days = o.days),
-              child: Row(children: [
-                Icon(_days == o.days ? PhosphorIconsFill.radioButton : PhosphorIconsRegular.circle, color: _days == o.days ? C.primary : C.ink2),
-                const SizedBox(width: S.s3),
-                Expanded(child: Text(l.boostDays(o.days), style: T.strong)),
-                if (paid) Text(rupees(o.pricePaise), style: T.price),
-              ]),
+        // With paid boosts off and no credits there is nothing to choose: only the note shows.
+        if (paid || credits > 0) ...[
+          for (final o in settings?.boostOptions ?? const <({int days, int pricePaise})>[])
+            Padding(
+              padding: const EdgeInsets.only(bottom: S.s2),
+              child: CardBox(
+                onTap: () => setState(() => _days = o.days),
+                child: Row(children: [
+                  Icon(_days == o.days ? PhosphorIconsFill.radioButton : PhosphorIconsRegular.circle, color: _days == o.days ? C.primary : C.ink2),
+                  const SizedBox(width: S.s3),
+                  Expanded(child: Text(l.boostDays(o.days), style: T.strong)),
+                  if (paid) Text(rupees(o.pricePaise), style: T.price),
+                ]),
+              ),
             ),
-          ),
+          ],
         const SizedBox(height: S.s4),
         if (credits > 0) ...[
           Btn(l.useCredit(credits), kind: BtnKind.secondary, onPressed: _days == null || _busy ? null : () => _go(credit: true)),
