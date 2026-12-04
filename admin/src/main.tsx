@@ -21,6 +21,7 @@ const BannersPage = page(() => import('./pages/Banners'), 'BannersPage');
 const ReferralsPage = page(() => import('./pages/Referrals'), 'ReferralsPage');
 const ListingsPage = page(() => import('./pages/Listings'), 'ListingsPage');
 const ReportsPage = page(() => import('./pages/Reports'), 'ReportsPage');
+const RentalIssuesPage = page(() => import('./pages/RentalIssues'), 'RentalIssuesPage');
 const UserDetailPage = page(() => import('./pages/Users'), 'UserDetailPage');
 const UsersPage = page(() => import('./pages/Users'), 'UsersPage');
 const CategoriesPage = page(() => import('./pages/Catalogue'), 'CategoriesPage');
@@ -71,6 +72,7 @@ const router = createBrowserRouter([
       { path: 'referrals', element: <ReferralsPage /> },
       { path: 'listings', element: <ListingsPage /> },
       { path: 'reports', element: <ReportsPage /> },
+      { path: 'rental-problems', element: <RentalIssuesPage /> },
       { path: 'users', element: <UsersPage /> },
       { path: 'users/:id', element: <UserDetailPage /> },
       { path: 'cities', element: <CitiesPage /> },

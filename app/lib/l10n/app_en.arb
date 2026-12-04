@@ -726,5 +726,267 @@
   "policyPoint2": "Your chats stay private. Our team can read a chat only if one of you reports the other, and every read is logged.",
   "policyRead": "Read the full policy",
   "policyAccept": "I agree, continue",
-  "policySignOut": "Sign out instead"
+  "policySignOut": "Sign out instead",
+  "issueReport": "Report a problem",
+  "checkYouOk": "You checked it at pickup: all good",
+  "checkYouProblem": "You found a problem at pickup",
+  "checkTheyOk": "{name} checked it at pickup: all good",
+  "@checkTheyOk": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "checkTheyProblem": "{name} found a problem at pickup",
+  "@checkTheyProblem": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "condOk": "Same as before",
+  "condDamage": "Damaged",
+  "condMissing": "Something missing",
+  "depositBack": "{amount} deposit given back",
+  "@depositBack": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "depositKept": "{amount} deposit not given back yet",
+  "@depositKept": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "photosRemoved": "Photos were removed 90 days after this rental ended.",
+  "checkThanks": "Thanks. Enjoy using it!",
+  "checkTitle": "Got it? Check it now",
+  "checkBody": "Compare it with {name}'s handover photos. If something is off, tell us within 48 hours.",
+  "@checkBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "checkOk": "All good",
+  "checkProblem": "Something's wrong",
+  "issueDAMAGE": "It came back damaged",
+  "issueNOT_RETURNED": "Not returned yet",
+  "issueNOT_AS_SHOWN": "Not as shown in the photos",
+  "issueDEPOSIT_NOT_RETURNED": "Deposit not given back",
+  "issueYou": "You reported: {kind}",
+  "@issueYou": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "issueThem": "{name} reported: {kind}",
+  "@issueThem": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "issueOpen": "Our team is looking into it and may call you both.",
+  "issueSorted": "Sorted: {note}",
+  "@issueSorted": {
+    "placeholders": {
+      "note": {
+        "type": "String"
+      }
+    }
+  },
+  "rentPhotosMin": "Add at least {n} photos",
+  "@rentPhotosMin": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "returnPhotoNeeded": "Add a photo that shows the problem",
+  "returnNoteNeeded": "Say in a few words what's wrong",
+  "depositAnswerNeeded": "Say whether you gave the deposit back",
+  "handoverHelp": "Take photos from the front and of any old marks or scratches. Only you, {name} and our team (if there's a problem) can see them.",
+  "@handoverHelp": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "returnHelp": "Check the item before {name} leaves. Photos help if there's a disagreement later.",
+  "@returnHelp": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "returnHow": "How did it come back?",
+  "returnProblemHelp": "We'll open a problem and tell {name}. As per our Terms, the renter pays for damage or loss.",
+  "@returnProblemHelp": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "photoCount": "{n} of 4",
+  "@photoCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "photoCountMin": "{n} of 4 · at least {min}",
+  "@photoCountMin": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "min": {
+        "type": "int"
+      }
+    }
+  },
+  "returnWhatWrong": "What's wrong?",
+  "returnWhatWrongHint": "e.g. lens cap missing, scratch on the side",
+  "depositQ": "Did you give back the {amount} deposit?",
+  "@depositQ": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "depositYes": "Yes, given back",
+  "depositNo": "Not yet",
+  "depositNoHelp": "Keep it only to cover damage or loss, and settle it through our team.",
+  "checkSheetTitle": "What's wrong?",
+  "checkSheetHelp": "Add a photo and a few words. {name} and our team will see it.",
+  "@checkSheetHelp": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "issueHelp": "Our team sees the photos from both sides and calls if needed.",
+  "issueNoteMin": "Write at least 10 characters",
+  "checkHint": "e.g. screen has a crack that wasn't in the photos",
+  "issueHint": "What happened, and when?",
+  "issueTermsNote": "Loss or damage is paid by the renter as agreed through Quickett (Terms, section 5).",
+  "issueSent": "Sent. Our team will look into it.",
+  "issueSend": "Send",
+  "dueToday": "Due back today",
+  "dueLate": "{days, plural, =1{1 day late} other{{days} days late}}",
+  "@dueLate": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "dueOwner": "{name} returns your {item}",
+  "@dueOwner": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "item": {
+        "type": "String"
+      }
+    }
+  },
+  "dueSeeker": "Return {item} to {name}",
+  "@dueSeeker": {
+    "placeholders": {
+      "item": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "recentTitle": "You looked at",
+  "similarTitle": "Similar items nearby",
+  "reply10m": "Usually replies in 10 minutes",
+  "reply1h": "Usually replies within an hour",
+  "replyFewHours": "Usually replies in a few hours",
+  "replyDay": "Usually replies within a day",
+  "alertUpTo": "up to {amount}",
+  "@alertUpTo": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "alertVerified": "verified listers",
+  "alertNeedFilter": "Type what you want or pick a category first",
+  "alertSaved": "Done. We'll tell you when one is listed.",
+  "alertTitle": "Tell me when one is listed",
+  "alertBody": "We'll send a notification when a new item like this is listed in {city}. Lasts 90 days, at most 5 a day.",
+  "@alertBody": {
+    "placeholders": {
+      "city": {
+        "type": "String"
+      }
+    }
+  },
+  "alertVerifiedOnly": "Only from ID-verified listers",
+  "alertSave": "Turn on alert",
+  "alertStrip": "Want more choice? Get an alert",
+  "alertStripEmpty": "Tell me when one is listed",
+  "alertStripSub": "We'll notify you about new items",
+  "alertsTitle": "My alerts",
+  "alertsEmpty": "No alerts yet. Search for something and tap \"Tell me when one is listed\".",
+  "alertsSearch": "Search",
+  "alertsHelp": "You get a notification when a new item matches. Alerts end on their own after 90 days.",
+  "alertNoMatches": "nothing new yet",
+  "alertMatches": "{n, plural, =1{1 match} other{{n} matches}}",
+  "@alertMatches": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "alertUntil": "until {date}",
+  "@alertUntil": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "alertDeleted": "Alert deleted",
+  "depositRequired": "Security deposit (₹)",
+  "depositMin": "At least ₹100",
+  "depositExplain": "Take it at handover and give it back when the item returns fine. It covers you if something breaks.",
+  "depositSuggest": "Most people ask about {amount} for this rent. Use it",
+  "@depositSuggest": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  }
 }

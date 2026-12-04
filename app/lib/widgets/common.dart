@@ -266,3 +266,21 @@ class IconTile extends StatelessWidget {
         child: Icon(icon, color: fg, size: size * 0.46),
       );
 }
+
+/// Full-screen photos with pinch to zoom.
+class PhotoZoom extends StatelessWidget {
+  const PhotoZoom(this.images, this.start, {super.key});
+  final List<String> images;
+  final int start;
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        backgroundColor: C.ink,
+        appBar: AppBar(backgroundColor: C.ink, foregroundColor: C.surface, shape: const Border()),
+        body: PageView.builder(
+          controller: PageController(initialPage: start),
+          itemCount: images.length,
+          itemBuilder: (_, i) => InteractiveViewer(maxScale: 4, child: Center(child: Photo(images[i], radius: 0))),
+        ),
+      );
+}
+

@@ -8,6 +8,7 @@ import 'package:rentnook/l10n/app_localizations.dart';
 import 'package:rentnook/screens/onboarding.dart';
 import 'package:rentnook/theme/theme.dart';
 import 'package:rentnook/chat/chat_data.dart';
+import 'package:rentnook/screens/discover.dart';
 import 'package:rentnook/screens/rentals.dart';
 import 'package:rentnook/widgets/banners.dart';
 import 'package:rentnook/widgets/celebrate.dart';
@@ -168,5 +169,46 @@ void main() {
     await t.pumpAndSettle();
     expect(picked, 4);
   });
-}
 
+  testWidgets('reply badge: hidden without data, plain words with data', (t) async {
+    await t.pumpWidget(wrap(const ReplyLine(null)));
+    expect(find.byType(Text), findsNothing);
+    await t.pumpWidget(wrap(ReplyLine(ReplyBadge.from({'within': '1h', 'rate': 90}))));
+    expect(find.text('Usually replies within an hour'), findsOneWidget);
+    await t.pumpWidget(wrap(ReplyLine(ReplyBadge.from({'within': '10m', 'rate': 80})), locale: const Locale('hi')));
+    expect(find.textContaining('10 मिनट'), findsOneWidget);
+  });
+
+  testWidgets('alerts: summary reads like a sentence', (t) async {
+    late String s;
+    await t.pumpWidget(wrap(Builder(builder: (c) {
+      s = alertSummary(L.of(c), query: 'camera', category: 'Electronics', maxPaise: 50000, period: 'day', verified: true);
+      return const SizedBox();
+    })));
+    expect(s, '“camera” · Electronics · up to ₹500/day · verified listers');
+  });
+
+  testWidgets('rental: new fields parse, report kinds come from the server', (t) async {
+    final r = RentalInfo.fromJson({
+      'id': 'r1', 'chatId': 'c1', 'role': 'seeker', 'listing': {'id': 'l1', 'title': 'Tent'}, 'otherName': 'Asha',
+      'startDate': '2026-12-01', 'endDate': '2026-12-03', 'days': 3, 'rentPaise': 30000, 'depositPaise': 100000, 'note': null,
+      'status': 'ACTIVE', 'handoverNote': null, 'returnNote': null, 'handoverPhotos': ['a', 'b'], 'returnPhotos': [],
+      'handedAt': '2026-12-01T05:00:00.000Z', 'seekerCheck': 'PROBLEM', 'seekerCheckAt': '2026-12-01T06:00:00.000Z', 'seekerNote': 'Torn',
+      'seekerPhotos': ['c'], 'returnCondition': null, 'depositReturned': null, 'photosRemoved': false,
+      'issues': [{'id': 'i1', 'kind': 'NOT_AS_SHOWN', 'mine': true, 'status': 'OPEN', 'adminNote': null, 'createdAt': '2026-12-01T06:00:00.000Z'}],
+      'myReview': null, 'theirReview': null,
+      'can': {'check': false, 'report': ['NOT_AS_SHOWN'], 'markReturned': false},
+    });
+    expect(r.seekerCheck, 'PROBLEM');
+    expect(r.reportKinds, ['NOT_AS_SHOWN']);
+    expect(r.can['report'], isFalse); // the list is read through reportKinds, never as a flag
+    expect(r.issues.single['kind'], 'NOT_AS_SHOWN');
+    expect(r.isOwner, isFalse);
+  });
+
+  testWidgets('mini card fits a 150 px row at 130% text', (t) async {
+    final c = ListingCard.fromJson({'id': 'x', 'shortId': 'x', 'title': 'Canon EOS 1500D with two lenses and bag', 'rentDayPaise': 50000, 'area': {'name': 'Gomti Nagar Extension'}, 'category': {'icon': 'camera'}});
+    await t.pumpWidget(wrap(CardRow(title: 'Similar', items: [c]), scale: 1.3));
+    expect(t.takeException(), isNull);
+  });
+}

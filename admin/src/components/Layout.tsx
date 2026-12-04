@@ -3,7 +3,7 @@ import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import {
-  ChartBar, Gift, CurrencyInr, ClipboardText, Tag, Ticket, Package, Flag, Users, MapPin, SquaresFour, Megaphone, Image,
+  ChartBar, ShieldWarning, Gift, CurrencyInr, ClipboardText, Tag, Ticket, Package, Flag, Users, MapPin, SquaresFour, Megaphone, Image,
   ChartLineUp, Gear, IdentificationCard, UserGear, ListChecks, SignOut, Key, MagnifyingGlass, Moon, Sun, SidebarSimple, Keyboard,
 } from '@phosphor-icons/react';
 import { api } from '../lib/api';
@@ -14,6 +14,7 @@ interface Counts {
   pendingPayments: number;
   pendingReview: number;
   openReports: number;
+  openRentalIssues: number;
 }
 
 type Badge = keyof Counts;
@@ -28,6 +29,7 @@ const NAV: NavEntry[] = [
   { to: '/coupons', label: 'Coupons', Icon: Ticket, group: 'Money', words: 'discount code', key: 'c' },
   { to: '/listings', label: 'Listings', Icon: Package, group: 'Marketplace', badge: 'pendingReview', words: 'items review', key: 'l' },
   { to: '/reports', label: 'Reports', Icon: Flag, group: 'Marketplace', badge: 'openReports', words: 'complaints scam', key: 'r' },
+  { to: '/rental-problems', label: 'Rental problems', Icon: ShieldWarning, group: 'Marketplace', badge: 'openRentalIssues', words: 'damage deposit not returned handover photos' },
   { to: '/users', label: 'Users', Icon: Users, group: 'Marketplace', words: 'listers seekers block', key: 'u' },
   { to: '/cities', label: 'Cities', Icon: MapPin, group: 'Marketplace', words: 'areas state' },
   { to: '/categories', label: 'Categories', Icon: SquaresFour, group: 'Marketplace' },
@@ -183,7 +185,7 @@ export function Layout() {
     await refresh();
   };
 
-  const waiting = (c?.pendingPayments ?? 0) + (c?.pendingReview ?? 0) + (c?.openReports ?? 0);
+  const waiting = (c?.pendingPayments ?? 0) + (c?.pendingReview ?? 0) + (c?.openReports ?? 0) + (c?.openRentalIssues ?? 0);
 
   return (
     <div className={`shell ${narrow ? 'narrow' : ''}`}>

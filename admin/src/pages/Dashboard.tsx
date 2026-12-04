@@ -14,6 +14,7 @@ interface Dashboard {
   pendingPayments: number;
   pendingReview: number;
   openReports: number;
+  openRentalIssues: number;
   revenueThisMonthPaise: number;
   revenueTrend: Array<{ day: string; paise: number }>;
   recent: Array<{ action: string; entity: string; createdAt: string }>;
@@ -62,6 +63,7 @@ export function DashboardPage() {
         { to: '/payments', n: d.pendingPayments, what: 'Payments to check', sub: 'Match the UTR with the bank statement' },
         { to: '/listings', n: d.pendingReview, what: 'Items to review', sub: 'New or edited listings waiting to go live' },
         { to: '/reports', n: d.openReports, what: 'Open reports', sub: 'Scam, wrong item or rude owner' },
+        { to: '/rental-problems', n: d.openRentalIssues, what: 'Rental problems', sub: 'Damage, deposit or item not returned' },
       ]
     : [];
 

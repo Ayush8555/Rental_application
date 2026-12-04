@@ -474,6 +474,8 @@ describe('admin: rental problems', () => {
     const seen = await ctx.http().get(`/rentals/${id}`).set(seeker.auth);
     expect(seen.body.issues.find((i: { id: string }) => i.id === issueId)).toMatchObject({ status: 'RESOLVED', mine: false, adminNote: 'Spoke to both. Renter pays ₹400 for the strap.' });
     expect((await ctx.http().get('/admin/rental-issues?status=RESOLVED').set(admin.headers)).body.total).toBe(1);
+    // The dashboard counts what is still open, for the sidebar badge.
+    expect((await ctx.http().get('/admin/dashboard').set(admin.headers)).body.openRentalIssues).toBe(1);
   });
 });
 

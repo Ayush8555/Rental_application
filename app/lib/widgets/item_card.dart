@@ -98,6 +98,31 @@ class SaveButton extends ConsumerWidget {
 }
 
 /// Grid card, only for the Sponsored row.
+/// Small card for side-scrolling rows (recently viewed, similar).
+class MiniCard extends StatelessWidget {
+  const MiniCard(this.item, {super.key});
+  final ListingCard item;
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    return SizedBox(
+      width: 150,
+      child: CardBox(
+        padding: const EdgeInsets.all(S.s2),
+        onTap: () => context.push('/item/${item.id}'),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Photo(item.thumbnail, icon: categoryIcon(item.categoryIcon)),
+          const SizedBox(height: S.s2),
+          Text(item.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: T.secondary.copyWith(color: C.ink, fontWeight: FontWeight.w600)),
+          const Spacer(),
+          Text(rentText(l, item), style: T.price.copyWith(fontSize: 14)),
+          Text(item.areaName, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.label),
+        ]),
+      ),
+    );
+  }
+}
+
 class SponsoredCard extends StatelessWidget {
   const SponsoredCard(this.item, {super.key});
   final ListingCard item;

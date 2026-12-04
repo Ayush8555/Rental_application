@@ -146,6 +146,7 @@ class ChatScreen extends ConsumerStatefulWidget {
 class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObserver {
   late final ChatThread _t = ChatThread(widget.chatId, ref.read(repoProvider), ref.read(chatSocketProvider));
   final _input = TextEditingController();
+  final _focus = FocusNode();
   final _scroll = ScrollController();
   String? _blockedReason;
   List<RentalInfo> _rentals = const [];
@@ -196,20 +197,21 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
       ..removeListener(_changed)
       ..dispose();
     _input.dispose();
+    _focus.dispose();
     _scroll.dispose();
     ref.invalidate(chatsProvider);
     super.dispose();
   }
 
-  Future<void> _send([String? quick]) async {
-    final text = (quick ?? _input.text).trim();
-    if (text.isEmpty || _blockedReason != null && quick == null) return;
+  Future<void> _send() async {
+    final text = _input.text.trim();
+    if (text.isEmpty || _blockedReason != null) return;
     if (looksLikeMobile(text)) return setState(() => _blockedReason = L.of(context).chatNumberBlocked);
-    if (quick == null) _input.clear();
+    _input.clear();
     final err = await _t.send(text);
     if (err != null && mounted) {
       // Put the text back so nothing typed is lost.
-      if (quick == null) _input.text = text;
+      _input.text = text;
       toast(context, err);
     }
     if (_scroll.hasClients) unawaited(_scroll.animateTo(0, duration: M.normal, curve: M.curve));
@@ -339,7 +341,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
         ),
       );
     }
-    final quick = c.role == 'seeker' ? [l.chatAsk1, l.chatAsk2, l.chatAsk3] : [l.chatOwner1, l.chatOwner2, l.chatOwner3];
+    // Lines set by the admin (Settings → Chat quick replies), built-in ones if none.
+    final qr = ref.watch(settingsProvider).value?.quickReplies ?? const {};
+    final fromServer = qr['${c.role}${ref.watch(hindiProvider) ? 'Hi' : ''}'] ?? const <String>[];
+    final quick = fromServer.isNotEmpty ? fromServer : (c.role == 'seeker' ? [l.chatAsk1, l.chatAsk2, l.chatAsk3] : [l.chatOwner1, l.chatOwner2, l.chatOwner3]);
     final canSend = _input.text.trim().isNotEmpty && _blockedReason == null;
     return SafeArea(
       top: false,
@@ -370,9 +375,15 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                 scrollDirection: Axis.horizontal,
                 itemCount: quick.length,
                 separatorBuilder: (_, _) => const SizedBox(width: S.s2),
-                itemBuilder: (_, i) => Pressable(
-                  onTap: () => _send(quick[i]),
-                  child: ActionChip(label: Text(quick[i]), onPressed: withTick(() => _send(quick[i]))),
+                // Fills the box so it can be changed before sending.
+                itemBuilder: (_, i) => ActionChip(
+                  label: Text(quick[i]),
+                  onPressed: withTick(() {
+                    _input
+                      ..text = quick[i]
+                      ..selection = TextSelection.collapsed(offset: quick[i].length);
+                    _focus.requestFocus();
+                  }),
                 ),
               ),
             ),
@@ -381,6 +392,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
             Expanded(
               child: TextField(
                 controller: _input,
+                focusNode: _focus,
                 minLines: 1,
                 maxLines: 5,
                 maxLength: 1000,

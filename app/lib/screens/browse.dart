@@ -18,7 +18,8 @@ import '../theme/tokens.dart';
 import '../chat/chat_data.dart';
 import '../widgets/banners.dart';
 import '../widgets/common.dart';
-import 'rentals.dart' show BookedDates, RatingLine;
+import 'discover.dart';
+import 'rentals.dart' show BookedDates, RatingLine, ReturnsDueCard, returnsDueProvider;
 import '../widgets/motion.dart';
 import '../widgets/item_card.dart';
 import '../widgets/sign_in_sheet.dart';
@@ -97,6 +98,8 @@ class _HomeState extends ConsumerState<HomeScreen> {
       ref.read(savedIdsProvider.notifier).seed(p.items);
       ref.invalidate(featuredProvider(city));
       ref.invalidate(bannersProvider(city));
+      ref.invalidate(recentlyViewedProvider);
+      ref.invalidate(returnsDueProvider);
       setState(() {
         _items
           ..clear()
@@ -256,6 +259,8 @@ class _HomeState extends ConsumerState<HomeScreen> {
                     data: (list) => _CategoryGrid(list),
                   ),
                 ),
+                const SliverToBoxAdapter(child: ReturnsDueCard()),
+                const SliverToBoxAdapter(child: RecentlyViewedRow()),
                 SliverToBoxAdapter(
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(S.screen, S.s4, S.screen, 0),
@@ -471,6 +476,11 @@ class _SearchState extends ConsumerState<SearchScreen> {
     } catch (_) {}
   }
 
+  /// Alerts need a word or a category; a whole city is too wide.
+  bool get _canAlert => _q.text.trim().length >= 2 || _f.category != null;
+
+  Future<void> _alert() => showAlertSheet(context, ref, query: _q.text, categoryId: _f.category, max: _f.max, period: _f.period, verified: _f.verified);
+
   void _typed(String _) {
     _debounce?.cancel();
     _debounce = Timer(const Duration(milliseconds: 300), _search);
@@ -608,6 +618,7 @@ class _SearchState extends ConsumerState<SearchScreen> {
                                 ? context.push('/request?text=${Uri.encodeComponent(_q.text.trim())}&category=${_f.category ?? ''}')
                                 : showSignInSheet(context, returnTo: '/request'),
                           ),
+                          if (_canAlert) Padding(padding: const EdgeInsets.symmetric(horizontal: S.screen), child: AlertStrip(empty: true, onTap: _alert)),
                         ])
                       : NotificationListener<ScrollNotification>(
                           onNotification: (n) {
@@ -616,9 +627,9 @@ class _SearchState extends ConsumerState<SearchScreen> {
                           },
                           child: ListView.separated(
                             padding: const EdgeInsets.fromLTRB(S.screen, 0, S.screen, S.s6),
-                            itemCount: _items.length,
+                            itemCount: _items.length + (_canAlert && _next == null ? 1 : 0),
                             separatorBuilder: (_, _) => const SizedBox(height: S.s3),
-                            itemBuilder: (_, i) => ItemCard(_items[i], index: i),
+                            itemBuilder: (_, i) => i == _items.length ? AlertStrip(onTap: _alert) : ItemCard(_items[i], index: i),
                           ),
                         ),
         ),
@@ -706,7 +717,7 @@ class ItemScreen extends ConsumerWidget {
       error: (e, _) => Scaffold(
         appBar: AppBar(),
         body: e is ApiException && e.kind == ApiErrorKind.notFound
-            ? EmptyState(icon: PhosphorIconsRegular.package, text: l.noLongerAvailable)
+            ? ListView(children: [EmptyState(icon: PhosphorIconsRegular.package, text: l.noLongerAvailable), SimilarRow(listingId: id)])
             : ErrorRetry(error: e, onRetry: () => ref.invalidate(listingProvider(id))),
       ),
       data: (d) => _ItemBody(d),
@@ -723,6 +734,13 @@ class _ItemBody extends ConsumerStatefulWidget {
 
 class _ItemBodyState extends ConsumerState<_ItemBody> {
   int _page = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    if (!widget.d.isOwner) unawaited(rememberViewed(ref, widget.d.id));
+  }
+
   bool _contacting = false;
 
   bool _openingChat = false;
@@ -865,7 +883,7 @@ class _ItemBodyState extends ConsumerState<_ItemBody> {
                   itemCount: d.images.length,
                   onPageChanged: (i) => setState(() => _page = i),
                   itemBuilder: (_, i) => GestureDetector(
-                    onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => _Zoom(d.images, i))),
+                    onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => PhotoZoom(d.images, i))),
                     child: i == 0 ? Hero(tag: 'photo-${d.id}', child: Photo(d.images[i], radius: 0, ratio: 1)) : Photo(d.images[i], radius: 0, ratio: 1),
                   ),
                 ),
@@ -1050,11 +1068,14 @@ class _ItemBodyState extends ConsumerState<_ItemBody> {
                   ]),
                   const SizedBox(height: 2),
                   RatingLine(avg: d.ownerRating, count: d.ownerRatingCount, onTap: () => context.push('/reviews/${d.ownerId}')),
+                  if (d.ownerReply != null && !d.isOwner) Padding(padding: const EdgeInsets.only(top: 2), child: ReplyLine(d.ownerReply)),
                 ]),
               ),
               const Icon(PhosphorIconsRegular.caretRight, size: 18, color: C.ink2),
             ]),
           ),
+          if (!d.isOwner) ...[const SizedBox(height: S.s5), SimilarRow(listingId: d.id, inset: true)],
+          const SizedBox(height: S.s4),
         ]),
       ),
     ]);
@@ -1136,22 +1157,6 @@ class _Fact extends StatelessWidget {
           SizedBox(width: 96, child: Text(label, style: T.secondary)),
           Expanded(child: Text(value, style: T.body15)),
         ]),
-      );
-}
-
-class _Zoom extends StatelessWidget {
-  const _Zoom(this.images, this.start);
-  final List<String> images;
-  final int start;
-  @override
-  Widget build(BuildContext context) => Scaffold(
-        backgroundColor: C.ink,
-        appBar: AppBar(backgroundColor: C.ink, foregroundColor: C.surface, shape: const Border()),
-        body: PageView.builder(
-          controller: PageController(initialPage: start),
-          itemCount: images.length,
-          itemBuilder: (_, i) => InteractiveViewer(maxScale: 4, child: Center(child: Photo(images[i], radius: 0))),
-        ),
       );
 }
 

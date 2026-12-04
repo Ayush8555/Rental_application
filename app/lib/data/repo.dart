@@ -86,6 +86,19 @@ class Repo {
       api.post('/reports', {'listingId': ?listingId, 'userId': ?userId, 'reason': reason, if (note != null && note.isNotEmpty) 'note': note});
   Future<void> block(String userId) => api.post('/blocks/$userId');
 
+  // ---------------------------------------------------------------- recently viewed, similar, alerts
+  List<ListingCard> _cards(Json r) => (r['items'] as List).map((e) => ListingCard.fromJson(e as Json)).toList();
+  Future<List<ListingCard>> recentlyViewed() async => _cards(await api.get('/me/recently-viewed'));
+  Future<void> clearRecentlyViewed() => api.delete('/me/recently-viewed');
+  /// Guests: the ids kept on the phone, turned into live cards by the server.
+  Future<List<ListingCard>> cards(List<String> ids) async => ids.isEmpty ? const [] : _cards(await api.get('/listings/cards', query: {'ids': ids.take(20).join(',')}));
+  Future<List<ListingCard>> similar(String listingId) async => _cards(await api.get('/listings/$listingId/similar'));
+  Future<int> depositSuggestion({int? rentDay, int? rentWeek, int? rentMonth}) async =>
+      ((await api.get('/listings/deposit-suggestion', query: {'rentDay': ?rentDay, 'rentWeek': ?rentWeek, 'rentMonth': ?rentMonth}))['depositPaise'] as num).toInt();
+  Future<SearchAlert> createAlert(Json body) async => SearchAlert.fromJson(await api.post('/alerts', body));
+  Future<List<SearchAlert>> myAlerts() async => ((await api.get('/alerts/mine', query: {'limit': 50}))['items'] as List).map((e) => SearchAlert.fromJson(e as Json)).toList();
+  Future<void> deleteAlert(String id) => api.delete('/alerts/$id');
+
   // ---------------------------------------------------------------- requests
   Future<Json> postRequest(Json body) => api.post('/requests', body);
   Future<List<Json>> myRequests() async => ((await api.get('/requests/mine'))['items'] as List).cast<Json>();

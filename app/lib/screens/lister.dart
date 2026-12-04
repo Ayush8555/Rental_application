@@ -57,6 +57,9 @@ class _EditItemState extends ConsumerState<EditItemScreen> {
   late final List<_PhotoSlot> _photos = [for (final i in e?.images ?? const <({String id, String url})>[]) _PhotoSlot.remote(i.id, i.url)];
   bool _dirty = false, _saving = false;
   String? _error;
+  /// Deposit the server suggests for the rent typed so far (paise).
+  int? _suggested;
+  Timer? _suggestTimer;
 
   static String _r(int? p) => p == null ? '' : '${p ~/ 100}';
 
@@ -66,6 +69,28 @@ class _EditItemState extends ConsumerState<EditItemScreen> {
     for (final c in [_title, _desc, _day, _week, _month, _deposit, _whatsapp]) {
       c.addListener(() => _dirty = true);
     }
+    for (final c in [_day, _week, _month]) {
+      c.addListener(_rentChanged);
+    }
+    _rentChanged();
+  }
+
+  @override
+  void dispose() {
+    _suggestTimer?.cancel();
+    super.dispose();
+  }
+
+  void _rentChanged() {
+    _suggestTimer?.cancel();
+    _suggestTimer = Timer(const Duration(milliseconds: 500), () async {
+      final day = _rupees(_day), week = _rupees(_week), month = _rupees(_month);
+      if (day == null && week == null && month == null) return;
+      try {
+        final p = await ref.read(repoProvider).depositSuggestion(rentDay: day, rentWeek: week, rentMonth: month);
+        if (mounted) setState(() => _suggested = p);
+      } catch (_) {}
+    });
   }
 
   Future<void> _addPhoto(ImageSource src) async {
@@ -116,7 +141,8 @@ class _EditItemState extends ConsumerState<EditItemScreen> {
       'rentDay': _rupees(_day),
       'rentWeek': _rupees(_week),
       'rentMonth': _rupees(_month),
-      'deposit': _rupees(_deposit),
+      // Required: a refundable deposit protects the lister (Terms, section 5).
+      'deposit': ?_rupees(_deposit),
       'condition': _condition,
       'imageIds': images,
       'extra': {for (final x in _extra.entries) if (x.value.text.trim().isNotEmpty) x.key: num.tryParse(x.value.text.trim()) ?? x.value.text.trim()},
@@ -278,8 +304,37 @@ class _EditItemState extends ConsumerState<EditItemScreen> {
             Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Expanded(child: TextFormField(controller: _month, keyboardType: TextInputType.number, inputFormatters: digits, decoration: InputDecoration(labelText: l.rentPerMonth), validator: _priceCheck)),
               const SizedBox(width: S.s3),
-              Expanded(child: TextFormField(controller: _deposit, keyboardType: TextInputType.number, inputFormatters: digits, decoration: InputDecoration(labelText: l.depositOptional), validator: _priceCheck)),
+              Expanded(
+                child: TextFormField(
+                  controller: _deposit,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: digits,
+                  decoration: InputDecoration(labelText: l.depositRequired),
+                  validator: (v) => (int.tryParse(v ?? '') ?? 0) < 100 ? l.depositMin : _priceCheck(v),
+                ),
+              ),
             ]),
+            const SizedBox(height: S.s2),
+            Container(
+              padding: const EdgeInsets.all(S.s3),
+              decoration: BoxDecoration(color: C.primarySoft, borderRadius: BorderRadius.circular(R.input)),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Icon(PhosphorIconsRegular.shieldCheck, size: 18, color: C.primary),
+                const SizedBox(width: S.s2),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(l.depositExplain, style: T.label.copyWith(color: C.ink)),
+                    if (_suggested != null && _deposit.text.isEmpty) ...[
+                      const SizedBox(height: S.s1),
+                      GestureDetector(
+                        onTap: () => setState(() => _deposit.text = '${_suggested! ~/ 100}'),
+                        child: Text(l.depositSuggest(rupees(_suggested!)), style: T.label.copyWith(color: C.primary, fontWeight: FontWeight.w700, decoration: TextDecoration.underline)),
+                      ),
+                    ],
+                  ]),
+                ),
+              ]),
+            ),
             gap,
             Text(l.condition, style: T.label),
             const SizedBox(height: S.s1),

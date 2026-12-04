@@ -15,6 +15,7 @@ import '../core/format.dart';
 import '../data/models.dart';
 import '../l10n/app_localizations.dart';
 import '../state/app_state.dart';
+import 'discover.dart' show ReplyLine;
 import '../theme/tokens.dart';
 import '../widgets/celebrate.dart';
 import '../widgets/common.dart';
@@ -166,6 +167,7 @@ class ProfileScreen extends ConsumerWidget {
             ...common,
             row(PhosphorIconsRegular.chatCircleDots, l.chatsTitle, () => context.push('/chats')),
             row(PhosphorIconsRegular.calendarBlank, l.myRentals, () => context.push('/rentals')),
+            row(PhosphorIconsRegular.bellSimple, l.alertsTitle, () => context.push('/alerts')),
             row(PhosphorIconsRegular.bell, l.notificationsTitle, () => context.push('/notifications')),
             if (me.isLister) row(PhosphorIconsRegular.identificationCard, l.getVerified, () => context.push('/id-verify'), value: me.idVerified ? l.verified : null, valueColor: me.idVerified ? C.primary : null),
             if (me.isLister) row(PhosphorIconsRegular.storefront, l.myShop, () => context.push('/my-shop')),
@@ -226,6 +228,10 @@ class NotificationsScreen extends ConsumerWidget {
         'CITY_OPENED' => PhosphorIconsRegular.mapPin,
         'BOOST_STARTED' => PhosphorIconsRegular.rocketLaunch,
         'REFERRAL_REWARD' => PhosphorIconsRegular.gift,
+        'ALERT_MATCH' => PhosphorIconsRegular.bellSimple,
+        'RENTAL_CHECK_PROBLEM' || 'RENTAL_ISSUE_RAISED' => PhosphorIconsRegular.shieldWarning,
+        'RENTAL_ISSUE_RESOLVED' => PhosphorIconsRegular.shieldCheck,
+        'REMIND_RETURN' || 'REMIND_RETURN_EVE' || 'REMIND_LATE' => PhosphorIconsRegular.clock,
         _ => PhosphorIconsRegular.bell,
       };
 
@@ -239,7 +245,12 @@ class NotificationsScreen extends ConsumerWidget {
                 ? '/request-reply/${d['requestId']}'
                 : n.type.startsWith('PLAN')
                     ? '/plans'
-                    : null;
+                    // Rental reminders and problems open the chat the rental lives in.
+                    : d['chatId'] != null
+                        ? '/chat/${d['chatId']}'
+                        : d['rentalId'] != null
+                            ? '/rentals'
+                            : null;
     if (path != null) unawaited(context.push(path));
   }
 
@@ -886,6 +897,7 @@ class ShopScreen extends ConsumerWidget {
                   if (d['verified'] == true) ...[const SizedBox(width: S.s1), const Icon(PhosphorIconsFill.sealCheck, color: C.primary, size: 18)],
                 ]),
                 Text('${(d['area'] as Json)['name']} · ${d['timings']}', style: T.secondary),
+                if (d['reply'] != null) Padding(padding: const EdgeInsets.only(top: 2), child: ReplyLine(ReplyBadge.from(d['reply']))),
               ]),
             ),
           ]),

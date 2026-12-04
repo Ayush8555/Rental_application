@@ -35,18 +35,39 @@ class RentalInfo {
         returnNote = j['returnNote'] as String?,
         handoverPhotos = (j['handoverPhotos'] as List).cast<String>(),
         returnPhotos = (j['returnPhotos'] as List).cast<String>(),
+        handedAt = _at(j['handedAt']),
+        returnedAt = _at(j['returnedAt']),
+        seekerCheck = j['seekerCheck'] as String?,
+        seekerCheckAt = _at(j['seekerCheckAt']),
+        seekerNote = j['seekerNote'] as String?,
+        seekerPhotos = ((j['seekerPhotos'] as List?) ?? const []).cast<String>(),
+        returnCondition = j['returnCondition'] as String?,
+        depositReturned = j['depositReturned'] as bool?,
+        photosRemoved = j['photosRemoved'] == true,
+        issues = ((j['issues'] as List?) ?? const []).cast<Json>(),
+        reportKinds = (((j['can'] as Json)['report'] as List?) ?? const []).cast<String>(),
         myRating = (j['myReview'] as Json?)?['rating'] as int?,
         theirRating = (j['theirReview'] as Json?)?['rating'] as int?,
         can = (j['can'] as Json).map((k, v) => MapEntry(k, v == true));
   final String id, role, listingId, listingTitle, otherName, status;
-  final String? chatId, note, handoverNote, returnNote;
+  final String? chatId, note, handoverNote, returnNote, seekerCheck, seekerNote, returnCondition;
   final DateTime start, end;
+  final DateTime? handedAt, returnedAt, seekerCheckAt;
   final int days, rentPaise, depositPaise;
-  final List<String> handoverPhotos, returnPhotos;
+  final List<String> handoverPhotos, returnPhotos, seekerPhotos;
+  final bool? depositReturned;
+  final bool photosRemoved;
+  final List<Json> issues;
+  /// Problems this person can still raise (DAMAGE, NOT_RETURNED, NOT_AS_SHOWN, DEPOSIT_NOT_RETURNED).
+  final List<String> reportKinds;
   final int? myRating, theirRating;
   final Map<String, bool> can;
+  bool get isOwner => role == 'owner';
   bool get open => status == 'PROPOSED' || status == 'CONFIRMED' || status == 'ACTIVE' || (status == 'RETURNED' && can['review'] == true);
 }
+
+DateTime? _at(Object? v) => v == null ? null : DateTime.parse(v as String).toLocal();
+String _when(BuildContext c, DateTime d) => DateFormat('d MMM, h:mm a', Localizations.localeOf(c).languageCode).format(d);
 
 String _ymd(DateTime d) => '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 String _short(BuildContext c, DateTime d) => DateFormat('d MMM', Localizations.localeOf(c).languageCode).format(d);
@@ -175,11 +196,14 @@ class _RentalCardState extends ConsumerState<RentalCard> {
                 Text(l.rentRentLine(rupees(r.rentPaise), rupees(r.depositPaise)), style: T.secondary),
               ]),
             ),
-            if (r.can['cancel'] == true)
+            if (r.can['cancel'] == true || r.reportKinds.isNotEmpty)
               PopupMenuButton<String>(
                 tooltip: l.more,
-                onSelected: (_) => _do('cancel'),
-                itemBuilder: (_) => [PopupMenuItem(value: 'cancel', child: Text(l.rentCancel, style: const TextStyle(color: C.danger)))],
+                onSelected: (v) => v == 'cancel' ? _do('cancel') : showIssueSheet(context, ref, r).then((ok) => ok ? widget.onChanged() : null),
+                itemBuilder: (_) => [
+                  if (r.reportKinds.isNotEmpty) PopupMenuItem(value: 'report', child: Text(l.issueReport)),
+                  if (r.can['cancel'] == true) PopupMenuItem(value: 'cancel', child: Text(l.rentCancel, style: const TextStyle(color: C.danger))),
+                ],
               ),
           ]),
           const SizedBox(height: S.s2),
@@ -189,8 +213,27 @@ class _RentalCardState extends ConsumerState<RentalCard> {
             child: Text(label, style: T.label.copyWith(color: fg, fontWeight: FontWeight.w600)),
           ),
           if (r.note != null) Padding(padding: const EdgeInsets.only(top: S.s2), child: Text(r.note!, style: T.secondary)),
-          if (r.handoverPhotos.isNotEmpty || r.handoverNote != null) _Proof(l.rentHandedNote, r.handoverNote, r.handoverPhotos),
-          if (r.returnPhotos.isNotEmpty || r.returnNote != null) _Proof(l.rentReturnedNote, r.returnNote, r.returnPhotos),
+          if (r.handedAt != null) _Proof(l.rentHandedNote, r.handoverNote, r.handoverPhotos, at: r.handedAt),
+          if (r.can['check'] == true) _CheckPrompt(r, onChanged: widget.onChanged),
+          if (r.seekerCheck != null)
+            _Proof(
+              r.seekerCheck == 'OK' ? (r.isOwner ? l.checkTheyOk(r.otherName) : l.checkYouOk) : (r.isOwner ? l.checkTheyProblem(r.otherName) : l.checkYouProblem),
+              r.seekerNote,
+              r.seekerPhotos,
+              at: r.seekerCheckAt,
+              warn: r.seekerCheck == 'PROBLEM',
+            ),
+          if (r.returnedAt != null)
+            _Proof(
+              '${l.rentReturnedNote} · ${switch (r.returnCondition) { 'DAMAGE' => l.condDamage, 'MISSING' => l.condMissing, _ => l.condOk }}',
+              r.returnNote,
+              r.returnPhotos,
+              at: r.returnedAt,
+              warn: r.returnCondition != null && r.returnCondition != 'OK',
+              extra: r.depositPaise > 0 && r.depositReturned != null ? (r.depositReturned! ? l.depositBack(rupees(r.depositPaise)) : l.depositKept(rupees(r.depositPaise))) : null,
+            ),
+          if (r.photosRemoved) Padding(padding: const EdgeInsets.only(top: S.s2), child: Text(l.photosRemoved, style: T.label)),
+          for (final i in r.issues) _IssueLine(i, otherName: r.otherName),
           if (r.myRating != null || r.theirRating != null)
             Padding(
               padding: const EdgeInsets.only(top: S.s2),
@@ -210,23 +253,169 @@ class _RentalCardState extends ConsumerState<RentalCard> {
 }
 
 class _Proof extends StatelessWidget {
-  const _Proof(this.title, this.note, this.photos);
+  const _Proof(this.title, this.note, this.photos, {this.at, this.warn = false, this.extra});
   final String title;
-  final String? note;
+  final String? note, extra;
   final List<String> photos;
+  final DateTime? at;
+  final bool warn;
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(top: S.s2),
+        padding: const EdgeInsets.only(top: S.s3),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(title, style: T.label.copyWith(fontWeight: FontWeight.w600)),
-          if (note != null) Text(note!, style: T.secondary),
+          Row(children: [
+            if (warn) const Padding(padding: EdgeInsets.only(right: S.s1), child: Icon(PhosphorIconsRegular.warningCircle, size: 15, color: C.danger)),
+            Expanded(child: Text(title, style: T.label.copyWith(fontWeight: FontWeight.w600, color: warn ? C.danger : C.ink))),
+            if (at != null) Text(_when(context, at!), style: T.label),
+          ]),
+          if (note != null) Padding(padding: const EdgeInsets.only(top: 2), child: Text(note!, style: T.secondary)),
+          if (extra != null) Padding(padding: const EdgeInsets.only(top: 2), child: Text(extra!, style: T.label)),
           if (photos.isNotEmpty)
             Padding(
-              padding: const EdgeInsets.only(top: S.s1),
-              child: Row(children: [for (final p in photos) Padding(padding: const EdgeInsets.only(right: S.s2), child: SizedBox(width: 56, child: Photo(p, ratio: 1)))]),
+              padding: const EdgeInsets.only(top: S.s1 + 2),
+              child: Row(children: [
+                for (final (i, p) in photos.indexed)
+                  Padding(
+                    padding: const EdgeInsets.only(right: S.s2),
+                    child: GestureDetector(
+                      onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(fullscreenDialog: true, builder: (_) => PhotoZoom(photos, i))),
+                      child: SizedBox(width: 56, child: Photo(p, ratio: 1)),
+                    ),
+                  ),
+              ]),
             ),
         ]),
       );
+}
+
+/// Shown to the renter for 48 hours after handover.
+class _CheckPrompt extends ConsumerStatefulWidget {
+  const _CheckPrompt(this.r, {required this.onChanged});
+  final RentalInfo r;
+  final VoidCallback onChanged;
+  @override
+  ConsumerState<_CheckPrompt> createState() => _CheckPromptState();
+}
+
+class _CheckPromptState extends ConsumerState<_CheckPrompt> {
+  bool _busy = false;
+  Future<void> _ok() async {
+    final l = L.of(context);
+    setState(() => _busy = true);
+    try {
+      await ref.read(repoProvider).rentalAction(widget.r.id, 'received', {'ok': true});
+      if (mounted) toast(context, l.checkThanks);
+      widget.onChanged();
+    } catch (e) {
+      if (mounted) toast(context, errorText(l, e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    return Container(
+      margin: const EdgeInsets.only(top: S.s3),
+      padding: const EdgeInsets.all(S.s3),
+      decoration: BoxDecoration(color: C.primarySoft, borderRadius: BorderRadius.circular(R.input)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(l.checkTitle, style: T.strong),
+        const SizedBox(height: 2),
+        Text(l.checkBody(widget.r.otherName), style: T.secondary),
+        const SizedBox(height: S.s3),
+        Row(children: [
+          Expanded(child: Btn(l.checkOk, dense: true, loading: _busy, icon: PhosphorIconsRegular.check, onPressed: _ok)),
+          const SizedBox(width: S.s2),
+          Expanded(
+            child: Btn(l.checkProblem, dense: true, kind: BtnKind.secondary, onPressed: _busy ? null : () => showCheckSheet(context, ref, widget.r).then((ok) => ok ? widget.onChanged() : null)),
+          ),
+        ]),
+      ]),
+    );
+  }
+}
+
+String issueKindLabel(L l, String kind) => switch (kind) {
+      'DAMAGE' => l.issueDAMAGE,
+      'NOT_RETURNED' => l.issueNOT_RETURNED,
+      'NOT_AS_SHOWN' => l.issueNOT_AS_SHOWN,
+      _ => l.issueDEPOSIT_NOT_RETURNED,
+    };
+
+class _IssueLine extends StatelessWidget {
+  const _IssueLine(this.i, {required this.otherName});
+  final Json i;
+  final String otherName;
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    final open = i['status'] == 'OPEN';
+    final kind = issueKindLabel(l, i['kind'] as String);
+    return Container(
+      margin: const EdgeInsets.only(top: S.s2),
+      padding: const EdgeInsets.symmetric(horizontal: S.s3, vertical: S.s2),
+      decoration: BoxDecoration(color: open ? C.warningSoft : C.neutralSoft, borderRadius: BorderRadius.circular(R.input)),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Icon(open ? PhosphorIconsRegular.shieldWarning : PhosphorIconsRegular.shieldCheck, size: 18, color: open ? C.warning : C.success),
+        const SizedBox(width: S.s2),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(i['mine'] == true ? l.issueYou(kind) : l.issueThem(otherName, kind), style: T.label.copyWith(color: C.ink, fontWeight: FontWeight.w600)),
+            Text(open ? l.issueOpen : l.issueSorted(i['adminNote'] as String? ?? ''), style: T.label),
+          ]),
+        ),
+      ]),
+    );
+  }
+}
+
+/// Camera tiles: taken photos with a remove button, and an add tile until [max].
+class _PhotoRow extends StatelessWidget {
+  const _PhotoRow({required this.photos, required this.onAdd, required this.onRemove});
+  final List<Uint8List> photos;
+  final VoidCallback onAdd;
+  final ValueChanged<int> onRemove;
+  static const max = 4;
+  @override
+  Widget build(BuildContext context) => Wrap(spacing: S.s2, runSpacing: S.s2, children: [
+        for (final (i, p) in photos.indexed)
+          Stack(clipBehavior: Clip.none, children: [
+            ClipRRect(borderRadius: BorderRadius.circular(R.input), child: Image.memory(p, width: 72, height: 72, fit: BoxFit.cover)),
+            Positioned(
+              right: -6,
+              top: -6,
+              child: IconButton.filled(
+                iconSize: 14,
+                constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
+                style: IconButton.styleFrom(backgroundColor: C.ink),
+                onPressed: () => onRemove(i),
+                icon: const Icon(PhosphorIconsBold.x, color: C.surface),
+              ),
+            ),
+          ]),
+        if (photos.length < max)
+          Pressable(
+            onTap: onAdd,
+            child: Container(
+              width: 72,
+              height: 72,
+              decoration: BoxDecoration(color: C.primarySoft, borderRadius: BorderRadius.circular(R.input), border: Border.all(color: C.primary.withValues(alpha: 0.3))),
+              child: const Icon(PhosphorIconsRegular.camera, color: C.primary),
+            ),
+          ),
+      ]);
+}
+
+Future<Uint8List?> _shoot() async {
+  final x = await ImagePicker().pickImage(source: ImageSource.camera, maxWidth: 1600, imageQuality: 85);
+  return x?.readAsBytes();
+}
+
+Future<List<String>> _uploadAll(WidgetRef ref, List<Uint8List> photos) async {
+  final repo = ref.read(repoProvider);
+  return [for (final p in photos) await repo.upload('handover', p, 'image/jpeg')];
 }
 
 // ---------------------------------------------------------------- sheets
@@ -318,11 +507,15 @@ class _ProposeSheetState extends ConsumerState<_ProposeSheet> {
   }
 }
 
-/// Handover (returned = false) or return (returned = true): note and up to 4 photos.
+/// Handover (returned = false) or return (returned = true).
+/// Handover needs at least 2 photos. Return asks how it came back and,
+/// when there was a deposit, whether it was given back.
 Future<bool> showStepSheet(BuildContext context, WidgetRef ref, RentalInfo r, {required bool returned}) async {
   final ok = await showModalBottomSheet<bool>(context: context, isScrollControlled: true, builder: (_) => _StepSheet(r: r, returned: returned));
   return ok == true;
 }
+
+const _minHandoverPhotos = 2;
 
 class _StepSheet extends ConsumerStatefulWidget {
   const _StepSheet({required this.r, required this.returned});
@@ -334,15 +527,27 @@ class _StepSheet extends ConsumerStatefulWidget {
 
 class _StepSheetState extends ConsumerState<_StepSheet> {
   final _note = TextEditingController();
-  final _photos = <({Uint8List bytes, String? id})>[];
+  final _photos = <Uint8List>[];
+  String _condition = 'OK';
+  bool? _depositBack;
   bool _busy = false;
   String? _error;
 
+  bool get _needsDeposit => widget.returned && widget.r.depositPaise > 0;
+  bool get _problem => widget.returned && _condition != 'OK';
+
+  /// What is still missing, in the order the person should fix it; null when ready.
+  String? _missing(L l) {
+    if (!widget.returned && _photos.length < _minHandoverPhotos) return l.rentPhotosMin(_minHandoverPhotos);
+    if (_problem && _photos.isEmpty) return l.returnPhotoNeeded;
+    if (_problem && _note.text.trim().isEmpty) return l.returnNoteNeeded;
+    if (_needsDeposit && _depositBack == null) return l.depositAnswerNeeded;
+    return null;
+  }
+
   Future<void> _add() async {
-    final x = await ImagePicker().pickImage(source: ImageSource.camera, maxWidth: 1600, imageQuality: 85);
-    if (x == null) return;
-    final bytes = await x.readAsBytes();
-    setState(() => _photos.add((bytes: bytes, id: null)));
+    final b = await _shoot();
+    if (b != null) setState(() => _photos.add(b));
   }
 
   Future<void> _save() async {
@@ -352,12 +557,14 @@ class _StepSheetState extends ConsumerState<_StepSheet> {
       _error = null;
     });
     try {
-      final repo = ref.read(repoProvider);
-      final ids = <String>[];
-      for (final p in _photos) {
-        ids.add(p.id ?? await repo.upload('handover', p.bytes, 'image/jpeg'));
-      }
-      await repo.rentalAction(widget.r.id, widget.returned ? 'return' : 'handover', {'photoIds': ids, if (_note.text.trim().isNotEmpty) 'note': _note.text.trim()});
+      final ids = await _uploadAll(ref, _photos);
+      final note = _note.text.trim();
+      await ref.read(repoProvider).rentalAction(widget.r.id, widget.returned ? 'return' : 'handover', {
+        'photoIds': ids,
+        if (note.isNotEmpty) 'note': note,
+        if (widget.returned) 'condition': _condition,
+        if (_needsDeposit) 'depositReturned': _depositBack,
+      });
       if (mounted) Navigator.pop(context, true);
     } catch (e) {
       setState(() => _error = errorText(l, e));
@@ -369,52 +576,163 @@ class _StepSheetState extends ConsumerState<_StepSheet> {
   @override
   Widget build(BuildContext context) {
     final l = L.of(context);
+    final missing = _missing(l);
     return Padding(
       padding: EdgeInsets.fromLTRB(S.screen, 0, S.screen, MediaQuery.viewInsetsOf(context).bottom + S.screen),
       child: SingleChildScrollView(
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(widget.returned ? l.rentReturnTitle : l.rentHandoverTitle, style: T.h2),
           const SizedBox(height: S.s1),
-          Text(l.rentPhotosHelp(widget.r.otherName), style: T.secondary),
-          const SizedBox(height: S.s3),
-          Text(l.rentPhotos, style: T.label.copyWith(fontWeight: FontWeight.w600)),
-          const SizedBox(height: S.s2),
-          Wrap(spacing: S.s2, runSpacing: S.s2, children: [
-            for (final (i, p) in _photos.indexed)
-              Stack(clipBehavior: Clip.none, children: [
-                ClipRRect(borderRadius: BorderRadius.circular(R.input), child: Image.memory(p.bytes, width: 72, height: 72, fit: BoxFit.cover)),
-                Positioned(
-                  right: -6,
-                  top: -6,
-                  child: IconButton.filled(
-                    iconSize: 14,
-                    constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
-                    style: IconButton.styleFrom(backgroundColor: C.ink),
-                    onPressed: () => setState(() => _photos.removeAt(i)),
-                    icon: const Icon(PhosphorIconsBold.x, color: C.surface),
-                  ),
-                ),
-              ]),
-            if (_photos.length < 4)
-              Pressable(
-                onTap: _add,
-                child: InkWell(
-                  onTap: _add,
-                  borderRadius: BorderRadius.circular(R.input),
-                  child: Container(
-                    width: 72,
-                    height: 72,
-                    decoration: BoxDecoration(color: C.primarySoft, borderRadius: BorderRadius.circular(R.input), border: Border.all(color: C.primary.withValues(alpha: 0.3))),
-                    child: const Icon(PhosphorIconsRegular.camera, color: C.primary),
-                  ),
-                ),
-              ),
+          Text(widget.returned ? l.returnHelp(widget.r.otherName) : l.handoverHelp(widget.r.otherName), style: T.secondary),
+          if (widget.returned) ...[
+            const SizedBox(height: S.s4),
+            Text(l.returnHow, style: T.label.copyWith(fontWeight: FontWeight.w600, color: C.ink)),
+            const SizedBox(height: S.s2),
+            Wrap(spacing: S.s2, runSpacing: S.s2, children: [
+              for (final (v, t) in [('OK', l.condOk), ('DAMAGE', l.condDamage), ('MISSING', l.condMissing)])
+                ChoiceChip(label: Text(t), selected: _condition == v, onSelected: (_) => setState(() => _condition = v)),
+            ]),
+            if (_problem) Padding(padding: const EdgeInsets.only(top: S.s2), child: Text(l.returnProblemHelp(widget.r.otherName), style: T.label.copyWith(color: C.warning))),
+          ],
+          const SizedBox(height: S.s4),
+          Row(children: [
+            Expanded(child: Text(l.rentPhotos, style: T.label.copyWith(fontWeight: FontWeight.w600, color: C.ink))),
+            Text(widget.returned ? l.photoCount(_photos.length) : l.photoCountMin(_photos.length, _minHandoverPhotos), style: T.label),
           ]),
+          const SizedBox(height: S.s2),
+          _PhotoRow(photos: _photos, onAdd: _add, onRemove: (i) => setState(() => _photos.removeAt(i))),
           const SizedBox(height: S.s3),
-          TextField(controller: _note, maxLength: 300, maxLines: 2, decoration: InputDecoration(labelText: l.rentNote, hintText: l.rentConditionHint, counterText: '')),
+          TextField(
+            controller: _note,
+            maxLength: 300,
+            maxLines: 2,
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(labelText: _problem ? l.returnWhatWrong : l.rentNote, hintText: _problem ? l.returnWhatWrongHint : l.rentConditionHint, counterText: ''),
+          ),
+          if (_needsDeposit) ...[
+            const SizedBox(height: S.s2),
+            Text(l.depositQ(rupees(widget.r.depositPaise)), style: T.label.copyWith(fontWeight: FontWeight.w600, color: C.ink)),
+            const SizedBox(height: S.s2),
+            Wrap(spacing: S.s2, children: [
+              ChoiceChip(label: Text(l.depositYes), selected: _depositBack == true, onSelected: (_) => setState(() => _depositBack = true)),
+              ChoiceChip(label: Text(l.depositNo), selected: _depositBack == false, onSelected: (_) => setState(() => _depositBack = false)),
+            ]),
+            if (_depositBack == false) Padding(padding: const EdgeInsets.only(top: S.s2), child: Text(l.depositNoHelp, style: T.label)),
+          ],
           if (_error != null) Padding(padding: const EdgeInsets.only(top: S.s2), child: Text(_error!, style: T.secondary.copyWith(color: C.danger))),
           const SizedBox(height: S.s4),
-          Btn(l.rentDone, loading: _busy, onPressed: _save),
+          if (missing != null) Padding(padding: const EdgeInsets.only(bottom: S.s2), child: Text(missing, style: T.label)),
+          Btn(l.rentDone, loading: _busy, onPressed: missing == null ? _save : null),
+        ]),
+      ),
+    );
+  }
+}
+
+/// Renter says something is wrong at pickup: photo + note.
+Future<bool> showCheckSheet(BuildContext context, WidgetRef ref, RentalInfo r) async {
+  final ok = await showModalBottomSheet<bool>(context: context, isScrollControlled: true, builder: (_) => _ProblemSheet(r: r, kind: null));
+  return ok == true;
+}
+
+/// "Report a problem" from the rental menu.
+Future<bool> showIssueSheet(BuildContext context, WidgetRef ref, RentalInfo r) async {
+  final ok = await showModalBottomSheet<bool>(context: context, isScrollControlled: true, builder: (_) => _ProblemSheet(r: r, kind: r.reportKinds.first));
+  return ok == true;
+}
+
+class _ProblemSheet extends ConsumerStatefulWidget {
+  /// kind == null: the pickup check. Otherwise a problem of that kind (changeable).
+  const _ProblemSheet({required this.r, required this.kind});
+  final RentalInfo r;
+  final String? kind;
+  @override
+  ConsumerState<_ProblemSheet> createState() => _ProblemSheetState();
+}
+
+class _ProblemSheetState extends ConsumerState<_ProblemSheet> {
+  final _note = TextEditingController();
+  final _photos = <Uint8List>[];
+  late String? _kind = widget.kind;
+  bool _busy = false;
+  String? _error;
+
+  bool get _check => widget.kind == null;
+  int get _minNote => _check ? 1 : 10;
+  bool get _photoNeeded => _check || _kind == 'DAMAGE';
+
+  String? _missing(L l) {
+    if (_photoNeeded && _photos.isEmpty) return l.returnPhotoNeeded;
+    if (_note.text.trim().length < _minNote) return _check ? l.returnNoteNeeded : l.issueNoteMin;
+    return null;
+  }
+
+  Future<void> _add() async {
+    final b = await _shoot();
+    if (b != null) setState(() => _photos.add(b));
+  }
+
+  Future<void> _send() async {
+    final l = L.of(context);
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final ids = await _uploadAll(ref, _photos);
+      final note = _note.text.trim();
+      if (_check) {
+        await ref.read(repoProvider).rentalAction(widget.r.id, 'received', {'ok': false, 'note': note, 'photoIds': ids});
+      } else {
+        await ref.read(repoProvider).rentalAction(widget.r.id, 'issue', {'kind': _kind, 'note': note, 'photoIds': ids});
+      }
+      if (!mounted) return;
+      toast(context, l.issueSent);
+      Navigator.pop(context, true);
+    } catch (e) {
+      setState(() => _error = errorText(l, e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    final missing = _missing(l);
+    return Padding(
+      padding: EdgeInsets.fromLTRB(S.screen, 0, S.screen, MediaQuery.viewInsetsOf(context).bottom + S.screen),
+      child: SingleChildScrollView(
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(_check ? l.checkSheetTitle : l.issueReport, style: T.h2),
+          const SizedBox(height: S.s1),
+          Text(_check ? l.checkSheetHelp(widget.r.otherName) : l.issueHelp, style: T.secondary),
+          if (!_check && widget.r.reportKinds.length > 1) ...[
+            const SizedBox(height: S.s4),
+            Wrap(spacing: S.s2, runSpacing: S.s2, children: [
+              for (final k in widget.r.reportKinds) ChoiceChip(label: Text(issueKindLabel(l, k)), selected: _kind == k, onSelected: (_) => setState(() => _kind = k)),
+            ]),
+          ],
+          const SizedBox(height: S.s4),
+          Row(children: [
+            Expanded(child: Text(l.rentPhotos, style: T.label.copyWith(fontWeight: FontWeight.w600, color: C.ink))),
+            Text(_photoNeeded ? l.photoCountMin(_photos.length, 1) : l.photoCount(_photos.length), style: T.label),
+          ]),
+          const SizedBox(height: S.s2),
+          _PhotoRow(photos: _photos, onAdd: _add, onRemove: (i) => setState(() => _photos.removeAt(i))),
+          const SizedBox(height: S.s3),
+          TextField(
+            controller: _note,
+            maxLength: 600,
+            maxLines: 3,
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(labelText: l.returnWhatWrong, hintText: _check ? l.checkHint : l.issueHint, counterText: ''),
+          ),
+          if (!_check) Text(l.issueTermsNote, style: T.label),
+          if (_error != null) Padding(padding: const EdgeInsets.only(top: S.s2), child: Text(_error!, style: T.secondary.copyWith(color: C.danger))),
+          const SizedBox(height: S.s4),
+          if (missing != null) Padding(padding: const EdgeInsets.only(bottom: S.s2), child: Text(missing, style: T.label)),
+          Btn(l.issueSend, loading: _busy, onPressed: missing == null ? _send : null),
         ]),
       ),
     );
@@ -561,6 +879,57 @@ class ReviewsScreen extends ConsumerWidget {
           ]);
         },
       ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------- home: due back today
+
+/// Active rentals that end today (or are late), for the home screen.
+final returnsDueProvider = FutureProvider.autoDispose<List<RentalInfo>>((ref) async {
+  if (!ref.watch(sessionProvider).signedIn) return const [];
+  final now = DateTime.now();
+  final today = DateTime(now.year, now.month, now.day);
+  final items = ((await ref.watch(repoProvider).myRentals())['items'] as List).map((e) => RentalInfo.fromJson(e as Json));
+  return items.where((r) => r.status == 'ACTIVE' && !r.end.isAfter(today)).toList();
+});
+
+class ReturnsDueCard extends ConsumerWidget {
+  const ReturnsDueCard({super.key});
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = L.of(context);
+    final due = ref.watch(returnsDueProvider).value ?? const <RentalInfo>[];
+    if (due.isEmpty) return const SizedBox.shrink();
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(S.screen, S.s4, S.screen, 0),
+      child: Column(children: [
+        for (final r in due.take(2))
+          Padding(
+            padding: const EdgeInsets.only(bottom: S.s2),
+            child: CardBox(
+              onTap: r.chatId == null ? () => context.push('/rentals') : () => context.push('/chat/${r.chatId}'),
+              child: Row(children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(color: r.end.isBefore(today) ? C.dangerSoft : C.warningSoft, borderRadius: BorderRadius.circular(R.input)),
+                  child: Icon(PhosphorIconsRegular.clock, color: r.end.isBefore(today) ? C.danger : C.warning, size: 20),
+                ),
+                const SizedBox(width: S.s3),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(r.end.isBefore(today) ? l.dueLate(today.difference(r.end).inDays) : l.dueToday, style: T.label.copyWith(color: r.end.isBefore(today) ? C.danger : C.warning, fontWeight: FontWeight.w600)),
+                    Text(r.isOwner ? l.dueOwner(r.otherName, r.listingTitle) : l.dueSeeker(r.listingTitle, r.otherName), style: T.strong, maxLines: 2, overflow: TextOverflow.ellipsis),
+                  ]),
+                ),
+                const Icon(PhosphorIconsRegular.caretRight, size: 16, color: C.ink2),
+              ]),
+            ),
+          ),
+      ]),
     );
   }
 }

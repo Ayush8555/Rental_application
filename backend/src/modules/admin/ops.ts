@@ -40,13 +40,14 @@ export default async function adminOpsRoutes(app: FastifyInstance, deps: Deps) {
     const now = new Date();
     const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
     const userCity = cityId ? { cityId } : {};
-    const [users, listers, live, pendingPayments, pendingReview, openReports, revenue, trend, recent] = await Promise.all([
+    const [users, listers, live, pendingPayments, pendingReview, openReports, openRentalIssues, revenue, trend, recent] = await Promise.all([
       deps.db.user.count({ where: { status: 'ACTIVE', ...userCity } }),
       deps.db.user.count({ where: { status: 'ACTIVE', ...userCity, subscriptions: { some: { status: { in: ['ACTIVE', 'EXPIRING'] } } } } }),
       deps.db.listing.count({ where: { status: 'LIVE', ...(cityId ? { cityId } : {}) } }),
       deps.db.payment.count({ where: { status: 'PENDING', ...(cityId ? { user: { cityId } } : {}) } }),
       deps.db.listing.count({ where: { status: 'REVIEW', ...(cityId ? { cityId } : {}) } }),
       deps.db.report.count({ where: { status: 'OPEN' } }),
+      deps.db.rentalIssue.count({ where: { status: 'OPEN' } }),
       deps.db.payment.aggregate({ where: { status: 'APPROVED', reviewedAt: { gte: monthStart }, ...(cityId ? { user: { cityId } } : {}) }, _sum: { amountPaise: true } }),
       deps.db.$queryRaw<Array<{ day: string; paise: bigint }>>`
         SELECT to_char(date_trunc('day', p."reviewedAt" AT TIME ZONE 'Asia/Kolkata'), 'YYYY-MM-DD') AS day, sum(p."amountPaise")::bigint AS paise
@@ -63,6 +64,7 @@ export default async function adminOpsRoutes(app: FastifyInstance, deps: Deps) {
       pendingPayments,
       pendingReview,
       openReports,
+      openRentalIssues,
       revenueThisMonthPaise: revenue._sum.amountPaise ?? 0,
       revenueTrend: trend.map((t) => ({ day: t.day, paise: Number(t.paise) })),
       recent,

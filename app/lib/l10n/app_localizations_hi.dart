@@ -1576,4 +1576,306 @@ class LHi extends L {
 
   @override
   String get policySignOut => 'इसके बजाय साइन आउट करें';
+
+  @override
+  String get issueReport => 'समस्या बताएँ';
+
+  @override
+  String get checkYouOk => 'आपने लेते समय जाँचा: सब ठीक था';
+
+  @override
+  String get checkYouProblem => 'आपको लेते समय गड़बड़ मिली';
+
+  @override
+  String checkTheyOk(String name) {
+    return '$name ने लेते समय जाँचा: सब ठीक था';
+  }
+
+  @override
+  String checkTheyProblem(String name) {
+    return '$name को लेते समय गड़बड़ मिली';
+  }
+
+  @override
+  String get condOk => 'पहले जैसा';
+
+  @override
+  String get condDamage => 'टूट-फूट';
+
+  @override
+  String get condMissing => 'कुछ गायब';
+
+  @override
+  String depositBack(String amount) {
+    return '$amount डिपॉज़िट लौटा दिया';
+  }
+
+  @override
+  String depositKept(String amount) {
+    return '$amount डिपॉज़िट अभी नहीं लौटाया';
+  }
+
+  @override
+  String get photosRemoved =>
+      'किराया ख़त्म होने के 90 दिन बाद फ़ोटो हटा दी गईं।';
+
+  @override
+  String get checkThanks => 'धन्यवाद। अच्छे से इस्तेमाल करें!';
+
+  @override
+  String get checkTitle => 'सामान मिल गया? अभी जाँच लें';
+
+  @override
+  String checkBody(String name) {
+    return '$name की फ़ोटो से मिलाकर देखें। कुछ गड़बड़ हो तो 48 घंटे के अंदर बताएँ।';
+  }
+
+  @override
+  String get checkOk => 'सब ठीक है';
+
+  @override
+  String get checkProblem => 'कुछ गड़बड़ है';
+
+  @override
+  String get issueDAMAGE => 'सामान टूटा-फूटा लौटा';
+
+  @override
+  String get issueNOT_RETURNED => 'अभी तक लौटाया नहीं';
+
+  @override
+  String get issueNOT_AS_SHOWN => 'फ़ोटो जैसा नहीं था';
+
+  @override
+  String get issueDEPOSIT_NOT_RETURNED => 'डिपॉज़िट नहीं लौटाया';
+
+  @override
+  String issueYou(String kind) {
+    return 'आपने बताया: $kind';
+  }
+
+  @override
+  String issueThem(String name, String kind) {
+    return '$name ने बताया: $kind';
+  }
+
+  @override
+  String get issueOpen =>
+      'हमारी टीम देख रही है, ज़रूरत हो तो दोनों को कॉल करेगी।';
+
+  @override
+  String issueSorted(String note) {
+    return 'सुलझ गया: $note';
+  }
+
+  @override
+  String rentPhotosMin(int n) {
+    return 'कम से कम $n फ़ोटो लें';
+  }
+
+  @override
+  String get returnPhotoNeeded => 'समस्या दिखाती एक फ़ोटो लें';
+
+  @override
+  String get returnNoteNeeded => 'कुछ शब्दों में बताएँ क्या गड़बड़ है';
+
+  @override
+  String get depositAnswerNeeded => 'बताएँ कि डिपॉज़िट लौटाया या नहीं';
+
+  @override
+  String handoverHelp(String name) {
+    return 'सामने से और पुराने निशान या खरोंच की फ़ोटो लें। इन्हें सिर्फ़ आप, $name और (समस्या होने पर) हमारी टीम देख सकती है।';
+  }
+
+  @override
+  String returnHelp(String name) {
+    return '$name के जाने से पहले सामान जाँच लें। बाद में असहमति हो तो फ़ोटो काम आती हैं।';
+  }
+
+  @override
+  String get returnHow => 'सामान किस हालत में लौटा?';
+
+  @override
+  String returnProblemHelp(String name) {
+    return 'हम समस्या दर्ज करेंगे और $name को बताएँगे। शर्तों के अनुसार नुकसान का पैसा किराएदार देता है।';
+  }
+
+  @override
+  String photoCount(int n) {
+    return '4 में से $n';
+  }
+
+  @override
+  String photoCountMin(int n, int min) {
+    return '4 में से $n · कम से कम $min';
+  }
+
+  @override
+  String get returnWhatWrong => 'क्या गड़बड़ है?';
+
+  @override
+  String get returnWhatWrongHint => 'जैसे लेंस कैप गायब, साइड में खरोंच';
+
+  @override
+  String depositQ(String amount) {
+    return 'क्या आपने $amount डिपॉज़िट लौटा दिया?';
+  }
+
+  @override
+  String get depositYes => 'हाँ, लौटा दिया';
+
+  @override
+  String get depositNo => 'अभी नहीं';
+
+  @override
+  String get depositNoHelp =>
+      'इसे सिर्फ़ नुकसान की भरपाई के लिए रखें, और हमारी टीम के ज़रिए निपटाएँ।';
+
+  @override
+  String get checkSheetTitle => 'क्या गड़बड़ है?';
+
+  @override
+  String checkSheetHelp(String name) {
+    return 'एक फ़ोटो और कुछ शब्द लिखें। $name और हमारी टीम इसे देखेंगे।';
+  }
+
+  @override
+  String get issueHelp =>
+      'हमारी टीम दोनों तरफ़ की फ़ोटो देखती है और ज़रूरत हो तो कॉल करती है।';
+
+  @override
+  String get issueNoteMin => 'कम से कम 10 अक्षर लिखें';
+
+  @override
+  String get checkHint => 'जैसे स्क्रीन पर दरार जो फ़ोटो में नहीं थी';
+
+  @override
+  String get issueHint => 'क्या हुआ, और कब?';
+
+  @override
+  String get issueTermsNote =>
+      'नुकसान का पैसा किराएदार Quickett के ज़रिए तय रक़म के हिसाब से देता है (शर्तें, भाग 5)।';
+
+  @override
+  String get issueSent => 'भेज दिया। हमारी टीम देखेगी।';
+
+  @override
+  String get issueSend => 'भेजें';
+
+  @override
+  String get dueToday => 'आज लौटाना है';
+
+  @override
+  String dueLate(int days) {
+    return '$days दिन देर';
+  }
+
+  @override
+  String dueOwner(String name, String item) {
+    return '$name आपका $item लौटाएँगे';
+  }
+
+  @override
+  String dueSeeker(String item, String name) {
+    return '$item $name को लौटाएँ';
+  }
+
+  @override
+  String get recentTitle => 'आपने देखा था';
+
+  @override
+  String get similarTitle => 'आस-पास मिलती-जुलती चीज़ें';
+
+  @override
+  String get reply10m => 'आमतौर पर 10 मिनट में जवाब देते हैं';
+
+  @override
+  String get reply1h => 'आमतौर पर एक घंटे में जवाब देते हैं';
+
+  @override
+  String get replyFewHours => 'आमतौर पर कुछ घंटों में जवाब देते हैं';
+
+  @override
+  String get replyDay => 'आमतौर पर एक दिन में जवाब देते हैं';
+
+  @override
+  String alertUpTo(String amount) {
+    return '$amount तक';
+  }
+
+  @override
+  String get alertVerified => 'वेरिफ़ाइड लिस्टर';
+
+  @override
+  String get alertNeedFilter => 'पहले लिखें क्या चाहिए या कोई कैटेगरी चुनें';
+
+  @override
+  String get alertSaved => 'हो गया। मिलते ही हम बताएँगे।';
+
+  @override
+  String get alertTitle => 'मिलते ही मुझे बताएँ';
+
+  @override
+  String alertBody(String city) {
+    return '$city में ऐसा नया सामान आते ही हम नोटिफ़िकेशन भेजेंगे। 90 दिन तक, दिन में ज़्यादा से ज़्यादा 5।';
+  }
+
+  @override
+  String get alertVerifiedOnly => 'सिर्फ़ ID-वेरिफ़ाइड लिस्टर से';
+
+  @override
+  String get alertSave => 'अलर्ट चालू करें';
+
+  @override
+  String get alertStrip => 'और विकल्प चाहिए? अलर्ट लगाएँ';
+
+  @override
+  String get alertStripEmpty => 'मिलते ही मुझे बताएँ';
+
+  @override
+  String get alertStripSub => 'नया सामान आते ही हम बताएँगे';
+
+  @override
+  String get alertsTitle => 'मेरे अलर्ट';
+
+  @override
+  String get alertsEmpty =>
+      'अभी कोई अलर्ट नहीं। कुछ खोजें और \"मिलते ही मुझे बताएँ\" दबाएँ।';
+
+  @override
+  String get alertsSearch => 'खोजें';
+
+  @override
+  String get alertsHelp =>
+      'नया मिलता-जुलता सामान आने पर नोटिफ़िकेशन मिलता है। अलर्ट 90 दिन बाद अपने आप बंद हो जाते हैं।';
+
+  @override
+  String get alertNoMatches => 'अभी कुछ नया नहीं';
+
+  @override
+  String alertMatches(int n) {
+    return '$n मिले';
+  }
+
+  @override
+  String alertUntil(String date) {
+    return '$date तक';
+  }
+
+  @override
+  String get alertDeleted => 'अलर्ट हटा दिया';
+
+  @override
+  String get depositRequired => 'सिक्योरिटी डिपॉज़िट (₹)';
+
+  @override
+  String get depositMin => 'कम से कम ₹100';
+
+  @override
+  String get depositExplain =>
+      'सामान देते समय लें और ठीक-ठाक लौटने पर वापस करें। कुछ टूटे तो इससे भरपाई होती है।';
+
+  @override
+  String depositSuggest(String amount) {
+    return 'इस किराए पर लोग लगभग $amount लेते हैं। यही रखें';
+  }
 }

@@ -79,6 +79,7 @@ class ListingDetail extends ListingCard {
         ownerSince = _s((j['owner'] as Json?)?['memberSince']),
         ownerRating = (((j['owner'] as Json?)?['rating'] as Json?)?['avg'] as num?)?.toDouble(),
         ownerRatingCount = (((j['owner'] as Json?)?['rating'] as Json?)?['count'] as int?) ?? 0,
+        ownerReply = ReplyBadge.from((j['owner'] as Json?)?['reply']),
         shopId = ((j['owner'] as Json?)?['shop'] as Json?)?['id'] as String?,
         shopName = ((j['owner'] as Json?)?['shop'] as Json?)?['name'] as String?,
         isOwner = j['isOwner'] == true,
@@ -99,6 +100,7 @@ class ListingDetail extends ListingCard {
   final int? views, chats, waTaps;
   final double? ownerRating;
   final int ownerRatingCount;
+  final ReplyBadge? ownerReply;
   final List<String> images;
   final String? shopId, shopName;
   final bool isOwner, rentedOut;
@@ -239,6 +241,7 @@ class PublicSettings {
         whatsappButton = ((j['features'] as Json?)?['whatsappButton'] as bool?) ?? true,
         // Off unless the server has a Truecaller client id.
         truecallerLogin = ((j['login'] as Json?)?['truecaller'] as bool?) ?? false,
+        quickReplies = ((j['quickReplies'] as Json?) ?? const {}).map((k, v) => MapEntry(k, ((v as List?) ?? const []).cast<String>())),
         raw = j;
   final String minAppVersion, supportHours, grievanceName, grievanceEmail, privacyUrl, termsUrl, privacyVersion, playStoreUrl;
   final String? supportWhatsapp, supportEmail;
@@ -246,7 +249,40 @@ class PublicSettings {
   final List<({String q, String a})> faqs, faqsHi;
   final List<({int days, int pricePaise})> boostOptions;
   final bool whatsappButton, truecallerLogin;
+  /// Chat quick replies: keys seeker, seekerHi, owner, ownerHi.
+  final Map<String, List<String>> quickReplies;
   final Json raw;
+}
+
+/// "Usually replies within …" from the server; null when there is not enough data.
+class ReplyBadge {
+  ReplyBadge.fromJson(Json j)
+      : within = _s(j['within']),
+        rate = _int(j['rate']) ?? 0;
+  final String within;
+  final int rate;
+  static ReplyBadge? from(Object? v) => v is Json ? ReplyBadge.fromJson(v) : null;
+}
+
+/// A saved "tell me when one comes" search.
+class SearchAlert {
+  SearchAlert.fromJson(Json j)
+      : id = _s(j['id']),
+        cityName = _s((j['city'] as Json?)?['name']),
+        categoryName = (j['category'] as Json?)?['name'] as String?,
+        categoryNameHi = (j['category'] as Json?)?['nameHi'] as String?,
+        query = j['q'] as String?,
+        maxPaise = _int(j['maxPaise']),
+        period = j['period'] as String?,
+        verified = j['verified'] == true,
+        matches = _int(j['matches']) ?? 0,
+        expiresAt = DateTime.parse(_s(j['expiresAt'])).toLocal();
+  final String id, cityName;
+  final String? categoryName, categoryNameHi, query, period;
+  final int? maxPaise;
+  final bool verified;
+  final int matches;
+  final DateTime expiresAt;
 }
 
 /// Home banner or one-time poster, set by admins.

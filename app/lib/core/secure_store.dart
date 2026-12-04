@@ -31,6 +31,10 @@ class SecureStore {
   Future<bool> posterSeen(String id) => flag('poster_$id');
   Future<void> markPosterSeen(String id) => setFlag('poster_$id');
 
+  /// Small comma-separated lists (e.g. ids of items a guest looked at).
+  Future<List<String>> readList(String key) async => ((await _s.read(key: key)) ?? '').split(',').where((x) => x.isNotEmpty).toList();
+  Future<void> writeList(String key, List<String> v) => v.isEmpty ? _s.delete(key: key) : _s.write(key: key, value: v.join(','));
+
   Future<bool> get introSeen => flag(_introSeen);
   Future<void> markIntroSeen() => setFlag(_introSeen);
 

@@ -1579,4 +1579,318 @@ class LEn extends L {
 
   @override
   String get policySignOut => 'Sign out instead';
+
+  @override
+  String get issueReport => 'Report a problem';
+
+  @override
+  String get checkYouOk => 'You checked it at pickup: all good';
+
+  @override
+  String get checkYouProblem => 'You found a problem at pickup';
+
+  @override
+  String checkTheyOk(String name) {
+    return '$name checked it at pickup: all good';
+  }
+
+  @override
+  String checkTheyProblem(String name) {
+    return '$name found a problem at pickup';
+  }
+
+  @override
+  String get condOk => 'Same as before';
+
+  @override
+  String get condDamage => 'Damaged';
+
+  @override
+  String get condMissing => 'Something missing';
+
+  @override
+  String depositBack(String amount) {
+    return '$amount deposit given back';
+  }
+
+  @override
+  String depositKept(String amount) {
+    return '$amount deposit not given back yet';
+  }
+
+  @override
+  String get photosRemoved =>
+      'Photos were removed 90 days after this rental ended.';
+
+  @override
+  String get checkThanks => 'Thanks. Enjoy using it!';
+
+  @override
+  String get checkTitle => 'Got it? Check it now';
+
+  @override
+  String checkBody(String name) {
+    return 'Compare it with $name\'s handover photos. If something is off, tell us within 48 hours.';
+  }
+
+  @override
+  String get checkOk => 'All good';
+
+  @override
+  String get checkProblem => 'Something\'s wrong';
+
+  @override
+  String get issueDAMAGE => 'It came back damaged';
+
+  @override
+  String get issueNOT_RETURNED => 'Not returned yet';
+
+  @override
+  String get issueNOT_AS_SHOWN => 'Not as shown in the photos';
+
+  @override
+  String get issueDEPOSIT_NOT_RETURNED => 'Deposit not given back';
+
+  @override
+  String issueYou(String kind) {
+    return 'You reported: $kind';
+  }
+
+  @override
+  String issueThem(String name, String kind) {
+    return '$name reported: $kind';
+  }
+
+  @override
+  String get issueOpen => 'Our team is looking into it and may call you both.';
+
+  @override
+  String issueSorted(String note) {
+    return 'Sorted: $note';
+  }
+
+  @override
+  String rentPhotosMin(int n) {
+    return 'Add at least $n photos';
+  }
+
+  @override
+  String get returnPhotoNeeded => 'Add a photo that shows the problem';
+
+  @override
+  String get returnNoteNeeded => 'Say in a few words what\'s wrong';
+
+  @override
+  String get depositAnswerNeeded => 'Say whether you gave the deposit back';
+
+  @override
+  String handoverHelp(String name) {
+    return 'Take photos from the front and of any old marks or scratches. Only you, $name and our team (if there\'s a problem) can see them.';
+  }
+
+  @override
+  String returnHelp(String name) {
+    return 'Check the item before $name leaves. Photos help if there\'s a disagreement later.';
+  }
+
+  @override
+  String get returnHow => 'How did it come back?';
+
+  @override
+  String returnProblemHelp(String name) {
+    return 'We\'ll open a problem and tell $name. As per our Terms, the renter pays for damage or loss.';
+  }
+
+  @override
+  String photoCount(int n) {
+    return '$n of 4';
+  }
+
+  @override
+  String photoCountMin(int n, int min) {
+    return '$n of 4 · at least $min';
+  }
+
+  @override
+  String get returnWhatWrong => 'What\'s wrong?';
+
+  @override
+  String get returnWhatWrongHint =>
+      'e.g. lens cap missing, scratch on the side';
+
+  @override
+  String depositQ(String amount) {
+    return 'Did you give back the $amount deposit?';
+  }
+
+  @override
+  String get depositYes => 'Yes, given back';
+
+  @override
+  String get depositNo => 'Not yet';
+
+  @override
+  String get depositNoHelp =>
+      'Keep it only to cover damage or loss, and settle it through our team.';
+
+  @override
+  String get checkSheetTitle => 'What\'s wrong?';
+
+  @override
+  String checkSheetHelp(String name) {
+    return 'Add a photo and a few words. $name and our team will see it.';
+  }
+
+  @override
+  String get issueHelp =>
+      'Our team sees the photos from both sides and calls if needed.';
+
+  @override
+  String get issueNoteMin => 'Write at least 10 characters';
+
+  @override
+  String get checkHint => 'e.g. screen has a crack that wasn\'t in the photos';
+
+  @override
+  String get issueHint => 'What happened, and when?';
+
+  @override
+  String get issueTermsNote =>
+      'Loss or damage is paid by the renter as agreed through Quickett (Terms, section 5).';
+
+  @override
+  String get issueSent => 'Sent. Our team will look into it.';
+
+  @override
+  String get issueSend => 'Send';
+
+  @override
+  String get dueToday => 'Due back today';
+
+  @override
+  String dueLate(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days late',
+      one: '1 day late',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String dueOwner(String name, String item) {
+    return '$name returns your $item';
+  }
+
+  @override
+  String dueSeeker(String item, String name) {
+    return 'Return $item to $name';
+  }
+
+  @override
+  String get recentTitle => 'You looked at';
+
+  @override
+  String get similarTitle => 'Similar items nearby';
+
+  @override
+  String get reply10m => 'Usually replies in 10 minutes';
+
+  @override
+  String get reply1h => 'Usually replies within an hour';
+
+  @override
+  String get replyFewHours => 'Usually replies in a few hours';
+
+  @override
+  String get replyDay => 'Usually replies within a day';
+
+  @override
+  String alertUpTo(String amount) {
+    return 'up to $amount';
+  }
+
+  @override
+  String get alertVerified => 'verified listers';
+
+  @override
+  String get alertNeedFilter => 'Type what you want or pick a category first';
+
+  @override
+  String get alertSaved => 'Done. We\'ll tell you when one is listed.';
+
+  @override
+  String get alertTitle => 'Tell me when one is listed';
+
+  @override
+  String alertBody(String city) {
+    return 'We\'ll send a notification when a new item like this is listed in $city. Lasts 90 days, at most 5 a day.';
+  }
+
+  @override
+  String get alertVerifiedOnly => 'Only from ID-verified listers';
+
+  @override
+  String get alertSave => 'Turn on alert';
+
+  @override
+  String get alertStrip => 'Want more choice? Get an alert';
+
+  @override
+  String get alertStripEmpty => 'Tell me when one is listed';
+
+  @override
+  String get alertStripSub => 'We\'ll notify you about new items';
+
+  @override
+  String get alertsTitle => 'My alerts';
+
+  @override
+  String get alertsEmpty =>
+      'No alerts yet. Search for something and tap \"Tell me when one is listed\".';
+
+  @override
+  String get alertsSearch => 'Search';
+
+  @override
+  String get alertsHelp =>
+      'You get a notification when a new item matches. Alerts end on their own after 90 days.';
+
+  @override
+  String get alertNoMatches => 'nothing new yet';
+
+  @override
+  String alertMatches(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n matches',
+      one: '1 match',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String alertUntil(String date) {
+    return 'until $date';
+  }
+
+  @override
+  String get alertDeleted => 'Alert deleted';
+
+  @override
+  String get depositRequired => 'Security deposit (₹)';
+
+  @override
+  String get depositMin => 'At least ₹100';
+
+  @override
+  String get depositExplain =>
+      'Take it at handover and give it back when the item returns fine. It covers you if something breaks.';
+
+  @override
+  String depositSuggest(String amount) {
+    return 'Most people ask about $amount for this rent. Use it';
+  }
 }

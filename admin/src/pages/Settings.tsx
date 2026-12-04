@@ -18,6 +18,7 @@ interface Values {
   boostOptions: Array<{ days: number; pricePaise: number }>;
   help: { safetyTips: string[]; safetyTipsHi: string[]; faqs: Array<{ q: string; a: string }>; faqsHi: Array<{ q: string; a: string }> };
   legal: { privacyVersion: string; termsVersion: string; effectiveDate: string };
+  quickReplies: { seeker: string[]; seekerHi: string[]; owner: string[]; ownerHi: string[] };
 }
 
 const LIMIT_LABELS: Record<string, string> = {
@@ -162,6 +163,22 @@ export function SettingsPage() {
               <p className="muted full">FAQs are edited as question / answer pairs: {v.faqs.length} in English, {v.faqsHi.length} in Hindi.</p>
             </div>
           )} />
+        <Section title="Chat quick replies" sub="Tap-to-fill lines above the chat box. Up to 6 per list, 2–60 characters, no phone numbers." name="quickReplies" initial={s.quickReplies} editable={isSuper} superOnly
+          render={(v, set) => {
+            const lines = (k: keyof typeof v, label: string) => (
+              <Field label={label} help={`${v[k].length} of 6, one per line`}>
+                {(id) => <Textarea id={id} rows={5} value={v[k].join('\n')} onChange={(e) => set({ ...v, [k]: e.target.value.split('\n').map((x) => x.trimStart()).filter(Boolean).slice(0, 6) })} />}
+              </Field>
+            );
+            return (
+              <div className="form-grid">
+                {lines('seeker', 'Renter asking (English)')}
+                {lines('seekerHi', 'Renter asking (Hindi)')}
+                {lines('owner', 'Lister replying (English)')}
+                {lines('ownerHi', 'Lister replying (Hindi)')}
+              </div>
+            );
+          }} />
         <Section title="Legal versions" sub="Raising the privacy version asks every user to accept again at next login." name="legal" initial={s.legal} editable={isSuper} superOnly
           render={(v, set) => (
             <div className="form-grid">

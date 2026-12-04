@@ -2892,6 +2892,498 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Sign out instead'**
   String get policySignOut;
+
+  /// No description provided for @issueReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Report a problem'**
+  String get issueReport;
+
+  /// No description provided for @checkYouOk.
+  ///
+  /// In en, this message translates to:
+  /// **'You checked it at pickup: all good'**
+  String get checkYouOk;
+
+  /// No description provided for @checkYouProblem.
+  ///
+  /// In en, this message translates to:
+  /// **'You found a problem at pickup'**
+  String get checkYouProblem;
+
+  /// No description provided for @checkTheyOk.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} checked it at pickup: all good'**
+  String checkTheyOk(String name);
+
+  /// No description provided for @checkTheyProblem.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} found a problem at pickup'**
+  String checkTheyProblem(String name);
+
+  /// No description provided for @condOk.
+  ///
+  /// In en, this message translates to:
+  /// **'Same as before'**
+  String get condOk;
+
+  /// No description provided for @condDamage.
+  ///
+  /// In en, this message translates to:
+  /// **'Damaged'**
+  String get condDamage;
+
+  /// No description provided for @condMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Something missing'**
+  String get condMissing;
+
+  /// No description provided for @depositBack.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} deposit given back'**
+  String depositBack(String amount);
+
+  /// No description provided for @depositKept.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} deposit not given back yet'**
+  String depositKept(String amount);
+
+  /// No description provided for @photosRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos were removed 90 days after this rental ended.'**
+  String get photosRemoved;
+
+  /// No description provided for @checkThanks.
+  ///
+  /// In en, this message translates to:
+  /// **'Thanks. Enjoy using it!'**
+  String get checkThanks;
+
+  /// No description provided for @checkTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Got it? Check it now'**
+  String get checkTitle;
+
+  /// No description provided for @checkBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare it with {name}\'s handover photos. If something is off, tell us within 48 hours.'**
+  String checkBody(String name);
+
+  /// No description provided for @checkOk.
+  ///
+  /// In en, this message translates to:
+  /// **'All good'**
+  String get checkOk;
+
+  /// No description provided for @checkProblem.
+  ///
+  /// In en, this message translates to:
+  /// **'Something\'s wrong'**
+  String get checkProblem;
+
+  /// No description provided for @issueDAMAGE.
+  ///
+  /// In en, this message translates to:
+  /// **'It came back damaged'**
+  String get issueDAMAGE;
+
+  /// No description provided for @issueNOT_RETURNED.
+  ///
+  /// In en, this message translates to:
+  /// **'Not returned yet'**
+  String get issueNOT_RETURNED;
+
+  /// No description provided for @issueNOT_AS_SHOWN.
+  ///
+  /// In en, this message translates to:
+  /// **'Not as shown in the photos'**
+  String get issueNOT_AS_SHOWN;
+
+  /// No description provided for @issueDEPOSIT_NOT_RETURNED.
+  ///
+  /// In en, this message translates to:
+  /// **'Deposit not given back'**
+  String get issueDEPOSIT_NOT_RETURNED;
+
+  /// No description provided for @issueYou.
+  ///
+  /// In en, this message translates to:
+  /// **'You reported: {kind}'**
+  String issueYou(String kind);
+
+  /// No description provided for @issueThem.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} reported: {kind}'**
+  String issueThem(String name, String kind);
+
+  /// No description provided for @issueOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Our team is looking into it and may call you both.'**
+  String get issueOpen;
+
+  /// No description provided for @issueSorted.
+  ///
+  /// In en, this message translates to:
+  /// **'Sorted: {note}'**
+  String issueSorted(String note);
+
+  /// No description provided for @rentPhotosMin.
+  ///
+  /// In en, this message translates to:
+  /// **'Add at least {n} photos'**
+  String rentPhotosMin(int n);
+
+  /// No description provided for @returnPhotoNeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a photo that shows the problem'**
+  String get returnPhotoNeeded;
+
+  /// No description provided for @returnNoteNeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Say in a few words what\'s wrong'**
+  String get returnNoteNeeded;
+
+  /// No description provided for @depositAnswerNeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Say whether you gave the deposit back'**
+  String get depositAnswerNeeded;
+
+  /// No description provided for @handoverHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Take photos from the front and of any old marks or scratches. Only you, {name} and our team (if there\'s a problem) can see them.'**
+  String handoverHelp(String name);
+
+  /// No description provided for @returnHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the item before {name} leaves. Photos help if there\'s a disagreement later.'**
+  String returnHelp(String name);
+
+  /// No description provided for @returnHow.
+  ///
+  /// In en, this message translates to:
+  /// **'How did it come back?'**
+  String get returnHow;
+
+  /// No description provided for @returnProblemHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'We\'ll open a problem and tell {name}. As per our Terms, the renter pays for damage or loss.'**
+  String returnProblemHelp(String name);
+
+  /// No description provided for @photoCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} of 4'**
+  String photoCount(int n);
+
+  /// No description provided for @photoCountMin.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} of 4 · at least {min}'**
+  String photoCountMin(int n, int min);
+
+  /// No description provided for @returnWhatWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'What\'s wrong?'**
+  String get returnWhatWrong;
+
+  /// No description provided for @returnWhatWrongHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. lens cap missing, scratch on the side'**
+  String get returnWhatWrongHint;
+
+  /// No description provided for @depositQ.
+  ///
+  /// In en, this message translates to:
+  /// **'Did you give back the {amount} deposit?'**
+  String depositQ(String amount);
+
+  /// No description provided for @depositYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes, given back'**
+  String get depositYes;
+
+  /// No description provided for @depositNo.
+  ///
+  /// In en, this message translates to:
+  /// **'Not yet'**
+  String get depositNo;
+
+  /// No description provided for @depositNoHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep it only to cover damage or loss, and settle it through our team.'**
+  String get depositNoHelp;
+
+  /// No description provided for @checkSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What\'s wrong?'**
+  String get checkSheetTitle;
+
+  /// No description provided for @checkSheetHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a photo and a few words. {name} and our team will see it.'**
+  String checkSheetHelp(String name);
+
+  /// No description provided for @issueHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Our team sees the photos from both sides and calls if needed.'**
+  String get issueHelp;
+
+  /// No description provided for @issueNoteMin.
+  ///
+  /// In en, this message translates to:
+  /// **'Write at least 10 characters'**
+  String get issueNoteMin;
+
+  /// No description provided for @checkHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. screen has a crack that wasn\'t in the photos'**
+  String get checkHint;
+
+  /// No description provided for @issueHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What happened, and when?'**
+  String get issueHint;
+
+  /// No description provided for @issueTermsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Loss or damage is paid by the renter as agreed through Quickett (Terms, section 5).'**
+  String get issueTermsNote;
+
+  /// No description provided for @issueSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent. Our team will look into it.'**
+  String get issueSent;
+
+  /// No description provided for @issueSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get issueSend;
+
+  /// No description provided for @dueToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Due back today'**
+  String get dueToday;
+
+  /// No description provided for @dueLate.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =1{1 day late} other{{days} days late}}'**
+  String dueLate(int days);
+
+  /// No description provided for @dueOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} returns your {item}'**
+  String dueOwner(String name, String item);
+
+  /// No description provided for @dueSeeker.
+  ///
+  /// In en, this message translates to:
+  /// **'Return {item} to {name}'**
+  String dueSeeker(String item, String name);
+
+  /// No description provided for @recentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You looked at'**
+  String get recentTitle;
+
+  /// No description provided for @similarTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Similar items nearby'**
+  String get similarTitle;
+
+  /// No description provided for @reply10m.
+  ///
+  /// In en, this message translates to:
+  /// **'Usually replies in 10 minutes'**
+  String get reply10m;
+
+  /// No description provided for @reply1h.
+  ///
+  /// In en, this message translates to:
+  /// **'Usually replies within an hour'**
+  String get reply1h;
+
+  /// No description provided for @replyFewHours.
+  ///
+  /// In en, this message translates to:
+  /// **'Usually replies in a few hours'**
+  String get replyFewHours;
+
+  /// No description provided for @replyDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Usually replies within a day'**
+  String get replyDay;
+
+  /// No description provided for @alertUpTo.
+  ///
+  /// In en, this message translates to:
+  /// **'up to {amount}'**
+  String alertUpTo(String amount);
+
+  /// No description provided for @alertVerified.
+  ///
+  /// In en, this message translates to:
+  /// **'verified listers'**
+  String get alertVerified;
+
+  /// No description provided for @alertNeedFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Type what you want or pick a category first'**
+  String get alertNeedFilter;
+
+  /// No description provided for @alertSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Done. We\'ll tell you when one is listed.'**
+  String get alertSaved;
+
+  /// No description provided for @alertTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell me when one is listed'**
+  String get alertTitle;
+
+  /// No description provided for @alertBody.
+  ///
+  /// In en, this message translates to:
+  /// **'We\'ll send a notification when a new item like this is listed in {city}. Lasts 90 days, at most 5 a day.'**
+  String alertBody(String city);
+
+  /// No description provided for @alertVerifiedOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Only from ID-verified listers'**
+  String get alertVerifiedOnly;
+
+  /// No description provided for @alertSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on alert'**
+  String get alertSave;
+
+  /// No description provided for @alertStrip.
+  ///
+  /// In en, this message translates to:
+  /// **'Want more choice? Get an alert'**
+  String get alertStrip;
+
+  /// No description provided for @alertStripEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell me when one is listed'**
+  String get alertStripEmpty;
+
+  /// No description provided for @alertStripSub.
+  ///
+  /// In en, this message translates to:
+  /// **'We\'ll notify you about new items'**
+  String get alertStripSub;
+
+  /// No description provided for @alertsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'My alerts'**
+  String get alertsTitle;
+
+  /// No description provided for @alertsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No alerts yet. Search for something and tap \"Tell me when one is listed\".'**
+  String get alertsEmpty;
+
+  /// No description provided for @alertsSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get alertsSearch;
+
+  /// No description provided for @alertsHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'You get a notification when a new item matches. Alerts end on their own after 90 days.'**
+  String get alertsHelp;
+
+  /// No description provided for @alertNoMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'nothing new yet'**
+  String get alertNoMatches;
+
+  /// No description provided for @alertMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{1 match} other{{n} matches}}'**
+  String alertMatches(int n);
+
+  /// No description provided for @alertUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'until {date}'**
+  String alertUntil(String date);
+
+  /// No description provided for @alertDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Alert deleted'**
+  String get alertDeleted;
+
+  /// No description provided for @depositRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Security deposit (₹)'**
+  String get depositRequired;
+
+  /// No description provided for @depositMin.
+  ///
+  /// In en, this message translates to:
+  /// **'At least ₹100'**
+  String get depositMin;
+
+  /// No description provided for @depositExplain.
+  ///
+  /// In en, this message translates to:
+  /// **'Take it at handover and give it back when the item returns fine. It covers you if something breaks.'**
+  String get depositExplain;
+
+  /// No description provided for @depositSuggest.
+  ///
+  /// In en, this message translates to:
+  /// **'Most people ask about {amount} for this rent. Use it'**
+  String depositSuggest(String amount);
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {
