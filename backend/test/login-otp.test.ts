@@ -19,7 +19,7 @@ const VERIFIER = 'v'.repeat(43);
 async function signInWith(phoneToken: string) {
   return post('/auth/firebase', {
     idToken: phoneToken,
-    consentVersion: '2026-11',
+    consentVersion: '2026-12',
   });
 }
 
@@ -120,7 +120,7 @@ describe('SMS OTP login (server checked)', () => {
   it('a phone token from OTP re-authenticates only its own account for deletion', async () => {
     const a = await post('/auth/firebase', {
       idToken: `dev:${newPhone()}`,
-      consentVersion: '2026-11',
+      consentVersion: '2026-12',
     });
     const auth = {
       authorization: `Bearer ${a.body.accessToken}`,

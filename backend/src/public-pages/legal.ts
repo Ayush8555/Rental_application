@@ -98,7 +98,7 @@ ${esc(v.grievanceAddress)}</p>
 <p>${esc(v.company)}, ${esc(v.address)}${v.supportEmail ? ` · <a href="mailto:${esc(v.supportEmail)}">${esc(v.supportEmail)}</a>` : ''}</p>
 
 <h3>Changes to this policy</h3>
-<ul class="plain"><li>${esc(v.privacyVersion)}: first version.</li></ul>
+<ul class="plain"><li>2026-12: added app activity (kept 180 days) and when reported chats can be read.</li><li>2026-11: first version.</li></ul>
 `;
 }
 

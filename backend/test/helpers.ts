@@ -84,7 +84,7 @@ export interface Session {
 }
 
 export async function login(ctx: Ctx, phone = newPhone(), device = newDevice()): Promise<Session> {
-  const res = await ctx.http().post('/auth/firebase').set(APP_CHECK).set('x-device-id', device).send({ idToken: `dev:${phone}`, consentVersion: '2026-11' });
+  const res = await ctx.http().post('/auth/firebase').set(APP_CHECK).set('x-device-id', device).send({ idToken: `dev:${phone}`, consentVersion: '2026-12' });
   if (res.status !== 200) throw new Error(`login failed ${res.status} ${JSON.stringify(res.body)}`);
   return {
     userId: res.body.user.id,

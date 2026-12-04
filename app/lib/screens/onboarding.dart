@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -46,6 +47,7 @@ class _SplashState extends ConsumerState<SplashScreen> {
     if (s != null && versionBelow(Config.appVersion, s.minAppVersion)) return context.go('/update');
     final session = ref.read(sessionProvider);
     if (session.signedIn) {
+      if (session.me?.consentRequired ?? false) return context.go('/policy-update');
       if (session.me?.needsProfile ?? false) return context.go('/profile-setup');
       return context.go('/home');
     }
@@ -438,6 +440,93 @@ class ForceUpdateScreen extends StatelessWidget {
             Text(l.updateBody, style: T.body15.copyWith(color: C.ink2)),
             const Spacer(),
             Btn(l.updateButton, onPressed: () => launchUrl(Uri.parse(Config.playStoreUrl), mode: LaunchMode.externalApplication)),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------- Privacy policy changed
+
+/// Shown to a signed-in person whose last accepted privacy version is older
+/// than the current one. They accept again or sign out; nothing else.
+class PolicyUpdateScreen extends ConsumerStatefulWidget {
+  const PolicyUpdateScreen({super.key});
+  @override
+  ConsumerState<PolicyUpdateScreen> createState() => _PolicyUpdateState();
+}
+
+class _PolicyUpdateState extends ConsumerState<PolicyUpdateScreen> {
+  bool _busy = false;
+
+  Future<void> _accept() async {
+    setState(() => _busy = true);
+    try {
+      final s = await ref.read(settingsProvider.future);
+      await ref.read(repoProvider).acceptConsent(s.privacyVersion);
+      // restore() reloads the profile even if this screen was opened directly.
+      await ref.read(sessionProvider.notifier).restore();
+      if (!mounted) return;
+      final me = ref.read(sessionProvider).me;
+      context.go(me?.needsProfile ?? false ? '/profile-setup' : '/home');
+    } catch (e) {
+      // Settings may be cached with an old version: fetch fresh next time.
+      ref.invalidate(settingsProvider);
+      if (mounted) toast(context, errorText(L.of(context), e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _signOut() async {
+    String? fcm;
+    try {
+      if (Config.hasFirebase) fcm = await FirebaseMessaging.instance.getToken();
+    } catch (_) {}
+    await ref.read(sessionProvider.notifier).signOut(fcmToken: fcm);
+    if (mounted) context.go('/welcome');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    final url = ref.watch(settingsProvider).value?.privacyUrl ?? '${Config.webUrl}/privacy';
+    Widget point(IconData icon, String text) => Padding(
+          padding: const EdgeInsets.only(bottom: S.s4),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Icon(icon, size: 22, color: C.primary),
+            const SizedBox(width: S.s3),
+            Expanded(child: Text(text, style: T.body15)),
+          ]),
+        );
+    return PopScope(
+      canPop: false,
+      child: Scaffold(
+        backgroundColor: C.surface,
+        body: SafeArea(
+          child: ListView(padding: const EdgeInsets.all(S.screen), children: [
+            const SizedBox(height: S.s8),
+            const Icon(PhosphorIconsRegular.shieldCheck, size: 44, color: C.primary),
+            const SizedBox(height: S.s4),
+            Text(l.policyTitle, style: T.h1),
+            const SizedBox(height: S.s2),
+            Text(l.policyBody, style: T.body15.copyWith(color: C.ink2)),
+            const SizedBox(height: S.s6),
+            point(PhosphorIconsRegular.clock, l.policyPoint1),
+            point(PhosphorIconsRegular.chatsCircle, l.policyPoint2),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: () => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication),
+                icon: const Icon(PhosphorIconsRegular.fileText, size: 18),
+                label: Text(l.policyRead),
+              ),
+            ),
+            const SizedBox(height: S.s8),
+            Btn(l.policyAccept, loading: _busy, onPressed: _busy ? null : _accept),
+            const SizedBox(height: S.s2),
+            Btn(l.policySignOut, kind: BtnKind.text, onPressed: _busy ? null : _signOut),
           ]),
         ),
       ),

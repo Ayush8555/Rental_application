@@ -1555,4 +1555,28 @@ class LEn extends L {
 
   @override
   String get itemWeek => '1 Week';
+
+  @override
+  String get policyTitle => 'We updated our privacy policy';
+
+  @override
+  String get policyBody =>
+      'Please read what changed and accept to keep using Quickett.';
+
+  @override
+  String get policyPoint1 =>
+      'We keep a record of what you do in the app (sign in, searches, items you open or save) for 180 days, to stop fraud and help you.';
+
+  @override
+  String get policyPoint2 =>
+      'Your chats stay private. Our team can read a chat only if one of you reports the other, and every read is logged.';
+
+  @override
+  String get policyRead => 'Read the full policy';
+
+  @override
+  String get policyAccept => 'I agree, continue';
+
+  @override
+  String get policySignOut => 'Sign out instead';
 }

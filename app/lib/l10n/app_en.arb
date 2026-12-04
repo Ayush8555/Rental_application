@@ -719,5 +719,12 @@
       }
     }
   },
-  "itemWeek": "1 Week"
+  "itemWeek": "1 Week",
+  "policyTitle": "We updated our privacy policy",
+  "policyBody": "Please read what changed and accept to keep using Quickett.",
+  "policyPoint1": "We keep a record of what you do in the app (sign in, searches, items you open or save) for 180 days, to stop fraud and help you.",
+  "policyPoint2": "Your chats stay private. Our team can read a chat only if one of you reports the other, and every read is logged.",
+  "policyRead": "Read the full policy",
+  "policyAccept": "I agree, continue",
+  "policySignOut": "Sign out instead"
 }

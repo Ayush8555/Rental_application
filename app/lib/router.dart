@@ -37,6 +37,9 @@ GoRouter buildRouter(WidgetRef ref) {
       if (!s.signedIn && _private.any((p) => loc == p || loc.startsWith('$p/'))) {
         return '/login?next=${Uri.encodeComponent(state.uri.toString())}';
       }
+      // New privacy version: accept again before anything else (DPDP consent).
+      const open = ['/policy-update', '/login', '/otp', '/verify-number', '/welcome', '/update', '/help'];
+      if (s.signedIn && (s.me?.consentRequired ?? false) && !open.contains(loc)) return '/policy-update';
       if (loc == '/gallery' && !kDebugMode) return '/home';
       return null;
     },
@@ -45,6 +48,7 @@ GoRouter buildRouter(WidgetRef ref) {
       GoRoute(path: '/intro', builder: (_, _) => const IntroScreen()),
       GoRoute(path: '/welcome', builder: (_, _) => const WelcomeScreen()),
       GoRoute(path: '/update', builder: (_, _) => const ForceUpdateScreen()),
+      GoRoute(path: '/policy-update', builder: (_, _) => const PolicyUpdateScreen()),
       GoRoute(path: '/login', builder: (_, s) => PhoneScreen(next: _safeNext(s.uri.queryParameters['next']))),
       GoRoute(path: '/otp', builder: (_, s) => OtpScreen(args: s.extra! as OtpArgs)),
       GoRoute(path: '/verify-number', builder: (_, s) => NumberCheckScreen(args: s.extra! as OtpArgs)),

@@ -2850,6 +2850,48 @@ abstract class L {
   /// In en, this message translates to:
   /// **'1 Week'**
   String get itemWeek;
+
+  /// No description provided for @policyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'We updated our privacy policy'**
+  String get policyTitle;
+
+  /// No description provided for @policyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Please read what changed and accept to keep using Quickett.'**
+  String get policyBody;
+
+  /// No description provided for @policyPoint1.
+  ///
+  /// In en, this message translates to:
+  /// **'We keep a record of what you do in the app (sign in, searches, items you open or save) for 180 days, to stop fraud and help you.'**
+  String get policyPoint1;
+
+  /// No description provided for @policyPoint2.
+  ///
+  /// In en, this message translates to:
+  /// **'Your chats stay private. Our team can read a chat only if one of you reports the other, and every read is logged.'**
+  String get policyPoint2;
+
+  /// No description provided for @policyRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Read the full policy'**
+  String get policyRead;
+
+  /// No description provided for @policyAccept.
+  ///
+  /// In en, this message translates to:
+  /// **'I agree, continue'**
+  String get policyAccept;
+
+  /// No description provided for @policySignOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out instead'**
+  String get policySignOut;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

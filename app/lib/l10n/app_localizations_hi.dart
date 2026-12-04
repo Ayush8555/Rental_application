@@ -1552,4 +1552,28 @@ class LHi extends L {
 
   @override
   String get itemWeek => '1 हफ़्ता';
+
+  @override
+  String get policyTitle => 'हमने अपनी प्राइवेसी पॉलिसी अपडेट की है';
+
+  @override
+  String get policyBody =>
+      'क्या बदला है पढ़ें और Quickett इस्तेमाल करते रहने के लिए स्वीकार करें।';
+
+  @override
+  String get policyPoint1 =>
+      'ऐप में आप क्या करते हैं (साइन इन, सर्च, कौन से सामान खोले या सेव किए), उसका रिकॉर्ड हम 180 दिन रखते हैं, ताकि धोखाधड़ी रुके और आपकी मदद हो सके।';
+
+  @override
+  String get policyPoint2 =>
+      'आपकी चैट निजी रहती है। हमारी टीम चैट तभी पढ़ सकती है जब आप में से कोई दूसरे की शिकायत करे, और हर बार इसका रिकॉर्ड रहता है।';
+
+  @override
+  String get policyRead => 'पूरी पॉलिसी पढ़ें';
+
+  @override
+  String get policyAccept => 'मैं सहमत हूँ, आगे बढ़ें';
+
+  @override
+  String get policySignOut => 'इसके बजाय साइन आउट करें';
 }

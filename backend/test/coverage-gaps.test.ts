@@ -319,6 +319,22 @@ describe('admin lists', () => {
     expect(me.body.plan.daysLeft).toBeGreaterThan(20);
   });
 
+  it('new privacy version asks old users to accept again', async () => {
+    const s = await loginWithProfile(ctx, base.city.id);
+    expect((await ctx.http().get('/me').set(s.auth)).body.consentRequired).toBe(false);
+    // User accepted an older policy only.
+    await ctx.deps.db.consentLog.updateMany({ where: { userId: s.userId }, data: { noticeVersion: '2026-11' } });
+    expect((await ctx.http().get('/me').set(s.auth)).body.consentRequired).toBe(true);
+    const old = await ctx.http().post('/me/consents').set(s.auth).send({ version: '2026-11' });
+    expect(old.status).toBe(400);
+    expect(old.body.error.code).toBe('OLD_VERSION');
+    expect((await ctx.http().post('/me/consents').set(s.auth).send({ version: '2026-12', extra: 1 })).status).toBe(400);
+    expect((await ctx.http().post('/me/consents').set(s.auth).send({ version: '2026-12' })).status).toBe(200);
+    expect((await ctx.http().get('/me').set(s.auth)).body.consentRequired).toBe(false);
+    const page = await ctx.http().get('/privacy');
+    expect(page.text).toContain('2026-12');
+  });
+
   it('super admin manages sessions and admins list', async () => {
     const sup = await adminLogin(ctx, 'SUPER_ADMIN');
     const sessions = await ctx.http().get('/admin/auth/sessions').set(sup.headers);

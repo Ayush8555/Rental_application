@@ -132,7 +132,7 @@ export const defaults: { [K in SettingKey]: SettingValue<K> } = {
       },
     ],
   },
-  legal: { privacyVersion: '2026-11', termsVersion: '2026-11', effectiveDate: '2026-11-23' },
+  legal: { privacyVersion: '2026-12', termsVersion: '2026-11', effectiveDate: '2026-12-04' },
 };
 
 const CACHE_MS = 30_000;
