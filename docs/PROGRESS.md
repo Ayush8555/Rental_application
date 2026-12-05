@@ -549,3 +549,12 @@ Final round (round 3 is commit 0482c9c). Nothing is committed; all changes are i
 - With "remove animations" on, the word shows at once and the app goes straight on.
 - How tested: flutter analyze clean; 34 widget tests pass (2 new: every letter parses to a closed outline; the animation runs to the end and plays the exit without errors). A 60fps video of the splash was made for the client.
 - Open: none.
+
+## Fix: buttons on the item page did nothing
+- Found while recording the app walkthrough. `Pressable` only plays the press animation; it never runs `onTap`. Three places passed the action only to `Pressable`, so a tap did nothing:
+  - item page: Back, Share and More (three dots) on the photo;
+  - item page: the "Rent for" choices (1 day / 3 days / 1 week);
+  - home: the category tiles.
+- Fix in `app/lib/screens/browse.dart`: each now has its own tap handler (with the light haptic). The rent choices are also marked as selectable buttons for TalkBack.
+- How tested: `flutter analyze` clean, 34 widget tests pass; in the web build Back and the 3 days choice now work (seen in the walkthrough recording). Share, More and the category tiles use the same fix but were not tapped in the recording.
+- Open: none.

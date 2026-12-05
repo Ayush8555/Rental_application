@@ -341,9 +341,13 @@ class _CategoryGrid extends ConsumerWidget {
         itemBuilder: (context, n) {
           final c = cats[n];
           final lead = n == 0;
+          void open() => context.push('/search?category=${c.id}');
           return Pressable(
-            onTap: () => context.push('/search?category=${c.id}'),
-            child: SizedBox(
+            onTap: open,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: withTick(open),
+              child: SizedBox(
               width: 76,
               child: Column(children: [
                 Container(
@@ -361,6 +365,7 @@ class _CategoryGrid extends ConsumerWidget {
                 Text(c.label(hindi), maxLines: 1, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis,
                     style: T.label.copyWith(color: C.ink, fontSize: 12, fontWeight: lead ? FontWeight.w700 : FontWeight.w500)),
               ]),
+            ),
             ),
           );
         },
@@ -875,11 +880,15 @@ class _ItemBodyState extends ConsumerState<_ItemBody> {
           label: tip,
           child: Pressable(
             onTap: onTap,
-            child: Container(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: withTick(onTap),
+              child: Container(
               width: 40,
               height: 40,
               decoration: const BoxDecoration(color: C.onPhotoBg, shape: BoxShape.circle, boxShadow: [BoxShadow(color: C.shadow, blurRadius: 8, offset: Offset(0, 2))]),
               child: Icon(icon, size: 20, color: C.onPhotoIcon),
+            ),
             ),
           ),
         );
@@ -984,7 +993,13 @@ class _ItemBodyState extends ConsumerState<_ItemBody> {
       return Expanded(
         child: Pressable(
           onTap: () => setState(() => _opt = i),
-          child: AnimatedContainer(
+          child: Semantics(
+            button: true,
+            selected: on,
+            child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: withTick(() => setState(() => _opt = i)),
+            child: AnimatedContainer(
             duration: M.fast,
             padding: const EdgeInsets.symmetric(vertical: S.s3),
             decoration: BoxDecoration(
@@ -997,6 +1012,8 @@ class _ItemBodyState extends ConsumerState<_ItemBody> {
               const SizedBox(height: 2),
               Text(rupees(q.rent), style: T.secondary.copyWith(color: on ? C.primary : C.ink2)),
             ]),
+          ),
+          ),
           ),
         ),
       );
