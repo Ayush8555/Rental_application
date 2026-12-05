@@ -5,7 +5,7 @@ import type { Deps } from '../../deps.ts';
 import { actorOf, requireAdmin } from '../../plugins/admin-session.ts';
 import { badRequest, notFound } from '../../lib/errors.ts';
 import { maskPhone } from '../../lib/phone.ts';
-import { contactDigitCount } from '../../lib/phone-guard.ts';
+import { contactDigitCount, splitNumberHint } from '../../lib/phone-guard.ts';
 import { extraText } from '../moderation.ts';
 import { parse } from '../../lib/validate.ts';
 import { audit } from '../../services/audit.ts';
@@ -90,6 +90,8 @@ export default async function adminModerationRoutes(app: FastifyInstance, deps: 
         // Hint for the reviewer: the most digits that could be part of one
         // phone number in the title, description and extra fields together.
         digitsFound: contactDigitCount([l.title, l.description, extraText(l.extra)].join('\n')),
+        // Also true for a number split far apart; a hint for the reviewer, nothing is blocked.
+        maybeNumber: splitNumberHint([l.title, l.description, extraText(l.extra)].join('\n')),
         reportCount: l.reportCount,
         viewCount: l.viewCount,
         waClickCount: l.waClickCount,

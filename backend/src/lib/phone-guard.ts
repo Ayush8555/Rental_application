@@ -309,10 +309,11 @@ const JOINERS = new Set([
   'first', 'second', 'third', 'half', 'part', 'parts', 'rest', 'remaining', 'last', 'next', 'then', 'and', 'is', 'are', 'the', 'my', 'of',
   'other', 'digits', 'digit', 'number', 'num', 'no', 'nos', 'continued', 'cont', 'plus',
   'start', 'starts', 'starting', 'end', 'ends', 'ending', 'with', 'after', 'that',
+  'फिर', 'बाकी', 'बाक़ी', 'बाद', 'और',
   'aur', 'or', 'baki', 'baaki', 'phir', 'fir', 'hai', 'hain', 'ke', 'ka', 'ki', 'baad', 'aage', 'pehla', 'pehle', 'dusra', 'doosra', 'aadha', 'adha',
 ]);
 // On their own these words make a list ("6000 and 7000", "10 to 12"), not a number.
-const LIST_WORDS = new Set(['and', 'or', 'aur', 'ya', 'to', 'se', 'till', 'until', 'upto', 'between', 'vs', 'per', 'x', 'by', 'from']);
+const LIST_WORDS = new Set(['and', 'or', 'aur', 'और', 'ya', 'to', 'se', 'till', 'until', 'upto', 'between', 'vs', 'per', 'x', 'by', 'from']);
 // Marks where one chat message (or listing field) ends and the next begins.
 const MSG_BREAK = '';
 // Put where a date, time, amount or unit was taken out: nothing joins across it.
@@ -361,12 +362,23 @@ function counting(groups: string[]) {
 }
 
 /** True when these neighbouring groups, with these gaps between them, read as one mobile number. */
-function phoneWindow(groups: string[], gaps: Gap[]) {
+function phoneWindow(groups: string[], gaps: Gap[], reversed = false) {
   if (!MOBILE_EXACT.test(groups.join(''))) return false;
   if (counting(groups)) return false;
   const sizes = groups.map((g) => g.length);
-  if (sizes.every((x) => x === 1)) return gaps.every((g) => g === 'tight' || g === 'comma');
-  if (sizes.filter((x) => x === 1).length > 1) return false;
+  // Read backwards, a list of small numbers can look like anything: there only
+  // whole groups of 2 or more digits count.
+  if (reversed && sizes.some((x) => x === 1)) return false;
+  // All single digits: spaces, dashes, dots or commas between them, or one
+  // joiner word in the middle ("9 8 7 6 5 then 4 3 2 1 0").
+  if (sizes.every((x) => x === 1)) {
+    return gaps.every((g) => g === 'tight' || g === 'comma') || (gaps.filter((g) => g === 'joiner').length === 1 && gaps.every((g) => g === 'tight' || g === 'joiner'));
+  }
+  // Uneven splits with several single digits ("98765 4 3 2 1 0", "9 8 76 54 32 10"):
+  // tight gaps only, and not a growing list ("7 9 12 15 18 21 24").
+  if (sizes.filter((x) => x === 1).length > 1) {
+    return gaps.every((g) => g === 'tight') && !groups.every((g, k) => k === 0 || Number(g) > Number(groups[k - 1]));
+  }
   // A leading 91 / 0 does not count as a half.
   const lead = groups.length > 2 && (groups[0] === '91' || groups[0] === '0') ? 1 : 0;
   const body = sizes.slice(lead);
@@ -383,7 +395,7 @@ function runsOf(t: string): Run[] {
 }
 
 /** Index pairs [first run, last run] that carry a mobile number. */
-function phoneRuns(runs: Run[], gaps: Gap[]): Array<[number, number]> {
+function phoneRuns(runs: Run[], gaps: Gap[], reversed = false): Array<[number, number]> {
   const hits: Array<[number, number]> = [];
   let i = 0;
   while (i < runs.length) {
@@ -398,7 +410,7 @@ function phoneRuns(runs: Run[], gaps: Gap[]): Array<[number, number]> {
       groups.push(runs[j]!.digits);
       len += runs[j]!.digits.length;
       if (len > 12) break;
-      if (len >= 10 && phoneWindow(groups, gaps.slice(i, j))) hitEnd = j;
+      if (len >= 10 && phoneWindow(groups, gaps.slice(i, j), reversed)) hitEnd = j;
     }
     if (hitEnd >= 0) {
       hits.push([i, hitEnd]);
@@ -429,8 +441,8 @@ function spansIn(t: string, from: number[], to: number[]): Array<[number, number
     // Second look without the walls: only the plainest shapes ("98765 43210" next
     // to a ₹ or a keyword), so a word in front cannot hide a number.
     if (strict) gaps = gaps.map((g, k) => (g === 'tight' && runs[k]!.digits.length === 5 && runs[k + 1]!.digits.length === 5 ? g : 'none'));
-    const take = (rs: Run[], gs: Gap[]) => {
-      for (const [a, b] of phoneRuns(rs, gs)) {
+    const take = (rs: Run[], gs: Gap[], reversed = false) => {
+      for (const [a, b] of phoneRuns(rs, gs, reversed)) {
         const s0 = Math.min(rs[a]!.start, rs[b]!.start);
         const e0 = Math.max(rs[a]!.end, rs[b]!.end);
         spans.push([from[s0]!, to[e0 - 1]!]);
@@ -440,7 +452,7 @@ function spansIn(t: string, from: number[], to: number[]): Array<[number, number
     // The same number written backwards ("0123456789", often shown the right
     // way round with a right-to-left mark): read the groups from the end too.
     const back = [...runs].reverse().map((r) => ({ ...r, digits: [...r.digits].reverse().join('') }));
-    take(back, [...gaps].reverse());
+    take(back, [...gaps].reverse(), true);
   };
   const dated = t.replace(DATE_RE, blank);
   scan(walled(t), false);
@@ -508,8 +520,10 @@ export function contactDigitCount(text: string) {
   let chain: string[] = [];
   // Three or more round amounts ("650 700 750 800") are a price list.
   const roundList = (g: string[]) => g.length >= 3 && g.every((x) => x.length >= 3 && x.endsWith('0'));
+  // Growing lists ("7 9 12 15 18", "6 8 10 12") are dates, sizes or counts.
+  const growing = (g: string[]) => g.length >= 3 && g.every((x, k) => k === 0 || Number(x) > Number(g[k - 1]));
   const close = () => {
-    if (!counting(chain) && !roundList(chain)) best = Math.max(best, chain.join('').length);
+    if (!counting(chain) && !roundList(chain) && !growing(chain)) best = Math.max(best, chain.join('').length);
     chain = [];
   };
   runs.forEach((r, k) => {
@@ -522,6 +536,22 @@ export function contactDigitCount(text: string) {
   });
   close();
   return best;
+}
+
+/**
+ * Reviewer hint only (never blocks): true when the text may hide a number
+ * split far apart ("Camera 98765 … 43210 code", "98765 and 43210"): 10 or
+ * more loose digits once dates, money, units and model names are left out, or
+ * two digit groups within 40 characters of each other that reach 10 digits.
+ */
+export function splitNumberHint(text: string): boolean {
+  const t = walled(normaliseDigits(text));
+  const runs = runsOf(t);
+  if (runs.reduce((n, r) => n + r.digits.length, 0) >= 10) return true;
+  return runs.some((r, k) => {
+    const next = runs[k + 1];
+    return !!next && next.start - r.end <= 40 && r.digits.length + next.digits.length >= 10;
+  });
 }
 
 /** Digits in the text once look-alikes and number words are turned into digits. */

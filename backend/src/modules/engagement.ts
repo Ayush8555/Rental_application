@@ -12,7 +12,7 @@ import { Prisma } from '../services/db.ts';
 import { getSetting } from '../services/settings.ts';
 import { cardInclude, serializeCard } from './serializers.ts';
 import { track } from '../services/activity.ts';
-import { closeRentalsInTx, tellRentalsCancelled } from './rentals.ts';
+import { closeRentalsInTx, pairLockKey, tellRentalsCancelled } from './rentals.ts';
 
 const idParam = z.object({ listingId: z.uuid() }).strict();
 const userParam = z.object({ userId: z.uuid() }).strict();
@@ -142,7 +142,8 @@ export default async function engagementRoutes(app: FastifyInstance, deps: Deps)
     // Blocking ends what the two have not handed over yet: open rentals between
     // them are cancelled (dates freed, pickup point wiped) and the other person
     // is told without saying who blocked whom. Handed-over rentals keep running.
-    const cancelled = await deps.db.$transaction(async (tx) => {
+    // Same lock as a pickup change between these two (rentals.ts).
+    const cancelled = await withLock(deps.db, pairLockKey(user.id, userId), async (tx) => {
       const exists = await tx.block.findFirst({ where: { blockerId: user.id, blockedId: userId }, select: { blockerId: true } });
       if (!exists) await tx.block.create({ data: { blockerId: user.id, blockedId: userId } });
       return closeRentalsInTx(tx, user.id, userId, user.id);

@@ -8,6 +8,7 @@ import { clampLimit, decodeCursor, encodeCursor } from '../lib/cursor.ts';
 import { hasMobileNumber } from '../lib/phone-guard.ts';
 import { DAY_MS, istDay } from '../lib/time.ts';
 import { parse } from '../lib/validate.ts';
+import { withLock } from '../lib/locks.ts';
 import { Prisma, type Rental, type RentalIssueKind } from '../services/db.ts';
 
 type Tx = Prisma.TransactionClient;
@@ -134,6 +135,9 @@ const pickupBody = z
   .refine((b) => (b.lat === undefined) === (b.lng === undefined), { message: 'Send both lat and lng, or neither' });
 /** Wipes the pickup point; used whenever a rental stops being open. */
 export const NO_PICKUP = { pickupText: null, pickupLat: null, pickupLng: null, pickupSetAt: null } as const;
+
+/** Lock key shared by a block between two people and a pickup change between them. */
+export const pairLockKey = (a: string, b: string) => `pair:${[a, b].sort().join(':')}`;
 
 export interface CancelledRental {
   rentalId: string;
@@ -1057,10 +1061,17 @@ export default async function rentalRoutes(app: FastifyInstance, deps: Deps) {
     if (hasMobileNumber(text)) throw badRequest(PHONE_BLOCKED_MESSAGE, 'PHONE_NOT_ALLOWED');
     // 5 decimals is about 1 metre: enough to find the gate, no fake precision.
     const round = (n: number | undefined) => (n === undefined ? null : Math.round(n * 1e5) / 1e5);
-    const u = await deps.db.rental.updateMany({
-      where: { id, ownerId: user.id, status: { in: OPEN } },
-      data: { pickupText: text, pickupLat: round(body.lat), pickupLng: round(body.lng), pickupSetAt: new Date() },
+    // The block check and the write run under the same lock as a block between
+    // these two, so a block made at the same moment cannot be overtaken.
+    const u = await withLock(deps.db, pairLockKey(r0.ownerId, r0.seekerId), async (tx) => {
+      const blocked = await tx.block.count({ where: { OR: [{ blockerId: r0.ownerId, blockedId: r0.seekerId }, { blockerId: r0.seekerId, blockedId: r0.ownerId }] } });
+      if (blocked) throw forbidden("You can't do this with this person", 'CHAT_BLOCKED');
+      return tx.rental.updateMany({
+        where: { id, ownerId: user.id, status: { in: OPEN } },
+        data: { pickupText: text, pickupLat: round(body.lat), pickupLng: round(body.lng), pickupSetAt: new Date() },
+      });
     });
+    // Only a pickup point that was really saved is pushed to the renter.
     if (u.count !== 1) throw badRequest('You can share the pickup point once the rental is confirmed', 'BAD_STATE');
     const r = await deps.db.rental.findUniqueOrThrow({ where: { id }, include });
     await tell(r, r.seekerId, 'RENTAL_PICKUP_SET', { name: firstName(user.name) || 'The owner', item: r.listing.title });

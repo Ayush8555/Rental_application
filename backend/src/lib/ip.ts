@@ -64,7 +64,7 @@ export function parseAllowEntry(entry: string): AllowEntry | null {
 /**
  * True when an entry is not valid or covers too much to be an office or VPN
  * range: IPv4 wider than /16, IPv6 outside global unicast (2000::/3) or wider
- * than /32. The IPv6 loopback ::1 is allowed (local testing).
+ * than /32 (/48 inside the Teredo and 6to4 tunnel ranges). The IPv6 loopback ::1 is allowed (local testing).
  */
 export function tooBroadEntry(entry: string): boolean {
   const e = parseAllowEntry(entry);
@@ -73,6 +73,10 @@ export function tooBroadEntry(entry: string): boolean {
   const g = groups6(e.addr)!;
   if (g.every((x, k) => (k < 7 ? x === 0 : x === 1))) return e.bits !== 128;
   if (g[0]! >> 13 !== 1) return true;
+  // Teredo (2001::/32) and 6to4 (2002::/16) wrap IPv4 traffic from anywhere:
+  // only a /48 or narrower inside them can be an office.
+  const tunnel = (g[0] === 0x2001 && g[1] === 0) || g[0] === 0x2002;
+  if (tunnel) return e.bits < 48;
   return e.bits < 32;
 }
 

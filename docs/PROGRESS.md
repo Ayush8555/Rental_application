@@ -503,3 +503,41 @@ Third round (round 2 is commit 6125017). Nothing is committed; all changes are i
 - R3-05 residual: when the owner has signed out on that phone, anyone who holds the token can claim it. The token's notifications for the old owner have stopped by then.
 - The app's Dart pre-check still follows the round 1 rules; the server decides.
 - gitleaks is not installed here, so it was not run.
+
+### Round 4
+Final round (round 3 is commit 0482c9c). Nothing is committed; all changes are in the working tree. No database migration was needed. R4-02 was not in the list sent to this round.
+
+| ID | Finding | Status | Fix |
+|---|---|---|---|
+| R4-01 | Uneven splits and single digits around a joiner word slipped through ("98765 4 3 2 1 0", "9 8 76 54 32 10", "… five then four …", Hinglish "fir", Devanagari "फिर") | Fixed | `phoneWindow()` (the tester's proposed fix). All single digits may have one joiner word between them. Splits with several single digits join over tight gaps only, and never when the groups only grow ("7 9 12 15 18 21 24"). Devanagari joiners फिर, बाकी, बाद added (और counts as a list word, like "and"). The backwards reading now takes only groups of 2 or more digits, so a list read from the end is not a number. `contactDigitCount` also skips growing lists. |
+| R4-03 | Reviewer hint missed numbers split far apart | Fixed | New `splitNumberHint()`: true at 10 or more loose digits (after dates, money, units and model names are left out), or when two digit groups within 40 characters reach 10 digits. The admin review list returns `maybeNumber` and shows "Digits spread through the text: check for a split phone number". Hint only; nothing is blocked. |
+| R4-04 | Teredo (2001::/32) and 6to4 (2002::/16) ranges accepted | Fixed | Inside these ranges an entry must be /48 or narrower. |
+| R4-05 | Pickup block check ran outside the write | Fixed | The pickup write and its block check run in one transaction under a per-pair advisory lock (`pairLockKey`). A user block takes the same lock. The push goes out only after a saved update. |
+
+#### How it was tested (Round 4)
+- `test/phone-shapes.ts`:
+  - 9 new phone shapes for the round 4 bypasses, built from the test number helper. The round 3 table test runs them with the other 46 shapes.
+  - New `MORE_ORDINARY` list with 77 messages: the tester's message set plus growing and shrinking lists.
+- New `test/pentest-round4.test.ts` (98 tests):
+  - every round 4 shape is caught
+  - an uneven split is refused in chat over HTTP
+  - every `MORE_ORDINARY` message is not found, not changed by the listing cleaner, and has fewer than 7 contact digits
+  - R4-03: the hint function, plus the admin list returning `maybeNumber`
+  - R4-04: tunnel entries refused and accepted
+  - R4-05: a block and a pickup change sent at the same moment, five times. The pickup point is always empty afterwards, and a push exists only when the pickup was saved first.
+- Results:
+
+| Area | Check | Result |
+|---|---|---|
+| Backend | vitest | 661 pass, 22 files |
+| Backend | `tsc --noEmit`, `eslint .` | clean |
+| Backend | `npm audit` | 0 vulnerabilities |
+| Admin | `tsc -b`, lint, build | clean |
+| Admin | `npm audit` | 0 vulnerabilities |
+| App | `flutter analyze`, `flutter test` | not run: the app was not changed this round |
+| Dev servers | API (:4000), admin (:5173) | still answer |
+
+#### Open (Round 4)
+- Backwards reading now ignores single-digit groups. A reversed number typed digit by digit with spaces is not caught; it is still caught when written as one run or in groups of 2 or more.
+- An admin block does not take the per-pair lock. The blocked user's sessions end at once, so they cannot set a pickup point afterwards.
+- The round 3 open items still apply.
