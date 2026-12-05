@@ -541,3 +541,11 @@ Final round (round 3 is commit 0482c9c). Nothing is committed; all changes are i
 - Backwards reading now ignores single-digit groups. A reversed number typed digit by digit with spaces is not caught; it is still caught when written as one run or in groups of 2 or more.
 - An admin block does not take the per-pair lock. The blocked user's sessions end at once, so they cannot set a pickup point afterwards.
 - The round 3 open items still apply.
+
+## Opening animation (splash)
+- Done: the splash now writes "Quickett" in the Courgette hand, letter by letter, with a small green pen tip, then inks the letters, draws a green underline and shows the tagline. The word is finished at about 2.45 s (inside 3 s). When the app knows where to go, the word lifts away while the sand colour of the next screen grows from the middle (0.48 s), then the app opens the next screen.
+- Letter outlines are taken once from the Courgette font (OFL) into `app/lib/widgets/wordmark_paths.dart`; drawn by `app/lib/widgets/splash_wordmark.dart`. Only theme tokens are used.
+- Android launch screen is now plain purple (same as the Flutter splash), so there is no colour flash on start.
+- With "remove animations" on, the word shows at once and the app goes straight on.
+- How tested: flutter analyze clean; 34 widget tests pass (2 new: every letter parses to a closed outline; the animation runs to the end and plays the exit without errors). A 60fps video of the splash was made for the client.
+- Open: none.

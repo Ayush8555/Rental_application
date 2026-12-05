@@ -19,6 +19,8 @@ import 'package:rentnook/widgets/banners.dart';
 import 'package:rentnook/widgets/celebrate.dart';
 import 'package:rentnook/widgets/common.dart';
 import 'package:rentnook/widgets/item_card.dart';
+import 'package:rentnook/widgets/splash_wordmark.dart';
+import 'package:rentnook/widgets/wordmark_paths.dart';
 
 Widget wrap(Widget child, {Locale locale = const Locale('en'), double scale = 1}) => ProviderScope(
       child: MaterialApp(
@@ -397,5 +399,35 @@ void main() {
     expect(find.text('Rent again'), findsNothing);
     await show(RentalInfo.fromJson(rentalJson(role: 'seeker', status: 'RETURNED', can: {'review': true})));
     expect(find.text('Rent again'), findsNothing);
+  });
+
+  group('splash', () {
+    test('every letter of the wordmark parses into a closed outline', () {
+      for (final d in wordmarkGlyphs) {
+        final p = parseFontPath(d);
+        final m = p.computeMetrics().toList();
+        expect(m, isNotEmpty);
+        expect(m.every((c) => c.isClosed), isTrue);
+      }
+    });
+
+    testWidgets('writes the word, then plays the exit, without errors', (tester) async {
+      final write = AnimationController(vsync: const TestVSync(), duration: const Duration(seconds: 3));
+      final exit = AnimationController(vsync: const TestVSync(), duration: const Duration(milliseconds: 480));
+      await tester.pumpWidget(Directionality(
+        textDirection: TextDirection.ltr,
+        child: SplashWordmark(write: write, exit: exit, tagline: 'Rent anything, near you'),
+      ));
+      for (final v in [0.0, 0.2, 0.5, 0.8, 1.0]) {
+        write.value = v;
+        await tester.pump();
+      }
+      expect(find.text('Rent anything, near you'), findsOneWidget);
+      exit.value = 1;
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      write.dispose();
+      exit.dispose();
+    });
   });
 }

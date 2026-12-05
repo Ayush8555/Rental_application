@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Plain teal splash, no gradient (section 9). -->
+<!-- Plain purple splash, same colour as the Flutter splash (no flash on start). -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="@color/splash_teal" />
+    <item android:drawable="@color/splash_bg" />
 </layer-list>

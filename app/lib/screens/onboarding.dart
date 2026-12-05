@@ -18,6 +18,7 @@ import '../l10n/app_localizations.dart';
 import '../state/app_state.dart';
 import '../theme/tokens.dart';
 import '../widgets/logo.dart';
+import '../widgets/splash_wordmark.dart';
 import '../widgets/celebrate.dart';
 import '../widgets/common.dart';
 import 'password.dart';
@@ -30,35 +31,65 @@ class SplashScreen extends ConsumerStatefulWidget {
   ConsumerState<SplashScreen> createState() => _SplashState();
 }
 
-class _SplashState extends ConsumerState<SplashScreen> {
+class _SplashState extends ConsumerState<SplashScreen> with TickerProviderStateMixin {
+  // Writing "Quickett" takes about 2.4 s of the 3 s controller; the exit
+  // starts once both the word is written and the app knows where to go.
+  late final _write = AnimationController(vsync: this, duration: const Duration(milliseconds: 3000));
+  late final _exit = AnimationController(vsync: this, duration: const Duration(milliseconds: 480));
+
   @override
   void initState() {
     super.initState();
     unawaited(_start());
   }
 
-  Future<void> _start() async {
+  @override
+  void dispose() {
+    _write.dispose();
+    _exit.dispose();
+    super.dispose();
+  }
+
+  Future<String> _destination() async {
     // Session check reads tokens only from secure storage; capped at 1.5 s.
     final restore = ref.read(sessionProvider.notifier).restore();
     final settings = ref.read(settingsProvider.future).timeout(const Duration(milliseconds: 1500)).then<PublicSettings?>((s) => s).catchError((_) => null);
     await Future.any([Future.wait([restore, settings]), Future<void>.delayed(const Duration(milliseconds: 1500))]);
-    if (!mounted) return;
     final s = await settings;
-    if (!mounted) return;
-    if (s != null && versionBelow(Config.appVersion, s.minAppVersion)) return context.go('/update');
+    if (s != null && versionBelow(Config.appVersion, s.minAppVersion)) return '/update';
     final session = ref.read(sessionProvider);
     if (session.signedIn) {
-      if (session.me?.consentRequired ?? false) return context.go('/policy-update');
-      if (session.me?.needsProfile ?? false) return context.go('/profile-setup');
-      return context.go('/home');
+      if (session.me?.consentRequired ?? false) return '/policy-update';
+      if (session.me?.needsProfile ?? false) return '/profile-setup';
+      return '/home';
     }
-    context.go(await ref.read(storeProvider).introSeen ? '/welcome' : '/intro');
+    return await ref.read(storeProvider).introSeen ? '/welcome' : '/intro';
+  }
+
+  Future<void> _start() async {
+    final calm = WidgetsBinding.instance.platformDispatcher.accessibilityFeatures.disableAnimations;
+    final going = _destination();
+    // Start writing after the first frame is on screen, so a slow first
+    // frame does not swallow the start of the word.
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted) return;
+    if (calm) _write.value = 1;
+    final written = calm ? Future<void>.value() : _write.animateTo(wordmarkDoneAt / 3).orCancel.catchError((_) {});
+    final where = await going;
+    await written;
+    if (!mounted) return;
+    if (!calm) {
+      unawaited(_write.forward().orCancel.catchError((_) {}));
+      await _exit.forward().orCancel.catchError((_) {});
+    }
+    if (!mounted) return;
+    context.go(where);
   }
 
   @override
-  Widget build(BuildContext context) => const Scaffold(
+  Widget build(BuildContext context) => Scaffold(
         backgroundColor: C.primary,
-        body: Center(child: _Logo(size: 72, onTeal: true)),
+        body: SplashWordmark(write: _write, exit: _exit, tagline: L.of(context).tagline),
       );
 }
 
