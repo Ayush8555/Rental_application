@@ -1049,6 +1049,8 @@ export default async function rentalRoutes(app: FastifyInstance, deps: Deps) {
     const body = parse(pickupBody, req.body);
     const r0 = await load(id, user.id);
     if (r0.ownerId !== user.id) throw forbidden('Only the owner of the item sets the pickup point', 'OWNER_ONLY');
+    // After a block, neither side can write to the other (a block already wiped the point).
+    await notBlocked(r0.ownerId, r0.seekerId);
     await enforceLimit(deps, 'rental-pickup', user.id, 20, 3600);
     const text = cleanChatText(body.text).slice(0, 200);
     if (text.length < 3) throw badRequest('Write where to meet, like a landmark or gate number', 'BAD_PICKUP');
@@ -1071,6 +1073,7 @@ export default async function rentalRoutes(app: FastifyInstance, deps: Deps) {
     await enforceLimit(deps, 'rental-pickup', user.id, 20, 3600);
     const r0 = await load(id, user.id);
     if (r0.ownerId !== user.id) throw forbidden('Only the owner of the item sets the pickup point', 'OWNER_ONLY');
+    await notBlocked(r0.ownerId, r0.seekerId);
     await deps.db.rental.updateMany({ where: { id, ownerId: user.id }, data: NO_PICKUP });
     return serialize(await deps.db.rental.findUniqueOrThrow({ where: { id }, include }), user.id);
   });

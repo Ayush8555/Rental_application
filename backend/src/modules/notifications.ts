@@ -39,11 +39,12 @@ export default async function notificationRoutes(app: FastifyInstance, deps: Dep
     const user = currentUser(req);
     await enforceLimit(deps, 'devices', user.id, 20, 3600);
     const body = parse(z.object({ fcmToken: z.string().min(20).max(4096), platform: z.enum(['android', 'ios']) }).strict(), req.body);
-    // A token belongs to one phone. It moves to another account only when the
-    // caller's own sign-in was made on that same phone (someone else signed in
-    // there), or when its old owner has no live sign-in at all. The phone is
-    // taken from the caller's session, never from the X-Device-Id header, so a
-    // forged header cannot take over someone else's notifications.
+    // A token belongs to one phone. It moves to another account only when its
+    // owner has no live sign-in on that phone any more (they signed out, or the
+    // session ended). Anything else answers ok and changes nothing, so a
+    // stranger who got hold of a token cannot take over the notifications,
+    // even by sending that phone's device id. The phone recorded for the token
+    // comes from the caller's session, never from the X-Device-Id header.
     const session = req.sessionId ? await deps.db.session.findUnique({ where: { id: req.sessionId }, select: { deviceId: true } }) : null;
     const myDevice = session?.deviceId ?? null;
     const existing = await deps.db.deviceToken.findUnique({ where: { fcmToken: body.fcmToken } });
@@ -57,10 +58,11 @@ export default async function notificationRoutes(app: FastifyInstance, deps: Dep
     } else if (existing.userId === user.id) {
       await deps.db.deviceToken.update({ where: { id: existing.id }, data: { platform: body.platform, deviceId: myDevice ?? existing.deviceId } });
     } else {
-      const samePhone = !!existing.deviceId && existing.deviceId === myDevice;
       const live = { revokedAt: null, replacedById: null, expiresAt: { gt: new Date() } };
-      const oldOwnerStillThere = await deps.db.session.count({ where: { userId: existing.userId, ...live } });
-      if (samePhone || !oldOwnerStillThere) {
+      const ownerOnThatPhone = await deps.db.session.count({
+        where: { userId: existing.userId, ...live, ...(existing.deviceId ? { deviceId: existing.deviceId } : {}) },
+      });
+      if (!ownerOnThatPhone) {
         await deps.db.deviceToken.updateMany({ where: { id: existing.id, userId: existing.userId }, data: { userId: user.id, platform: body.platform, deviceId: myDevice } });
       }
       // Else: left with its owner. Same answer either way, so nothing is learned about the token.

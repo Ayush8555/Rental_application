@@ -30,9 +30,11 @@ GoRouter buildRouter(WidgetRef ref) {
   return GoRouter(
     navigatorKey: rootKey,
     initialLocation: '/',
+    // Any link the app does not know (an old or mistyped App Link) goes home.
+    errorBuilder: (_, _) => const _GoHome(),
     redirect: (context, state) {
       final loc = state.matchedLocation;
-      if (loc.startsWith('/i/')) {
+      if (loc.startsWith('/i/') || loc.startsWith('/s/')) {
         final id = state.pathParameters['shortId'] ?? '';
         return _shortId.hasMatch(id) ? null : '/home';
       }
@@ -76,6 +78,8 @@ GoRouter buildRouter(WidgetRef ref) {
       ),
       GoRoute(path: '/item/:id', builder: (_, s) => ItemScreen(id: s.pathParameters['id']!)),
       GoRoute(path: '/i/:shortId', builder: (_, s) => _ShortLink(s.pathParameters['shortId']!)),
+      // Shop links (https://www.<domain>/s/<shortId>): the shop id is its short id.
+      GoRoute(path: '/s/:shortId', builder: (_, s) => ShopScreen(id: s.pathParameters['shortId']!)),
       GoRoute(path: '/add-item', builder: (_, _) => const EditItemScreen()),
       GoRoute(path: '/edit-item', builder: (_, s) => EditItemScreen(existing: s.extra as OwnListing?)),
       GoRoute(
@@ -135,4 +139,16 @@ class _ShortLink extends ConsumerWidget {
           return const Scaffold(body: Center(child: CircularProgressIndicator()));
         },
       );
+}
+
+/// Shown for an unknown path: moves on to the home screen at once.
+class _GoHome extends StatelessWidget {
+  const _GoHome();
+  @override
+  Widget build(BuildContext context) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (context.mounted) context.go('/home');
+    });
+    return const Scaffold(body: Center(child: CircularProgressIndicator()));
+  }
 }

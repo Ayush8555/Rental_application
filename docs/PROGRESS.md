@@ -451,3 +451,55 @@ Dev data left alone as asked: the tester's `pentest-admin@rentnook.test` admin a
 - Admin "trusted place" is IP + browser string; an attacker on the same office network who copies the browser string is trusted. The per-IP limits still apply.
 - A new GET route that reads `req.query` must be added to `QUERY_ROUTES` in `plugins/strict-query.ts`; the route-walking test fails until it is.
 - gitleaks is still not installed here, so it was not run.
+
+### Round 3
+Third round (round 2 is commit 6125017). Nothing is committed; all changes are in the working tree. No database migration was needed.
+
+| ID | Finding | Status | Fix |
+|---|---|---|---|
+| R3-01 | Round 2 phone guard refused normal rental talk (day lists, times, price lists, budgets) | Fixed | `lib/phone-guard.ts` now decides by **separator and shape**, not by digit count. Groups join only across a tight gap (up to 3 symbols such as space . - / : or emoji, any amount of whitespace), joiner words ("then", "second half is"), or a chat-message break with up to 4 letters. Commas join only single digits. The joined run must be a mobile (10 digits, 6-9 first, optional 91/0) built from groups of 2-7 digits, or all single digits; two halves of 5+5, 4+6 or 3+7 may have up to 4 other words between them. Counting sequences ("6 7 8 9 10 11 12") are never joined; "and", "or", "to", "se" on their own make a list. Dates (full and short), times, money (₹, Rs, INR, /-), numbers after budget/rent/total/flat/sector/tower/order/id and the like, numbers before units (cc, GB, mm, days, baje...) and digits glued to letters (PS5, 1500D) are walled off. A second strict pass without walls still catches a plain 5+5 next to ₹ or a keyword. `contactDigitCount` (requests, payout name) counts the longest phone-like chain with the same rules, skipping counting lists and lists of round amounts. |
+| R3-02 | Remaining bypasses | Fixed | English tens and teens ("ninety eight seventy six") and the Hindi 10-99 words (अट्ठानवे, छिहत्तर, चौवन...) become digits; a small table of misspellings ("nyn ait sevn sicks fiv thri tu wun zeero") counts in runs of 3+ number words; "98765 then later 43210" is caught (5+5 with a few words); chat reads every message the sender wrote in the last 10 minutes (up to 30 messages and 4000 characters), so 10 one-digit messages are caught; listing title, description and extra fields are read together on create and edit (400 `PHONE_NOT_ALLOWED`); look-alike letters inside one 10-13 character code with 3+ real digits ("9B7GS4E2IO") are read as digits. The admin review list shows "N digits that could be a phone number" (`digitsFound`) when 7 or more. |
+| R3-03 | Blocked owner could still set the pickup point and push the blocker | Fixed | `PUT` and `DELETE /rentals/:id/pickup` use the same block check as chat (403 `CHAT_BLOCKED`), so no text is stored and no push is sent. |
+| R3-04 | IPv4-mapped IPv6 entries opened all of IPv4 | Fixed | New `lib/ip.ts`, shared by the start-up check and the request check. Mapped and compatible IPv6 entries (`::ffff:0:0/96`, `::ffff:0.0.0.0/96`, `0:0:0:0:0:ffff:0:0/96`) are read as the IPv4 they carry and get the /16 rule. Other IPv6 entries must be global unicast (2000::/3) and /32 or narrower; `::1` is allowed only as `/128`. The allow-list stores mapped entries as IPv4 and checks mapped client addresses (any spelling) as IPv4 only. |
+| R3-05 | Signing in with the victim's device id let C take the victim's push token | Fixed | A token that belongs to someone else moves only when that person has no live session on the token's phone (signed out or expired). Otherwise the call answers ok and changes nothing. |
+| R3-06 | App Links for `/s/…` had no route | Fixed | `router.dart`: `/s/:shortId` (id checked like `/i/`) opens the shop screen; an `errorBuilder` sends any unknown link to `/home`. |
+| R3-07 | `__proto__`, `constructor`, `prototype` passed on self-checked queries | Fixed | `strict-query.ts` refuses these keys on every route before any other rule. |
+| R3-08 | Phone check slow on padded input | Fixed | Runs of 3+ identical spaces or symbols are cut to two while normalising, look-around gaps are bounded to 3 characters, windows are built step by step, and joined chat history is cut to 4000 characters. 10,000 spaces plus a letter: under 10 ms. |
+| R3-09 | Release app could use plain HTTP defaults | Fixed | `main.dart` refuses to start a release build unless `API_URL` and `WEB_URL` start with `https://` (same fail-closed style as the Firebase check). |
+
+#### How it was tested (Round 3)
+- New `backend/test/phone-shapes.ts`, a shared table:
+  - 52 ordinary texts: everything listed in the report, plus Hindi and Hinglish rental talk.
+  - 46 phone shapes, all built from the test number helper. They include tens words in English and Hindi, misspellings, look-alike letters and a number after ₹.
+- New `backend/test/pentest-round3.test.ts` (127 tests):
+  - every ordinary text: not found, not changed by the listing cleaner, fewer than 7 contact digits
+  - every phone shape: caught and removed
+  - over HTTP: chat messages, item requests and a listing description with lists go through
+  - R3-02: 10 one-digit messages refused; a tens-word request refused; a number split over title and description refused on create and on edit; admin `digitsFound`
+  - R3-03, R3-04 (entries refused and accepted; mapped client forms), R3-05, R3-07
+  - R3-08 timing: under 50 ms for 10,000 spaces plus a letter; under 250 ms for other padded shapes and a full 30-message history
+- Updated `pentest-fixes.test.ts` F-21: the token moves on the same phone only after the owner signed out there.
+- Results:
+
+| Area | Check | Result |
+|---|---|---|
+| Backend | vitest | 554 pass, 21 files |
+| Backend | `tsc --noEmit`, `eslint .` | clean |
+| Backend | `npm audit` | 0 vulnerabilities |
+| Admin | `tsc -b`, lint, build | clean |
+| Admin | `npm audit` | 0 vulnerabilities |
+| App | `flutter analyze` | no issues |
+| App | `flutter test` | 32 pass |
+| Dev servers | API (:4000), admin (:5173) | still answer |
+| Dev servers | `?__proto__=1` on the dev API | 400 |
+
+#### Open (Round 3)
+- No route test was added for the app's `/s/` link and the error fallback. A router test would build the real home screen, which calls the API. Checked with `flutter analyze` only.
+- Gaps the phone guard still has, accepted to keep normal talk working:
+  - A number split as "98765 and 43210" (only "and" between) is not joined.
+  - A number written as a counting sequence ("6 7 8 9 10 11…") is not joined.
+  - A comma list of multi-digit groups is not joined.
+- A ₹ or keyword in front of a 3+3+4 split hides it; the second strict pass only covers 5+5.
+- R3-05 residual: when the owner has signed out on that phone, anyone who holds the token can claim it. The token's notifications for the old owner have stopped by then.
+- The app's Dart pre-check still follows the round 1 rules; the server decides.
+- gitleaks is not installed here, so it was not run.

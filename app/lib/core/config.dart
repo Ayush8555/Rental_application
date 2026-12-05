@@ -21,4 +21,8 @@ abstract final class Config {
   /// Without Firebase values the app runs against a backend in AUTH_PROVIDER=dev
   /// mode, where any 6-digit code signs in. Release builds refuse this.
   static bool get hasFirebase => firebaseApiKey.isNotEmpty && firebaseAppId.isNotEmpty;
+
+  /// Release builds must talk to the API and web pages over HTTPS. The defaults
+  /// point at a local emulator over plain HTTP and are for development only.
+  static bool get usesHttps => apiUrl.startsWith('https://') && webUrl.startsWith('https://');
 }

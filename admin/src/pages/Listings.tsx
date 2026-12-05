@@ -25,6 +25,7 @@ interface AdminListing {
   rentMonthPaise: number | null;
   depositPaise: number | null;
   flags: string[];
+  digitsFound: number;
   reportCount: number;
   viewCount: number;
   waClickCount: number;
@@ -109,6 +110,7 @@ export function ListingsPage() {
                 {l.flags.map((f) => (
                   <span key={f} className="flag"><WarningCircle size={14} /> {FLAG_TEXT[f] ?? humanize(f)}</span>
                 ))}
+                {l.digitsFound >= 7 && <span className="flag"><WarningCircle size={14} /> {l.digitsFound} digits that could be a phone number</span>}
                 {l.reportCount > 0 && <span className="flag"><WarningCircle size={14} /> {l.reportCount} report{l.reportCount > 1 ? 's' : ''}</span>}
                 {l.rejectReason && <p className="small danger-text">Last note: {l.rejectReason}</p>}
               </div>

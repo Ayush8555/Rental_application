@@ -95,6 +95,9 @@ const STRONG: Record<string, string> = {
 const WEAK: Record<string, string> = {
   oh: '0', o: '0', won: '1', to: '2', too: '2', tu: '2', do: '2', be: '2', tree: '3', tin: '3', for: '4', fore: '4', sex: '6', che: '6',
   sat: '7', ate: '8', ath: '8', no: '9', nain: '9', sifr: '0',
+  // Common misspellings ("nyn ait sevn sicks fiv for thri tu wun zeero").
+  zeero: '0', ziro: '0', jero: '0', wun: '1', wan: '1', van: '1', tw: '2', thri: '3', thre: '3', tri: '3', foor: '4', fiv: '5', fiev: '5', fyv: '5',
+  sicks: '6', siks: '6', sics: '6', sixx: '6', sevn: '7', sevan: '7', saven: '7', ait: '8', aitt: '8', eit: '8', nyn: '9', nin: '9', nien: '9',
 };
 const WORDS: Record<string, string> = { ...WEAK, ...STRONG };
 const REPEAT: Record<string, number> = { double: 2, dabal: 2, dubal: 2, triple: 3, tripal: 3, डबल: 2, ट्रिपल: 3 };
@@ -111,6 +114,39 @@ const lookup = (table: Record<string, string>, w: string) => table[w.toLowerCase
 const SPACED_LETTERS_RE = /(?<![\p{L}\p{M}])\p{L}(?:[\s.\-_,*]+\p{L}(?![\p{L}\p{M}])){2,}/gu;
 const REPEAT_RE = new RegExp(`(?<![\\p{L}\\p{M}])(${Object.keys(REPEAT).map(escapeRe).join('|')})[\\s\\-_.]*(\\d)`, 'giu');
 
+// Tens and teens: "ninety eight seventy six" is 98 76. English and Hindi.
+const EN_TENS: Record<string, number> = { twenty: 20, thirty: 30, forty: 40, fourty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 };
+const EN_TEENS: Record<string, number> = {
+  ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19,
+};
+const EN_UNITS: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9 };
+const EN_TENS_RE = new RegExp(
+  `(?<![\\p{L}\\p{M}])(?:(${Object.keys(EN_TENS).join('|')})(?:[\\s-]{0,3}(${Object.keys(EN_UNITS).join('|')}))?|(${Object.keys(EN_TEENS).join('|')}))(?![\\p{L}\\p{M}])`,
+  'giu',
+);
+// Hindi 10 to 99 (1 to 9 are in STRONG above).
+const HI_WORDS = [
+  'दस', 'ग्यारह', 'बारह', 'तेरह', 'चौदह', 'पंद्रह', 'सोलह', 'सत्रह', 'अठारह', 'उन्नीस',
+  'बीस', 'इक्कीस', 'बाईस', 'तेईस', 'चौबीस', 'पच्चीस', 'छब्बीस', 'सत्ताईस', 'अट्ठाईस', 'उनतीस',
+  'तीस', 'इकतीस', 'बत्तीस', 'तैंतीस', 'चौंतीस', 'पैंतीस', 'छत्तीस', 'सैंतीस', 'अड़तीस', 'उनतालीस',
+  'चालीस', 'इकतालीस', 'बयालीस', 'तैंतालीस', 'चवालीस', 'पैंतालीस', 'छियालीस', 'सैंतालीस', 'अड़तालीस', 'उनचास',
+  'पचास', 'इक्यावन', 'बावन', 'तिरपन', 'चौवन', 'पचपन', 'छप्पन', 'सत्तावन', 'अट्ठावन', 'उनसठ',
+  'साठ', 'इकसठ', 'बासठ', 'तिरसठ', 'चौंसठ', 'पैंसठ', 'छियासठ', 'सड़सठ', 'अड़सठ', 'उनहत्तर',
+  'सत्तर', 'इकहत्तर', 'बहत्तर', 'तिहत्तर', 'चौहत्तर', 'पचहत्तर', 'छिहत्तर', 'सतहत्तर', 'अठहत्तर', 'उन्यासी',
+  'अस्सी', 'इक्यासी', 'बयासी', 'तिरासी', 'चौरासी', 'पचासी', 'छियासी', 'सत्तासी', 'अट्ठासी', 'नवासी',
+  'नब्बे', 'इक्यानवे', 'बानवे', 'तिरानवे', 'चौरानवे', 'पंचानवे', 'छियानवे', 'सत्तानवे', 'अट्ठानवे', 'निन्यानवे',
+];
+const HI_TENS: Record<string, string> = Object.fromEntries(HI_WORDS.map((w, k) => [w, String(10 + k)]));
+// Spelling variants people type.
+Object.assign(HI_TENS, { पन्द्रह: '15', अड़तीस: '38', चौंवन: '54', चव्वन: '54', अठ्ठानवे: '98', अट्ठानबे: '98', छिहत्तर: '76', छियत्तर: '76' });
+const HI_TENS_RE = new RegExp(`(?<![\\p{L}\\p{M}])(?:${Object.keys(HI_TENS).sort(byLength).map(escapeRe).join('|')})(?![\\p{L}\\p{M}])`, 'gu');
+
+// Letters that look like digits inside a code ("9B7GS4E2IO"): only in a single
+// 10 to 13 character token that already holds 3 or more real digits and no
+// other letters, so model names and words are left alone.
+const CODE_LOOKALIKE: Record<string, string> = { O: '0', o: '0', D: '0', I: '1', l: '1', i: '1', Z: '2', z: '2', E: '3', A: '4', S: '5', s: '5', G: '6', b: '6', T: '7', B: '8', g: '9', q: '9' };
+const CODE_TOKEN_RE = /(?<![\p{L}\p{N}])[0-9A-Za-z]{10,13}(?![\p{L}\p{N}])/gu;
+
 // ---------------------------------------------------------------- normalise with a position map
 
 interface Norm {
@@ -120,6 +156,8 @@ interface Norm {
   from: number[];
   to: number[];
 }
+
+const SPACE_OR_SYMBOL = /[\s\p{P}\p{S}]/u;
 
 function normaliseWithMap(input: string): Norm {
   const chars: string[] = [];
@@ -136,10 +174,17 @@ function normaliseWithMap(input: string): Norm {
     }
   };
   let i = 0;
+  // Long runs of the same space or symbol ("          ") are cut to two, so
+  // padded text cannot make the checks below slow.
+  let prev1 = -1;
+  let prev2 = -1;
   while (i < input.length) {
     const cp = input.codePointAt(i)!;
     const len = cp > 0xffff ? 2 : 1;
-    if (!isDropped(cp)) {
+    const repeated = cp === prev1 && cp === prev2 && SPACE_OR_SYMBOL.test(String.fromCodePoint(cp));
+    prev2 = prev1;
+    prev1 = cp;
+    if (!repeated && !isDropped(cp)) {
       const dv = decimalValue(cp);
       if (dv !== null) push(String(dv), i, i + len);
       else {
@@ -155,6 +200,11 @@ function normaliseWithMap(input: string): Norm {
 
   // Spaced-out letters joined back up.
   n = replaceMapped(n, SPACED_LETTERS_RE, (m) => m.replace(/[^\p{L}]/gu, ''));
+  // Tens and teens ("ninety eight", "अट्ठानवे") before single number words.
+  n = replaceMapped(n, EN_TENS_RE, (_m, tens: string, unit: string, teen: string) =>
+    teen ? String(EN_TEENS[teen.toLowerCase()]) : String(EN_TENS[tens.toLowerCase()]! + (unit ? EN_UNITS[unit.toLowerCase()]! : 0)),
+  );
+  n = replaceMapped(n, HI_TENS_RE, (m) => HI_TENS[m]!);
   // Number words to digits: strong words always, weak ones only in a run of 3+.
   n = replaceMapped(n, WORD_RUN_RE, (m) => {
     const many = (m.match(WORD_ONE_RE) ?? []).length >= 3;
@@ -168,12 +218,18 @@ function normaliseWithMap(input: string): Norm {
   n = replaceMapped(n, REPEAT_RE, (_m, word: string, d: string) => d.repeat(REPEAT[word.toLowerCase()] ?? REPEAT[word] ?? 1));
 
   // Letters that look like digits, only when they sit next to a digit.
+  // Gaps are bounded ({0,3}) so long padding cannot make these slow.
   let t = n.text;
   t = t
-    .replace(/(?<=\d[\s.\-_/]*)[oO](?![a-zA-Z])/g, '0')
-    .replace(/[oO](?=[\s.\-_/]*\d)(?<![a-zA-Z][oO])/g, '0')
-    .replace(/(?<=\d[\s.\-_/]*)[lI|](?![a-zA-Z])/g, '1')
-    .replace(/[lI|](?=[\s.\-_/]*\d)(?<![a-zA-Z][lI|])/g, '1');
+    .replace(/(?<=\d[\s.\-_/]{0,3})[oO](?![a-zA-Z])/g, '0')
+    .replace(/[oO](?=[\s.\-_/]{0,3}\d)(?<![a-zA-Z][oO])/g, '0')
+    .replace(/(?<=\d[\s.\-_/]{0,3})[lI|](?![a-zA-Z])/g, '1')
+    .replace(/[lI|](?=[\s.\-_/]{0,3}\d)(?<![a-zA-Z][lI|])/g, '1');
+  t = t.replace(CODE_TOKEN_RE, (tok) => {
+    if ((tok.match(/\d/g) ?? []).length < 3) return tok;
+    if (![...tok].every((c) => /\d/.test(c) || CODE_LOOKALIKE[c] !== undefined)) return tok;
+    return [...tok].map((c) => CODE_LOOKALIKE[c] ?? c).join('');
+  });
   // Same length as before, so the position map still holds.
   return { text: t, from: n.from, to: n.to };
 }
@@ -220,41 +276,76 @@ export function normaliseDigits(text: string): string {
 
 // ---------------------------------------------------------------- finding a mobile number
 
-// Full dates are common in rental talk ("7/12/2026 to 9/12/2026") and must not
-// look like a number. Only dates with a real 20xx year are skipped, so short
-// forms cannot be used to hide part of a number.
-const DATE_RE = /(?<!\d)(?:(?:0?[1-9]|[12]\d|3[01])[/.-](?:0?[1-9]|1[0-2])[/.-]20[2-3]\d|20[2-3]\d-(?:0?[1-9]|1[0-2])-(?:0?[1-9]|[12]\d|3[01]))(?!\d)/g;
+// How a mobile number is found. Digit groups are joined only across gaps that
+// people use to split a phone number, and only into shapes people use:
+//   - one run of 10 digits (6-9 first), with an optional 91 / 0 in front;
+//   - groups of 2 to 7 digits ("98765 43210", "987 654 3210", "98 76 54 32 10");
+//   - single digits, when every group is one digit ("9 8 7 6 5 4 3 2 1 0").
+// Lists are not joined: dates ("12/01", "7/12/2026"), times ("7:00"), money
+// ("₹1,500", "budget 1500"), units ("125cc", "32GB"), flat or sector numbers,
+// comma lists of bigger numbers ("750, 800, 900") and counting sequences
+// ("6 7 8 9 10 11 12").
 
-// Between two parts of a number we accept:
-// - anything without letters (spaces, dots, slashes, emoji, symbols), however long;
-// - one short word of up to 4 letters ("then", "aur", "a", "x");
-// - only "joining" words ("second half is", "and the rest", "baaki");
-// - at most 12 letters across the break between two chat messages.
-// Gaps are measured in letters (code points), after spaces, punctuation,
-// symbols and emoji are dropped. Other text in between ("per day for") means
-// the digits are unrelated.
+// Full dates with a 20xx year.
+const DATE_RE = /(?<!\d)(?:(?:0?[1-9]|[12]\d|3[01])[/.-](?:0?[1-9]|1[0-2])[/.-]20[2-3]\d|20[2-3]\d-(?:0?[1-9]|1[0-2])-(?:0?[1-9]|[12]\d|3[01]))(?!\d)/g;
+// Short dates and times standing on their own ("12/01", "6-7", "7:00", "9.30").
+// Not when more digit groups follow with the same kind of separator, so
+// "98/12/06/54/32" is still read as one number.
+const SHORT_DATE_RE = /(?<!\d[/.:-]?)(?:(?:0?[1-9]|[12]\d|3[01])[/-](?:0?[1-9]|1[0-2])|(?:[01]?\d|2[0-3])[:.][0-5]\d)(?![/.:-]?\d)/g;
+// Money, with or without thousands commas ("₹1,500", "Rs. 2000", "INR 900", "500/-").
+const MONEY_RE = /(?:₹|\brs\.?|\binr|\brupees?)\s{0,2}\d{1,3}(?:,\d{2,3})+(?:\.\d+)?|(?:₹|\brs\.?|\binr|\brupees?)\s{0,2}\d{1,6}(?!\d)(?:\.\d+)?|(?<!\d)\d{1,6}\s?\/-/giu;
+// A number right after one of these words is an amount or an address part.
+const KEYWORD_NUMBER_RE =
+  /(?<=\b(?:budget|rent|total|price|prices|deposit|cost|charges?|fee|flat|sector|sec|tower|plot|house|room|floor|block|wing|gali|lane|pin|pincode|order|id|model|bill|invoice|ref|qty|quantity)\s{0,2}[:#.-]?\s{0,2})\d{1,6}(?!\d)/giu;
+// A number right before a unit or a time word ("125cc", "3 days", "9 baje", "1000 budget").
+const UNIT_NUMBER_RE =
+  /(?<!\d)\d{1,6}(?!\d)(?=\s{0,2}(?:cc|gb|tb|mb|mm|cm|mp|kg|km|kms|inch|inches|ft|feet|"|hrs?|hours?|mins?|days?|din|baje|am|pm|ltr|litres?|liters?|watt|mah|pcs|pieces|%|budget|rs|rupees?|only|per|\/day|\/week|\/month|\/hr|seater|seats?|years?|yrs?|months?|weeks?)(?![\p{L}]))/giu;
+// Digits glued to letters in a short code ("PS5", "1500D", "i7") are model names.
+const GLUED_RE = /(?<=\p{L})\d{1,4}(?!\d)|(?<!\d)\d{1,4}(?=\p{L})/gu;
+
 const LETTERS = /[\p{L}\p{M}]+/gu;
+// Words people put between the parts of a number they split.
 const JOINERS = new Set([
   'first', 'second', 'third', 'half', 'part', 'parts', 'rest', 'remaining', 'last', 'next', 'then', 'and', 'is', 'are', 'the', 'my', 'of',
   'other', 'digits', 'digit', 'number', 'num', 'no', 'nos', 'continued', 'cont', 'plus',
   'start', 'starts', 'starting', 'end', 'ends', 'ending', 'with', 'after', 'that',
   'aur', 'or', 'baki', 'baaki', 'phir', 'fir', 'hai', 'hain', 'ke', 'ka', 'ki', 'baad', 'aage', 'pehla', 'pehle', 'dusra', 'doosra', 'aadha', 'adha',
 ]);
-// Marks where one chat message ends and the next begins (a private-use character).
-const MSG_BREAK = '\uE000';
-function joinable(gap: string) {
-  const words = gap.match(LETTERS) ?? [];
+// On their own these words make a list ("6000 and 7000", "10 to 12"), not a number.
+const LIST_WORDS = new Set(['and', 'or', 'aur', 'ya', 'to', 'se', 'till', 'until', 'upto', 'between', 'vs', 'per', 'x', 'by', 'from']);
+// Marks where one chat message (or listing field) ends and the next begins.
+const MSG_BREAK = '';
+// Put where a date, time, amount or unit was taken out: nothing joins across it.
+const WALL = '';
+
+const SUM_SIGNS = new Set(['=', '+', '*', '×', '&', '<', '>', '~']);
+
+type Gap = 'tight' | 'comma' | 'joiner' | 'loose' | 'none';
+
+const SIMPLE_GAP = /^[ .\-/]{1,3}$/;
+
+function gapType(gap: string): Gap {
+  if (SIMPLE_GAP.test(gap)) return 'tight';
+  if (gap.includes(WALL)) return 'none';
+  const words = (gap.match(LETTERS) ?? []).map((w) => w.toLowerCase());
+  const rest = [...gap.replace(LETTERS, '').replace(/\s+/g, '')].filter((c) => c !== MSG_BREAK);
+  // Sums and lists ("450 = 3150", "2 + 3"), not a split number.
+  if (rest.some((c) => SUM_SIGNS.has(c))) return 'none';
+  if (!words.length) {
+    if (rest.length > 3) return 'none';
+    return rest.some((c) => c === ',' || c === ';') ? 'comma' : 'tight';
+  }
   const letters = words.reduce((n, w) => n + [...w].length, 0);
-  if (letters === 0) return true;
-  if (words.length === 1 && letters <= 4) return true;
-  if (words.length <= 6 && words.every((w) => JOINERS.has(w.toLowerCase()))) return true;
-  // Across messages only a few letters may sit between digit groups ("ok",
-  // "then"), so normal chats that mention a few small numbers are not joined.
-  return gap.includes(MSG_BREAK) && letters <= 4;
+  if (words.length <= 6 && words.every((w) => JOINERS.has(w)) && words.some((w) => !LIST_WORDS.has(w))) return 'joiner';
+  if (gap.includes(MSG_BREAK) && letters <= 4 && !words.some((w) => LIST_WORDS.has(w))) return 'joiner';
+  if (words.length <= 4 && letters <= 24 && !words.some((w) => LIST_WORDS.has(w))) return 'loose';
+  return 'none';
 }
 
 const MOBILE_EXACT = /^(?:91|0)?[6-9]\d{9}$/;
 const MOBILE_TAIL = /[6-9]\d{9}$/;
+// Two halves that look like a split number: these may have a few words between them.
+const STRONG_PAIRS = new Set(['5,5', '4,6', '6,4', '3,7', '7,3']);
 
 interface Run {
   digits: string;
@@ -262,24 +353,105 @@ interface Run {
   end: number;
 }
 
+// "6 7 8 9 10 11" or "10, 11, 12": each group one more than the last.
+function counting(groups: string[]) {
+  if (groups.length < 3) return false;
+  for (let k = 1; k < groups.length; k++) if (Number(groups[k]) !== Number(groups[k - 1]) + 1) return false;
+  return true;
+}
+
+/** True when these neighbouring groups, with these gaps between them, read as one mobile number. */
+function phoneWindow(groups: string[], gaps: Gap[]) {
+  if (!MOBILE_EXACT.test(groups.join(''))) return false;
+  if (counting(groups)) return false;
+  const sizes = groups.map((g) => g.length);
+  if (sizes.every((x) => x === 1)) return gaps.every((g) => g === 'tight' || g === 'comma');
+  if (sizes.filter((x) => x === 1).length > 1) return false;
+  // A leading 91 / 0 does not count as a half.
+  const lead = groups.length > 2 && (groups[0] === '91' || groups[0] === '0') ? 1 : 0;
+  const body = sizes.slice(lead);
+  const bodyGaps = gaps.slice(lead);
+  if (lead && gaps[0] !== 'tight' && gaps[0] !== 'joiner') return false;
+  if (body.length === 2 && STRONG_PAIRS.has(body.join(','))) return bodyGaps[0] !== 'comma' && bodyGaps[0] !== 'none';
+  return bodyGaps.every((g) => g === 'tight' || g === 'joiner');
+}
+
+function runsOf(t: string): Run[] {
+  const runs: Run[] = [];
+  for (const m of t.matchAll(/\d+/g)) runs.push({ digits: m[0], start: m.index, end: m.index + m[0].length });
+  return runs;
+}
+
+/** Index pairs [first run, last run] that carry a mobile number. */
+function phoneRuns(runs: Run[], gaps: Gap[]): Array<[number, number]> {
+  const hits: Array<[number, number]> = [];
+  let i = 0;
+  while (i < runs.length) {
+    let hitEnd = -1;
+    // One long run: any mobile at its end (an account number ending in one counts too).
+    if (runs[i]!.digits.length >= 10 && MOBILE_TAIL.test(runs[i]!.digits)) hitEnd = i;
+    if (MOBILE_EXACT.test(runs[i]!.digits)) hitEnd = i;
+    const groups = [runs[i]!.digits];
+    let len = groups[0]!.length;
+    for (let j = i + 1; hitEnd < 0 && j < runs.length; j++) {
+      if (gaps[j - 1] === 'none') break;
+      groups.push(runs[j]!.digits);
+      len += runs[j]!.digits.length;
+      if (len > 12) break;
+      if (len >= 10 && phoneWindow(groups, gaps.slice(i, j))) hitEnd = j;
+    }
+    if (hitEnd >= 0) {
+      hits.push([i, hitEnd]);
+      i = hitEnd + 1;
+    } else i++;
+  }
+  return hits;
+}
+
+const blank = (s: string) => WALL + ' '.repeat(Math.max(0, s.length - 1));
+
+/** The text with dates, times, money, units and the like walled off. */
+function walled(t: string) {
+  return t
+    .replace(DATE_RE, blank)
+    .replace(MONEY_RE, blank)
+    .replace(KEYWORD_NUMBER_RE, blank)
+    .replace(UNIT_NUMBER_RE, blank)
+    .replace(GLUED_RE, blank)
+    .replace(SHORT_DATE_RE, blank);
+}
+
+function spansIn(t: string, from: number[], to: number[]): Array<[number, number]> {
+  const spans: Array<[number, number]> = [];
+  const scan = (text: string, strict: boolean) => {
+    const runs = runsOf(text);
+    let gaps = runs.slice(1).map((r, k) => gapType(text.slice(runs[k]!.end, r.start)));
+    // Second look without the walls: only the plainest shapes ("98765 43210" next
+    // to a ₹ or a keyword), so a word in front cannot hide a number.
+    if (strict) gaps = gaps.map((g, k) => (g === 'tight' && runs[k]!.digits.length === 5 && runs[k + 1]!.digits.length === 5 ? g : 'none'));
+    const take = (rs: Run[], gs: Gap[]) => {
+      for (const [a, b] of phoneRuns(rs, gs)) {
+        const s0 = Math.min(rs[a]!.start, rs[b]!.start);
+        const e0 = Math.max(rs[a]!.end, rs[b]!.end);
+        spans.push([from[s0]!, to[e0 - 1]!]);
+      }
+    };
+    take(runs, gaps);
+    // The same number written backwards ("0123456789", often shown the right
+    // way round with a right-to-left mark): read the groups from the end too.
+    const back = [...runs].reverse().map((r) => ({ ...r, digits: [...r.digits].reverse().join('') }));
+    take(back, [...gaps].reverse());
+  };
+  const dated = t.replace(DATE_RE, blank);
+  scan(walled(t), false);
+  scan(dated, true);
+  return spans;
+}
+
 /** Spans [start, end) in the ORIGINAL text that carry a mobile number. */
 export function findMobileSpans(input: string): Array<[number, number]> {
   const n = normaliseWithMap(input);
-  const t = n.text.replace(DATE_RE, (m) => ' '.repeat(m.length));
-  const spans = spansIn(t, n.from, n.to);
-  // The same number written backwards ("0123456789", often shown the right way
-  // round with a right-to-left mark): read the text from the end too.
-  const last = t.length - 1;
-  // Reversed text with the maps reversed and swapped: a span found there comes
-  // back as [end, start] of the original text.
-  const rev = t.split('').reverse().join('');
-  const back = spansIn(rev, n.to.map((_, k) => n.to[last - k]!), n.from.map((_, k) => n.from[last - k]!));
-  for (const [a, b] of back) {
-    const s0 = Math.min(a, b);
-    const s1 = Math.max(a, b);
-    if (!spans.some(([x, y]) => x <= s0 && y >= s1)) spans.push([s0, s1]);
-  }
-  return mergeSpans(spans);
+  return mergeSpans(spansIn(n.text, n.from, n.to));
 }
 
 function mergeSpans(spans: Array<[number, number]>): Array<[number, number]> {
@@ -293,47 +465,19 @@ function mergeSpans(spans: Array<[number, number]>): Array<[number, number]> {
   return out;
 }
 
-function spansIn(t: string, from: number[], to: number[]): Array<[number, number]> {
-  const runs: Run[] = [];
-  for (const m of t.matchAll(/\d+/g)) runs.push({ digits: m[0], start: m.index, end: m.index + m[0].length });
-
-  const spans: Array<[number, number]> = [];
-  let i = 0;
-  while (i < runs.length) {
-    let hitEnd = -1;
-    // A single long run: any mobile at its end (an account number that ends in one counts too).
-    if (runs[i]!.digits.length >= 10 && MOBILE_TAIL.test(runs[i]!.digits)) hitEnd = i;
-    if (hitEnd < 0) {
-      let acc = runs[i]!.digits;
-      for (let j = i + 1; j < runs.length && acc.length < 12; j++) {
-        if (!joinable(t.slice(runs[j - 1]!.end, runs[j]!.start))) break;
-        acc += runs[j]!.digits;
-        if (acc.length > 12) break;
-        if (MOBILE_EXACT.test(acc) || (acc.length > 10 && MOBILE_TAIL.test(acc) && acc.length <= 12)) {
-          hitEnd = j;
-          break;
-        }
-      }
-      if (hitEnd < 0 && MOBILE_EXACT.test(runs[i]!.digits)) hitEnd = i;
-    }
-    if (hitEnd >= 0) {
-      spans.push([from[runs[i]!.start]!, to[runs[hitEnd]!.end - 1]!]);
-      i = hitEnd + 1;
-    } else i++;
-  }
-  return spans;
-}
+// Messages read together are cut to the last 4000 characters.
+const JOINED_MAX = 4000;
 
 /**
  * True if the text carries a mobile number. `previous` is the sender's recent
- * messages in the same chat (oldest first): a number split over several
- * messages is caught when they are read together.
+ * messages in the same chat (oldest first), or the other fields of the same
+ * listing: a number split over several of them is caught when they are read together.
  */
 export function hasMobileNumber(text: string, previous?: string | null | ReadonlyArray<string>): boolean {
   if (findMobileSpans(text).length) return true;
   const before = previous === null || previous === undefined ? [] : typeof previous === 'string' ? [previous] : previous;
   if (!before.length) return false;
-  return findMobileSpans([...before, text].join(MSG_BREAK)).length > 0;
+  return findMobileSpans([...before, text].join(MSG_BREAK).slice(-JOINED_MAX)).length > 0;
 }
 
 /** Replaces every mobile number in the text. Returns the new text and whether anything changed. */
@@ -350,16 +494,35 @@ export function removeMobileNumbers(text: string, replacement = '[number removed
   return { text: out, removed: true };
 }
 
-// Money ("₹1,500", "Rs. 2000", "INR 900") is not a contact detail.
-const MONEY_RE = /(?:₹|\brs\.?|\binr)\s*\d[\d,]*(?:\.\d+)?/giu;
-
 /**
- * Digits that could be part of a phone number: look-alikes and number words
- * turned into digits, full dates and money amounts left out. Short free text
- * (item requests, payout names) with 7 or more is refused as a likely number.
+ * The most digits that could be part of one phone number: digit groups joined
+ * the way a split number is, with dates, times, money, units, model names and
+ * counting lists left out. Short free text (item requests, payout names) with
+ * 7 or more is refused as a likely number.
  */
-export const contactDigitCount = (text: string) =>
-  (normaliseDigits(text).replace(DATE_RE, ' ').replace(MONEY_RE, ' ').match(/\d/g) ?? []).length;
+export function contactDigitCount(text: string) {
+  const t = walled(normaliseDigits(text));
+  const runs = runsOf(t);
+  const gaps = runs.slice(1).map((r, k) => gapType(t.slice(runs[k]!.end, r.start)));
+  let best = 0;
+  let chain: string[] = [];
+  // Three or more round amounts ("650 700 750 800") are a price list.
+  const roundList = (g: string[]) => g.length >= 3 && g.every((x) => x.length >= 3 && x.endsWith('0'));
+  const close = () => {
+    if (!counting(chain) && !roundList(chain)) best = Math.max(best, chain.join('').length);
+    chain = [];
+  };
+  runs.forEach((r, k) => {
+    const g = k > 0 ? gaps[k - 1]! : 'none';
+    const prev = chain[chain.length - 1];
+    const singles = prev !== undefined && prev.length === 1 && r.digits.length === 1;
+    const joins = g === 'tight' || g === 'joiner' || (g === 'comma' && singles);
+    if (!joins || (prev !== undefined && (prev.length === 1) !== (r.digits.length === 1) && chain.length > 1)) close();
+    chain.push(r.digits);
+  });
+  close();
+  return best;
+}
 
 /** Digits in the text once look-alikes and number words are turned into digits. */
 export const digitCount = (text: string) => (normaliseDigits(text).match(/\d/g) ?? []).length;

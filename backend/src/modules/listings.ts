@@ -18,7 +18,8 @@ import { Prisma, type Category, type City, type Listing, type ListingStatus } fr
 import { getSetting, getSettings } from '../services/settings.ts';
 import { claimUploads } from './uploads.ts';
 import { listingCapacity, lockCapacity } from './subscription-state.ts';
-import { moderationFlags } from './moderation.ts';
+import { extraText, moderationFlags } from './moderation.ts';
+import { hasMobileNumber } from '../lib/phone-guard.ts';
 import { searchGen, shared } from '../lib/cache.ts';
 import { cardInclude, serializeCard, serializeDetail, serializeOwnListing, type Origin } from './serializers.ts';
 import { track } from '../services/activity.ts';
@@ -113,6 +114,15 @@ function checkExtra(category: Category, extra: Record<string, unknown> | undefin
   }
   for (const f of fields) if (f.required && out[f.key] === undefined) throw badRequest(`${f.label ?? f.key} is required`, 'BAD_EXTRA');
   return out;
+}
+
+// A number split over the title, the description and the extra fields ("…call
+// 98765" + "rest of my number is 43210") is caught by reading them together.
+function numberAcrossFields(title: string, description: string, extra: unknown) {
+  const more = extraText(extra);
+  if (hasMobileNumber(description, [title]) || (more && hasMobileNumber(more, [title, description]))) {
+    throw badRequest('Please do not put phone numbers in the item details. People reach you through the app.', 'PHONE_NOT_ALLOWED');
+  }
 }
 
 const minRent = (d?: number | null, w?: number | null, m?: number | null) => {
@@ -218,6 +228,7 @@ export default async function listingRoutes(app: FastifyInstance, deps: Deps) {
     const description = cleanListingText(body.description);
     if (title.text.length < 8) throw badRequest('Title is too short after removing contact details', 'TITLE_SHORT');
     const extra = checkExtra(category, body.extra);
+    numberAcrossFields(title.text, description.text, extra);
 
     const imageIds = body.imageIds ?? [];
     if (body.submit && imageIds.length < 1) throw badRequest('Add at least one photo', 'NO_PHOTOS');
@@ -345,6 +356,9 @@ export default async function listingRoutes(app: FastifyInstance, deps: Deps) {
     if (body.extra !== undefined) {
       category ??= await deps.db.category.findUniqueOrThrow({ where: { id: existing.categoryId } });
       data.extra = checkExtra(category, body.extra);
+    }
+    if (data.title !== undefined || data.description !== undefined || data.extra !== undefined) {
+      numberAcrossFields(String(data.title ?? existing.title), String(data.description ?? existing.description), data.extra ?? existing.extra);
     }
     const d = body.rentDay !== undefined ? body.rentDay : existing.rentDayPaise;
     const w = body.rentWeek !== undefined ? body.rentWeek : existing.rentWeekPaise;

@@ -57,6 +57,8 @@ const QUERY_ROUTES: Record<string, 'self' | readonly string[]> = {
 const HTML_PAGES = new Set(['/', '/privacy', '/terms', '/delete-account', '/i/:shortId', '/s/:shortId', '/r/:code']);
 const TRACKING = /^(?:utm_[a-z0-9_]{1,30}|fbclid|gclid|gbraid|wbraid|igshid|igsh|mc_cid|mc_eid|si|ref_src|_branch_match_id)$/i;
 
+const PROTO_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
 export function queryRule(method: string, url: string | undefined) {
   const m = method === 'HEAD' ? 'GET' : method;
   return url ? QUERY_ROUTES[`${m} ${url}`] : undefined;
@@ -78,6 +80,11 @@ export function registerStrictQuery(app: FastifyInstance) {
     const query = req.query as Record<string, unknown>;
     let keys = Object.keys(query ?? {});
     if (!keys.length) return;
+    // Never valid anywhere, also on routes that check their own query.
+    const bad = keys.filter((k) => PROTO_KEYS.has(k));
+    if (bad.length) {
+      throw badRequest('Please check the details and try again', 'VALIDATION', { fields: Object.fromEntries(bad.map((k) => [k, 'not allowed'])) });
+    }
     if (HTML_PAGES.has(url)) {
       for (const k of keys) if (TRACKING.test(k)) delete query[k];
       keys = Object.keys(query);

@@ -1,8 +1,9 @@
-import { BlockList, isIP } from 'node:net';
+import { BlockList } from 'node:net';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { Deps } from '../deps.ts';
 import { isLive } from '../config/env.ts';
 import { safeEqual, sha256 } from '../lib/crypto.ts';
+import { clientAddress, parseAllowEntry } from '../lib/ip.ts';
 import { forbidden, unauthorized } from '../lib/errors.ts';
 import { enforceLimit } from './limits.ts';
 import { randomToken } from '../lib/ids.ts';
@@ -84,22 +85,18 @@ export function adminAllowList(raw: string): BlockList | null {
   if (!entries.length) return null;
   const list = new BlockList();
   for (const e of entries) {
-    const [addr = '', bits] = e.split('/');
-    const type = isIP(addr) === 6 ? 'ipv6' : isIP(addr) === 4 ? 'ipv4' : null;
-    if (!type) throw new Error('ADMIN_IP_ALLOWLIST has an entry that is not an IP address or CIDR');
-    if (bits === undefined) list.addAddress(addr, type);
-    else list.addSubnet(addr, Number(bits), type);
+    // Mapped forms (::ffff:a.b.c.d/n) are stored as the IPv4 they carry.
+    const p = parseAllowEntry(e);
+    if (!p) throw new Error('ADMIN_IP_ALLOWLIST has an entry that is not an IP address or CIDR');
+    list.addSubnet(p.addr, p.bits, p.type);
   }
   return list;
 }
 
-/** True when ip is in the list. IPv4-mapped IPv6 (::ffff:1.2.3.4) is checked as IPv4. */
+/** True when ip is in the list. IPv4-mapped IPv6 (::ffff:1.2.3.4, any spelling) is checked as IPv4 only. */
 export function allowed(list: BlockList, ip: string): boolean {
-  const v4 = ip.startsWith('::ffff:') && isIP(ip.slice(7)) === 4 ? ip.slice(7) : null;
-  if (v4) return list.check(v4, 'ipv4');
-  const type = isIP(ip);
-  if (!type) return false;
-  return list.check(ip, type === 6 ? 'ipv6' : 'ipv4');
+  const c = clientAddress(ip);
+  return c ? list.check(c.addr, c.type) : false;
 }
 
 /**

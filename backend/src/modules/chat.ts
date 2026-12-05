@@ -232,11 +232,12 @@ export default async function chatRoutes(app: FastifyInstance, deps: Deps) {
     if (!other || other.status !== 'ACTIVE' || b.iBlocked || b.theyBlocked) throw forbidden("You can't message this person", 'CHAT_BLOCKED');
 
     // Numbers stay out of chat, including one split over several messages:
-    // the sender's last 6 messages in this chat from the last 10 minutes are read together with this one.
+    // every message the sender wrote in this chat in the last 10 minutes (up to
+    // 30, about 4000 characters; see hasMobileNumber) is read together with this one.
     const prev = await deps.db.chatMessage.findMany({
       where: { chatId: id, senderId: user.id, createdAt: { gt: new Date(Date.now() - 10 * 60_000) } },
       orderBy: { createdAt: 'desc' },
-      take: 6,
+      take: 30,
     });
     const earlier = prev.reverse().map((m) => decrypt(key, m.bodyEnc));
     if (hasMobileNumber(text, earlier)) throw badRequest(PHONE_BLOCKED_MESSAGE, 'PHONE_NOT_ALLOWED');

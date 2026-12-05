@@ -15,6 +15,10 @@ import 'theme/theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  if (kReleaseMode && !Config.usesHttps) {
+    // A release build must never send tokens over plain HTTP.
+    throw StateError('Release builds need https:// API_URL and WEB_URL --dart-define values');
+  }
   if (Config.hasFirebase) {
     await Firebase.initializeApp(
       options: const FirebaseOptions(
