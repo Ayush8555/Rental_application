@@ -108,7 +108,11 @@ const schema = z
     DB_POOL_MAX: z.coerce.number().int().min(2).max(100).default(10),
     LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
 
+    // Every request: per IP when signed out, per account when signed in.
     RATE_LIMIT_GLOBAL_PER_MIN: z.coerce.number().int().default(100),
+    RATE_LIMIT_USER_PER_MIN: z.coerce.number().int().positive().default(120),
+    // Hard ceiling per IP, checked before sign-in is looked up.
+    RATE_LIMIT_IP_FLOOD_PER_MIN: z.coerce.number().int().positive().default(1200),
     RATE_LIMIT_AUTH_IP_PER_MIN: z.coerce.number().int().default(10),
     RATE_LIMIT_AUTH_DEVICE_PER_MIN: z.coerce.number().int().default(5),
     RATE_LIMIT_SEARCH_PER_MIN: z.coerce.number().int().default(60),

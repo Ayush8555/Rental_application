@@ -558,3 +558,13 @@ Final round (round 3 is commit 0482c9c). Nothing is committed; all changes are i
 - Fix in `app/lib/screens/browse.dart`: each now has its own tap handler (with the light haptic). The rent choices are also marked as selectable buttons for TalkBack.
 - How tested: `flutter analyze` clean, 34 widget tests pass; in the web build Back and the 3 days choice now work (seen in the walkthrough recording). Share, More and the category tiles use the same fix but were not tapped in the recording.
 - Open: none.
+
+## Fix: request limit was per IP, which blocks many real phones at once
+- Found while testing two app users at the same time: both got "too many requests" (429) on chats and rentals. The overall limit was 100 requests a minute per IP. In India most mobile users share a carrier IP (CGNAT), so one busy area could block everyone behind that IP.
+- Fix (`backend/src/app.ts`, `backend/src/config/env.ts`):
+  - signed-in people are counted per account (`RATE_LIMIT_USER_PER_MIN`, default 120); admins per admin;
+  - signed-out requests are still counted per IP (`RATE_LIMIT_GLOBAL_PER_MIN`, unchanged at 100);
+  - a new flood guard per IP (`RATE_LIMIT_IP_FLOOD_PER_MIN`, default 1200) runs before any token or session is looked up, so a flood cannot make the server do database lookups. `/health` is left out.
+  - New keys added to `backend/.env.example`.
+- How tested: new `backend/test/rate-limit.test.ts` (3 tests): two signed-in people on one IP each get their own allowance, signed-out use is still capped per IP, a junk token does not escape the IP cap, and the flood guard stops one IP even with a valid sign-in. The first test fails on the old code. Backend: 664 tests pass, `tsc` and `eslint` clean, `npm audit` 0.
+- Open: the sign-in limits (`RATE_LIMIT_AUTH_IP_PER_MIN`, 10 a minute per IP for OTP and login) are also per IP and can trip behind a shared carrier IP at busy times. They also guard against SMS cost abuse, so they were not changed. To decide with the client.

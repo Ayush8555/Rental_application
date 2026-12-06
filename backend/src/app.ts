@@ -12,6 +12,7 @@ import { registerStrictQuery } from './plugins/strict-query.ts';
 import { registerUserAuth } from './plugins/auth.ts';
 import { registerErrorHandler } from './plugins/errors.ts';
 import { registerLocalStorage } from './plugins/local-storage.ts';
+import { enforceLimit } from './plugins/limits.ts';
 
 import authRoutes from './modules/auth.ts';
 import meRoutes from './modules/me.ts';
@@ -157,13 +158,18 @@ export async function buildApp(deps: Deps, opts: { logger?: boolean } = {}): Pro
   });
   await app.register(cookie, { secret: env.ADMIN_SESSION_SECRET });
   await app.register(formbody);
+  // Signed-in people are counted per account, not per address: in India many
+  // phones share one mobile carrier IP (CGNAT), so a per-IP cap would block a
+  // whole neighbourhood at once. Signed-out requests are still counted per IP.
+  // Runs after the auth hooks (preHandler) so it knows who is asking.
   await app.register(rateLimit, {
     global: true,
-    max: env.RATE_LIMIT_GLOBAL_PER_MIN,
+    hook: 'preHandler',
+    max: (req) => (req.user || req.admin ? env.RATE_LIMIT_USER_PER_MIN : env.RATE_LIMIT_GLOBAL_PER_MIN),
     timeWindow: '1 minute',
     redis: deps.redis,
     nameSpace: 'rl-global:',
-    keyGenerator: (req) => req.ip,
+    keyGenerator: (req) => (req.user ? `u:${req.user.id}` : req.admin ? `a:${req.admin.id}` : `ip:${req.ip}`),
     skipOnError: false,
   });
 
@@ -178,6 +184,13 @@ export async function buildApp(deps: Deps, opts: { logger?: boolean } = {}): Pro
 
   registerErrorHandler(app);
   registerStrictQuery(app);
+  // Flood guard per IP, before any token or session is looked up. Set high
+  // enough for many real phones behind one carrier IP; the normal cap above
+  // (per account or per IP) does the everyday limiting.
+  app.addHook('onRequest', async (req) => {
+    if (req.url === '/health') return;
+    await enforceLimit(deps, 'ip-flood', req.ip, env.RATE_LIMIT_IP_FLOOD_PER_MIN, 60);
+  });
   registerUserAuth(app, deps);
   registerAdminSession(app, deps);
   registerLocalStorage(app, deps);

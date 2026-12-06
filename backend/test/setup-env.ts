@@ -22,4 +22,6 @@ process.env.STORAGE_LOCAL_DIR = `/tmp/rentnook-test-storage-${process.pid}`;
 process.env.PUSH_PROVIDER = 'log';
 process.env.LOG_LEVEL = 'silent';
 process.env.RATE_LIMIT_GLOBAL_PER_MIN = '100000';
+process.env.RATE_LIMIT_USER_PER_MIN = '100000';
+process.env.RATE_LIMIT_IP_FLOOD_PER_MIN = '100000';
 process.env.RATE_LIMIT_PHONE_CHECK_IP_PER_HOUR = '100000';
