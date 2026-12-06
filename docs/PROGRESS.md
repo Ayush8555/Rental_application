@@ -568,3 +568,10 @@ Final round (round 3 is commit 0482c9c). Nothing is committed; all changes are i
   - New keys added to `backend/.env.example`.
 - How tested: new `backend/test/rate-limit.test.ts` (3 tests): two signed-in people on one IP each get their own allowance, signed-out use is still capped per IP, a junk token does not escape the IP cap, and the flood guard stops one IP even with a valid sign-in. The first test fails on the old code. Backend: 664 tests pass, `tsc` and `eslint` clean, `npm audit` 0.
 - Open: the sign-in limits (`RATE_LIMIT_AUTH_IP_PER_MIN`, 10 a minute per IP for OTP and login) are also per IP and can trip behind a shared carrier IP at busy times. They also guard against SMS cost abuse, so they were not changed. To decide with the client.
+
+## Fix: error when leaving a chat
+- Found by tapping every button on the main screens (renter and lister) in the web build. Leaving a chat threw "Using ref when a widget is about to or has been unmounted is unsafe", then a null-check error. The chat screen called `ref.invalidate(chatsProvider)` inside `dispose()`, which Riverpod does not allow. So the chat list did not refresh (unread count, last message), and the screen's own cleanup was cut short.
+- Fix in `app/lib/screens/chat.dart`: the screen keeps the provider container from `initState` and refreshes the chat list just after it closes.
+- How tested: `flutter analyze` clean, 34 widget tests pass; in the web build, opening a chat and tapping Back no longer logs any error.
+- The same tap-every-button run found no other dead buttons on home, search, item, chat, profile and My items. "1 Week" and "English" did nothing only because they were already selected.
+- Open: none.

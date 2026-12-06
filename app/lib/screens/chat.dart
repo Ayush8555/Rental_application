@@ -148,6 +148,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
   final _input = TextEditingController();
   final _focus = FocusNode();
   final _scroll = ScrollController();
+  late final ProviderContainer _container;
   String? _blockedReason;
   List<RentalInfo> _rentals = const [];
   int _seenChanges = 0;
@@ -162,6 +163,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
   @override
   void initState() {
     super.initState();
+    // Kept for dispose(): `ref` must not be used once the screen is closing.
+    _container = ProviderScope.containerOf(context, listen: false);
     WidgetsBinding.instance.addObserver(this);
     _t.addListener(_changed);
     unawaited(_t.load());
@@ -199,7 +202,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     _input.dispose();
     _focus.dispose();
     _scroll.dispose();
-    ref.invalidate(chatsProvider);
+    // Refresh the chat list (unread counts, last message) after this frame.
+    final c = _container;
+    Future.microtask(() => c.invalidate(chatsProvider));
     super.dispose();
   }
 
